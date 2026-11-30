@@ -21,7 +21,14 @@ HERE = pathlib.Path(__file__).parent
 sys.path.insert(0, str(HERE))
 from make_data import build, ACCOUNT  # noqa: E402
 
-KM_PER_COMMENT = 10
+KM_PER_COMMENT = 10   # correr: 1 comentario = 1 hora a 10 km/h
+WALK_KMH = 1          # caminar: el resto del tiempo desde su primer comentario, sin detenerse nunca
+
+
+def walk_km(comments, since, now):
+    """Horas desde que entró a la carrera, menos las horas que pasó corriendo, a 1 km/h."""
+    hours = (now - datetime.datetime.strptime(since, "%Y-%m-%dT%H:%M:%S%z")).total_seconds() / 3600
+    return int(max(0.0, hours - comments) * WALK_KMH)
 
 
 def load_env():
@@ -200,13 +207,17 @@ def standings(src, since, exclude, state, full):
         for u, n in ps["counts"].items():
             per[u][i] = n
             first[u] = min(first.get(u, ps["first"][u]), ps["first"][u])
-    rows = sorted(per.items(), key=lambda kv: (-sum(kv[1]), first[kv[0]]))
+    now = datetime.datetime.now(datetime.timezone.utc)
     out = []
-    for pos, (u, vs) in enumerate(rows, 1):
+    for u, vs in per.items():
         n = sum(vs)
-        row = {"pos": pos, "user": u, "comments": n, "hours": n, "km": n * KM_PER_COMMENT, "last": vs[-1]}
+        w = walk_km(n, first[u], now)
+        row = {"user": u, "comments": n, "hours": n, "walk_km": w, "km": n * KM_PER_COMMENT + w,
+               "since": first[u], "last": vs[-1]}
         row.update({f"v{i + 1}": v for i, v in enumerate(vs)})
         out.append(row)
+    out.sort(key=lambda r: (-r["km"], r["since"]))  # empate: quien entró antes
+    out = [{"pos": i, **r} for i, r in enumerate(out, 1)]
     return me, posts, out
 
 
@@ -248,7 +259,8 @@ def main():
         state_f.write_text(json.dumps(state, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8")
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
-    if not full and prev.get("standings") == rows and len(prev.get("posts", [])) == len(posts):
+    same = lambda rs: sorted((r["user"], r["comments"]) for r in rs)
+    if not full and same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts):
         print(f"Sin comentarios nuevos: el globo se queda como estaba ({len(rows)} corredores).")
         return
     live = {"source": f"Instagram @{me.get('username')} ({len(posts)} posts desde {since})", "rule": "1 comentario = 1 hora corriendo; 10 km/h",

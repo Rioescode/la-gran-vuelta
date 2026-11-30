@@ -167,6 +167,13 @@ const placeAt = (km) => { let p = PLACES[0]; for (const q of PLACES) if ((km % L
 const fmt = (n) => n.toLocaleString('es-MX');
 
 const RUN = window.LGV.runners;
+// series rule: no comments = your runner WALKS, but never stops. Running: 1 comment = 1 hour at 10 km/h.
+// Walking: the rest of the time since their first comment, at 1 km/h. Computed live, so runners keep moving.
+const RUN_KM = 10, WALK_KMH = 1;
+const kmNow = (r) => { if (!r.since) return r.km;
+  const h = (Date.now() - Date.parse(r.since)) / 3600e3;
+  return r.comments * RUN_KM + Math.floor(Math.max(0, h - r.comments) * WALK_KMH); };
+RUN.forEach((r) => (r.km = kmNow(r)));
 // "updated N min ago" (when the data comes from Instagram it updates on its own)
 const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
@@ -297,9 +304,10 @@ function makeRunner(r, ghost = false) {
 }
 const runners = RUN.map((r) => makeRunner(r));
 // someone verified who is not in the count yet: put them on the globe right away, at km 0 in CDMX
-function addNewRunner(user) {
+function addNewRunner(user, since) {
   if (RUN.some((r) => r.user === user)) return;
-  const r = { pos: RUN.length + 1, user, comments: 0, km: 0, last: 0, prev: null, fresh: true };
+  const r = { pos: RUN.length + 1, user, comments: 0, km: 0, last: 0, prev: null, fresh: true, since: since || new Date().toISOString() };
+  r.km = kmNow(r);
   RUN.push(r); runners.push(makeRunner(r));
   document.getElementById('sub').textContent = subTxt();
 }
@@ -346,7 +354,7 @@ const MEDAL = ['🥇', '🥈', '🥉'], MEDAL_TXT = ['Primer lugar', 'Segundo lu
 const MEDALS = window.LGV.medals || {};
 const medalsOf = (user) => Object.entries(MEDALS).flatMap(([p, us]) => (us.indexOf(user) >= 0 ? [[us.indexOf(user), p]] : [])).sort((a, b) => a[0] - b[0]);
 // who to catch next: the runner just above; on equal comments, one more passes them
-const rivalOf = (r) => { if (r.pos === 1) return null; const a = RUN[r.pos - 2]; return { a, need: Math.max(1, a.comments - r.comments + 1) }; };
+const rivalOf = (r) => { if (r.pos === 1) return null; const a = RUN[r.pos - 2]; return { a, need: Math.max(1, Math.floor((a.km - r.km) / RUN_KM) + 1) }; };
 const rivalText = (r) => { const v = rivalOf(r); if (!v) return 'Récord mundial: nadie te alcanza… todavía.';
   return `Te ${v.need === 1 ? 'falta' : 'faltan'} <b>${fmt(v.need)} ${v.need === 1 ? 'comentario' : 'comentarios'}</b> para pasar a <b>@${v.a.user}</b> (#${v.a.pos}).`; };
 
@@ -384,7 +392,7 @@ function select(user) {
   document.getElementById('clap').textContent = 'Vuelta ' + lap;
   document.getElementById('cpct').textContent = pct.toFixed(1) + '% de 40.000 km';
   const st = document.getElementById('cstate');
-  st.textContent = g.userData.running ? 'CORRIENDO' : 'CAMINANDO';
+  st.textContent = g.userData.running ? 'CORRIENDO · 10 km/h' : 'CAMINANDO · 1 km/h';
   st.style.background = g.userData.running ? '#7CFF6A' : '#C9D3E6';
   const m = move(r), mv = document.getElementById('cmove');
   mv.textContent = m.txt === '=' ? '= IGUAL' : m.txt; mv.style.background = { upc: '#7CFF6A', dnc: '#FF8A8A', nwc: '#FFD23F', eqc: '#C9D3E6' }[m.cls];
@@ -399,6 +407,8 @@ function select(user) {
   flyTo(g.position);
   return true;
 }
+setInterval(() => { RUN.forEach((r) => (r.km = kmNow(r)));
+  if (selected) document.getElementById('ckm').textContent = fmt(selected.userData.r.km) + ' km'; }, 60000);
 document.getElementById('cx').onclick = () => { document.getElementById('card').style.display = 'none'; flyHome(); };
 document.getElementById('home').onclick = () => flyHome();
 
@@ -474,7 +484,7 @@ showMe();
 // verified players who are not in the last count yet also appear on the globe
 if (ONLINE) fetch(`${CFG.supabaseUrl}/rest/v1/rpc/list_players`, { method: 'POST', body: '{}',
   headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + CFG.supabaseKey, 'Content-Type': 'application/json' } })
-  .then((r) => r.json()).then((list) => { if (Array.isArray(list)) list.forEach((p) => addNewRunner(p.username)); }).catch(() => {});
+  .then((r) => r.json()).then((list) => { if (Array.isArray(list)) list.forEach((p) => addNewRunner(p.username, p.verified_at)); }).catch(() => {});
 { const c = JSON.parse(localStorage.getItem('lgv_claim') || 'null'); // a code still waiting from before
   if (ONLINE && c && Date.now() - c.t < 2 * 3600e3) setTimeout(() => openVerify(c), 1200); }
 

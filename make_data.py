@@ -19,6 +19,9 @@ def build(rows, source, updated=None, latest=None):
     """rows: lista ordenada de dicts con pos, user, comments, km y last (comentarios en el video más reciente)."""
     runners = [{"pos": r["pos"], "user": r["user"], "comments": r["comments"], "km": r["km"],
                 "last": r.get("last", r.get("v2", r["comments"]))} for r in rows]
+    for r, src in zip(runners, rows):
+        if src.get("since"):  # cuándo entró: el globo calcula en vivo lo que lleva caminando
+            r["since"] = src["since"]
     # posición antes del último video (los que tenían 0 comentarios entran como NUEVO)
     before = sorted((r for r in runners if r["comments"] - r["last"] > 0),
                     key=lambda r: (-(r["comments"] - r["last"]), r["pos"]))
@@ -30,7 +33,7 @@ def build(rows, source, updated=None, latest=None):
     mfile = HERE / "medals.json"
     medals = json.load(open(mfile, encoding="utf-8")) if mfile.exists() else {}
     # orden en que pasó el tiempo: antes del último video, y ahora; dentro de cada foto, gana quien llevaba más km
-    snapshots = [{r["user"]: (r["comments"] - r["last"]) * 10 for r in runners}, {r["user"]: r["km"] for r in runners}]
+    snapshots = [{r["user"]: (r["comments"] - r["last"]) * 10 for r in runners}, {r["user"]: r["km"] for r in runners}]  # incluye lo caminado
     for km, place in MEDAL_PLACES:
         got = medals.setdefault(place, [])
         for snap in snapshots:
