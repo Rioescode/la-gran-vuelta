@@ -1,7 +1,7 @@
 {
  "source": "Instagram @lagranvuelta_ (3 posts desde 2026-11-29)",
  "rule": "1 comentario = 1 hora corriendo; 10 km/h",
- "updated": "2026-11-30T22:55:41+00:00",
+ "updated": "2026-11-30T22:56:13+00:00",
  "runners": 350,
  "posts": [
   {
@@ -378,6 +378,17 @@
   },
   {
    "pos": 33,
+   "user": "ronldocruz389",
+   "comments": 83,
+   "hours": 83,
+   "km": 830,
+   "last": 0,
+   "v1": 1,
+   "v2": 82,
+   "v3": 0
+  },
+  {
+   "pos": 34,
    "user": "taboraallyson",
    "comments": 81,
    "hours": 81,
@@ -388,7 +399,7 @@
    "v3": 0
   },
   {
-   "pos": 34,
+   "pos": 35,
    "user": "bassimchamali040",
    "comments": 77,
    "hours": 77,
@@ -399,7 +410,7 @@
    "v3": 0
   },
   {
-   "pos": 35,
+   "pos": 36,
    "user": "ranses867",
    "comments": 72,
    "hours": 72,
@@ -410,7 +421,7 @@
    "v3": 43
   },
   {
-   "pos": 36,
+   "pos": 37,
    "user": "yamil87379",
    "comments": 68,
    "hours": 68,
@@ -421,7 +432,7 @@
    "v3": 68
   },
   {
-   "pos": 37,
+   "pos": 38,
    "user": "mateo_amaya5",
    "comments": 65,
    "hours": 65,
@@ -432,7 +443,7 @@
    "v3": 26
   },
   {
-   "pos": 38,
+   "pos": 39,
    "user": "elias.cg7",
    "comments": 61,
    "hours": 61,
@@ -443,7 +454,7 @@
    "v3": 60
   },
   {
-   "pos": 39,
+   "pos": 40,
    "user": "ubielrenteria",
    "comments": 56,
    "hours": 56,
@@ -454,7 +465,7 @@
    "v3": 0
   },
   {
-   "pos": 40,
+   "pos": 41,
    "user": "alex_is_02",
    "comments": 56,
    "hours": 56,
@@ -465,7 +476,7 @@
    "v3": 0
   },
   {
-   "pos": 41,
+   "pos": 42,
    "user": "pedroalexanderbenitoescobar",
    "comments": 54,
    "hours": 54,
@@ -476,7 +487,7 @@
    "v3": 0
   },
   {
-   "pos": 42,
+   "pos": 43,
    "user": "domra_mirezz",
    "comments": 54,
    "hours": 54,
@@ -487,7 +498,7 @@
    "v3": 0
   },
   {
-   "pos": 43,
+   "pos": 44,
    "user": "helenesparza2010",
    "comments": 54,
    "hours": 54,
@@ -498,7 +509,7 @@
    "v3": 36
   },
   {
-   "pos": 44,
+   "pos": 45,
    "user": "270612.65.65",
    "comments": 53,
    "hours": 53,
@@ -509,7 +520,7 @@
    "v3": 0
   },
   {
-   "pos": 45,
+   "pos": 46,
    "user": "lucho_oculto",
    "comments": 50,
    "hours": 50,
@@ -520,7 +531,7 @@
    "v3": 0
   },
   {
-   "pos": 46,
+   "pos": 47,
    "user": "18_daniel07",
    "comments": 49,
    "hours": 49,
@@ -531,7 +542,7 @@
    "v3": 48
   },
   {
-   "pos": 47,
+   "pos": 48,
    "user": "renata._mtzzz",
    "comments": 48,
    "hours": 48,
@@ -542,7 +553,7 @@
    "v3": 0
   },
   {
-   "pos": 48,
+   "pos": 49,
    "user": "liamcamiloordonezpacheco",
    "comments": 40,
    "hours": 40,
@@ -553,7 +564,7 @@
    "v3": 0
   },
   {
-   "pos": 49,
+   "pos": 50,
    "user": "duck.9662969",
    "comments": 40,
    "hours": 40,
@@ -562,17 +573,6 @@
    "v1": 0,
    "v2": 0,
    "v3": 40
-  },
-  {
-   "pos": 50,
-   "user": "ronldocruz389",
-   "comments": 38,
-   "hours": 38,
-   "km": 380,
-   "last": 0,
-   "v1": 1,
-   "v2": 37,
-   "v3": 0
   },
   {
    "pos": 51,
@@ -664,6 +664,17 @@
   },
   {
    "pos": 59,
+   "user": "darwex47_2013_13",
+   "comments": 25,
+   "hours": 25,
+   "km": 250,
+   "last": 18,
+   "v1": 7,
+   "v2": 0,
+   "v3": 18
+  },
+  {
+   "pos": 60,
    "user": "dylan._hl",
    "comments": 24,
    "hours": 24,
@@ -674,7 +685,7 @@
    "v3": 24
   },
   {
-   "pos": 60,
+   "pos": 61,
    "user": "kevinrondas2",
    "comments": 23,
    "hours": 23,
@@ -685,7 +696,7 @@
    "v3": 3
   },
   {
-   "pos": 61,
+   "pos": 62,
    "user": "polinsky_123",
    "comments": 22,
    "hours": 22,
@@ -696,7 +707,7 @@
    "v3": 0
   },
   {
-   "pos": 62,
+   "pos": 63,
    "user": "maxipro938",
    "comments": 22,
    "hours": 22,
@@ -707,7 +718,7 @@
    "v3": 0
   },
   {
-   "pos": 63,
+   "pos": 64,
    "user": "nsoindndk",
    "comments": 21,
    "hours": 21,
@@ -718,7 +729,7 @@
    "v3": 0
   },
   {
-   "pos": 64,
+   "pos": 65,
    "user": "__agossttinaa_",
    "comments": 21,
    "hours": 21,
@@ -729,7 +740,7 @@
    "v3": 0
   },
   {
-   "pos": 65,
+   "pos": 66,
    "user": "emanuelbpa",
    "comments": 20,
    "hours": 20,
@@ -740,7 +751,7 @@
    "v3": 0
   },
   {
-   "pos": 66,
+   "pos": 67,
    "user": "fausmiaperdomo",
    "comments": 19,
    "hours": 19,
@@ -751,7 +762,7 @@
    "v3": 0
   },
   {
-   "pos": 67,
+   "pos": 68,
    "user": "melanyjg7",
    "comments": 19,
    "hours": 19,
@@ -762,7 +773,7 @@
    "v3": 11
   },
   {
-   "pos": 68,
+   "pos": 69,
    "user": "no_conpro_con_nadie",
    "comments": 18,
    "hours": 18,
@@ -773,7 +784,7 @@
    "v3": 0
   },
   {
-   "pos": 69,
+   "pos": 70,
    "user": "mon_veloz",
    "comments": 16,
    "hours": 16,
@@ -784,7 +795,7 @@
    "v3": 0
   },
   {
-   "pos": 70,
+   "pos": 71,
    "user": "davi.d39685",
    "comments": 15,
    "hours": 15,
@@ -795,7 +806,7 @@
    "v3": 0
   },
   {
-   "pos": 71,
+   "pos": 72,
    "user": "axel_damian1838",
    "comments": 14,
    "hours": 14,
@@ -806,7 +817,7 @@
    "v3": 0
   },
   {
-   "pos": 72,
+   "pos": 73,
    "user": "grxia_76",
    "comments": 14,
    "hours": 14,
@@ -817,7 +828,7 @@
    "v3": 0
   },
   {
-   "pos": 73,
+   "pos": 74,
    "user": "guxzman.17",
    "comments": 13,
    "hours": 13,
@@ -828,7 +839,7 @@
    "v3": 0
   },
   {
-   "pos": 74,
+   "pos": 75,
    "user": "leo27648374",
    "comments": 12,
    "hours": 12,
@@ -839,7 +850,7 @@
    "v3": 0
   },
   {
-   "pos": 75,
+   "pos": 76,
    "user": "valen.rodriguezp",
    "comments": 12,
    "hours": 12,
@@ -850,7 +861,7 @@
    "v3": 0
   },
   {
-   "pos": 76,
+   "pos": 77,
    "user": "luis_mrls14",
    "comments": 12,
    "hours": 12,
@@ -859,17 +870,6 @@
    "v1": 12,
    "v2": 0,
    "v3": 0
-  },
-  {
-   "pos": 77,
-   "user": "darwex47_2013_13",
-   "comments": 11,
-   "hours": 11,
-   "km": 110,
-   "last": 4,
-   "v1": 7,
-   "v2": 0,
-   "v3": 4
   },
   {
    "pos": 78,
