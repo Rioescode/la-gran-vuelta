@@ -19,16 +19,24 @@ from collections import defaultdict
 
 HERE = pathlib.Path(__file__).parent
 sys.path.insert(0, str(HERE))
-from make_data import build, ACCOUNT  # noqa: E402
+from make_data import build, ACCOUNT, km_at, RUN_KMH  # noqa: E402
 
-KM_PER_COMMENT = 10   # correr: 1 comentario = 1 hora a 10 km/h
-WALK_KMH = 1          # caminar: el resto del tiempo desde su primer comentario, sin detenerse nunca
+HOUR = 3600  # cada comentario = 1 hora en el tanque
 
 
-def walk_km(comments, since, now):
-    """Horas desde que entró a la carrera, menos las horas que pasó corriendo, a 1 km/h."""
-    hours = (now - datetime.datetime.strptime(since, "%Y-%m-%dT%H:%M:%S%z")).total_seconds() / 3600
-    return int(max(0.0, hours - comments) * WALK_KMH)
+def epoch(ts):
+    return int(datetime.datetime.strptime(ts, "%Y-%m-%dT%H:%M:%S%z").timestamp())
+
+
+def fill_tank(segs, stamps):
+    """Mete 1 hora por comentario, en orden de llegada. Si el corredor ya va corriendo, la hora se
+    suma al final de su tramo; si iba caminando, empieza un tramo nuevo desde ese comentario."""
+    for t in sorted(stamps):
+        if segs and t <= segs[-1][1]:
+            segs[-1][1] += HOUR
+        else:
+            segs.append([t, t + HOUR])
+    return segs
 
 
 def load_env():
@@ -180,6 +188,8 @@ def standings(src, since, exclude, state, full):
     if not posts:
         raise SystemExit(f"No hay posts desde {since}.")
     old = {} if full else state.get("posts", {})
+    runs = {} if full else state.get("runs", {})   # tramos corriendo de cada @ (su tanque)
+    stamps = defaultdict(list)                      # horas de los comentarios nuevos de esta vez
     state["posts"] = {}
     per = defaultdict(lambda: [0] * len(posts))   # comentarios de cada @ en cada video
     first = {}                                     # su primer comentario (desempata: quien llegó antes)
@@ -188,6 +198,10 @@ def standings(src, since, exclude, state, full):
         stop = minus(ps["newest"], OVERLAP) if ps["newest"] else None
         seen = set(ps["seen"])
         cs = src.comments(m["id"], stop)
+        uniq = {}
+        for c in cs:  # Instagram can repeat a comment between pages while new ones arrive
+            uniq.setdefault(c["id"], c)
+        cs = list(uniq.values())
         added = 0
         for c in cs:
             if c["id"] in seen or (stop and c["timestamp"] < stop):
@@ -197,6 +211,7 @@ def standings(src, since, exclude, state, full):
                 continue
             ps["counts"][u] = ps["counts"].get(u, 0) + 1
             ps["first"][u] = min(ps["first"].get(u, c["timestamp"]), c["timestamp"])
+            stamps[u].append(epoch(c["timestamp"]))
             added += 1
         newest = max([ps["newest"]] + [c["timestamp"] for c in cs])
         ps["newest"] = newest
@@ -207,13 +222,18 @@ def standings(src, since, exclude, state, full):
         for u, n in ps["counts"].items():
             per[u][i] = n
             first[u] = min(first.get(u, ps["first"][u]), ps["first"][u])
-    now = datetime.datetime.now(datetime.timezone.utc)
+    for u, ts in stamps.items():
+        runs[u] = fill_tank(runs.get(u, []), ts)
+    state["runs"] = {u: runs[u] for u in per if u in runs}
+    now = time.time()
     out = []
     for u, vs in per.items():
-        n = sum(vs)
-        w = walk_km(n, first[u], now)
-        row = {"user": u, "comments": n, "hours": n, "walk_km": w, "km": n * KM_PER_COMMENT + w,
-               "since": first[u], "last": vs[-1]}
+        n, segs = sum(vs), state["runs"][u]
+        km = km_at(segs, now)
+        ran = sum(max(0, min(e, now) - s) for s, e in segs) / HOUR
+        row = {"user": u, "comments": n, "hours": n, "km": int(km), "run_km": int(ran * RUN_KMH),
+               "walk_km": int(km - ran * RUN_KMH), "tank_h": round(max(0, segs[-1][1] - now) / HOUR, 1),
+               "since": first[u], "last": vs[-1], "segs": segs}
         row.update({f"v{i + 1}": v for i, v in enumerate(vs)})
         out.append(row)
     out.sort(key=lambda r: (-r["km"], r["since"]))  # empate: quien entró antes
@@ -267,7 +287,7 @@ def main():
             "updated": now, "runners": len(rows), "posts": [{"n": i + 1, "id": m["id"], "date": m["timestamp"], "url": m.get("permalink")} for i, m in enumerate(posts)],
             "standings": rows}
     (HERE / "standings_live.json").write_text(json.dumps(live, ensure_ascii=False, indent=1), encoding="utf-8")
-    build(rows, "instagram", now, posts[-1].get("permalink"))
+    build(rows, "instagram", now, posts[-1].get("permalink"), epoch(posts[-1]["timestamp"]))
     print(f"@{me.get('username')}: {len(posts)} posts, {len(rows)} corredores, {sum(r['comments'] for r in rows)} comentarios.")
     for r in rows[:5]:
         print(f"  #{r['pos']} @{r['user']}: {r['comments']} {'comentario' if r['comments'] == 1 else 'comentarios'} = {r['km']:,} km")

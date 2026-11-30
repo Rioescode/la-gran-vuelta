@@ -1,8 +1,8 @@
 {
  "source": "Instagram @lagranvuelta_ (3 posts desde 2026-11-29)",
  "rule": "1 comentario = 1 hora corriendo; 10 km/h",
- "updated": "2026-11-30T23:12:27+00:00",
- "runners": 356,
+ "updated": "2026-11-30T23:24:54+00:00",
+ "runners": 360,
  "posts": [
   {
    "n": 1,
@@ -26,1015 +26,1679 @@
  "standings": [
   {
    "pos": 1,
-   "user": "luisferng1",
-   "comments": 2039,
-   "hours": 2039,
-   "walk_km": 0,
-   "km": 20390,
-   "since": "2026-11-30T09:05:41+0000",
-   "last": 0,
-   "v1": 352,
-   "v2": 1687,
-   "v3": 0
-  },
-  {
-   "pos": 2,
-   "user": "xgalv4nx",
-   "comments": 1802,
-   "hours": 1802,
-   "walk_km": 0,
-   "km": 18020,
-   "since": "2026-11-30T21:07:25+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 1802,
-   "v3": 0
-  },
-  {
-   "pos": 3,
-   "user": "xxpakxx6",
-   "comments": 957,
-   "hours": 957,
-   "walk_km": 0,
-   "km": 9570,
-   "since": "2026-11-30T21:04:52+0000",
-   "last": 0,
-   "v1": 6,
-   "v2": 951,
-   "v3": 0
-  },
-  {
-   "pos": 4,
-   "user": "x_sm_delax",
-   "comments": 817,
-   "hours": 817,
-   "walk_km": 0,
-   "km": 8170,
-   "since": "2026-11-30T19:21:02+0000",
-   "last": 683,
-   "v1": 0,
-   "v2": 134,
-   "v3": 683
-  },
-  {
-   "pos": 5,
-   "user": "jose_paila",
-   "comments": 600,
-   "hours": 600,
-   "walk_km": 0,
-   "km": 6000,
-   "since": "2026-11-30T21:06:40+0000",
-   "last": 341,
-   "v1": 1,
-   "v2": 258,
-   "v3": 341
-  },
-  {
-   "pos": 6,
-   "user": "samirvelazquez38",
-   "comments": 568,
-   "hours": 568,
-   "walk_km": 0,
-   "km": 5680,
-   "since": "2026-11-30T21:31:25+0000",
-   "last": 439,
-   "v1": 0,
-   "v2": 129,
-   "v3": 439
-  },
-  {
-   "pos": 7,
-   "user": "david_benitez341",
-   "comments": 444,
-   "hours": 444,
-   "walk_km": 0,
-   "km": 4440,
-   "since": "2026-11-30T19:00:18+0000",
-   "last": 202,
-   "v1": 23,
-   "v2": 219,
-   "v3": 202
-  },
-  {
-   "pos": 8,
-   "user": "ricardocruz.andrade",
-   "comments": 396,
-   "hours": 396,
-   "walk_km": 0,
-   "km": 3960,
-   "since": "2026-11-30T20:04:15+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 396,
-   "v3": 0
-  },
-  {
-   "pos": 9,
-   "user": "joaco1_xd",
-   "comments": 297,
-   "hours": 297,
-   "walk_km": 0,
-   "km": 2970,
-   "since": "2026-11-30T19:18:02+0000",
-   "last": 189,
-   "v1": 0,
-   "v2": 108,
-   "v3": 189
-  },
-  {
-   "pos": 10,
-   "user": "ronldocruz389",
-   "comments": 296,
-   "hours": 296,
-   "walk_km": 0,
-   "km": 2960,
-   "since": "2026-11-30T20:26:33+0000",
-   "last": 0,
-   "v1": 1,
-   "v2": 295,
-   "v3": 0
-  },
-  {
-   "pos": 11,
-   "user": "jaxro_rp16",
-   "comments": 270,
-   "hours": 270,
-   "walk_km": 0,
-   "km": 2700,
-   "since": "2026-11-30T20:55:27+0000",
-   "last": 0,
-   "v1": 41,
-   "v2": 229,
-   "v3": 0
-  },
-  {
-   "pos": 12,
-   "user": "gonzaliaquispe",
-   "comments": 268,
-   "hours": 268,
-   "walk_km": 0,
-   "km": 2680,
-   "since": "2026-11-30T20:25:37+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 268,
-   "v3": 0
-  },
-  {
-   "pos": 13,
-   "user": "hamonfanjojo",
-   "comments": 257,
-   "hours": 257,
-   "walk_km": 0,
-   "km": 2570,
-   "since": "2026-11-30T19:55:36+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 257,
-   "v3": 0
-  },
-  {
-   "pos": 14,
-   "user": "arantxadenissegarcia",
-   "comments": 238,
-   "hours": 238,
-   "walk_km": 0,
-   "km": 2380,
-   "since": "2026-11-30T06:03:03+0000",
-   "last": 0,
-   "v1": 145,
-   "v2": 93,
-   "v3": 0
-  },
-  {
-   "pos": 15,
-   "user": "danielgiovannimendoza",
-   "comments": 213,
-   "hours": 213,
-   "walk_km": 0,
-   "km": 2130,
-   "since": "2026-11-30T19:34:40+0000",
-   "last": 0,
-   "v1": 8,
-   "v2": 205,
-   "v3": 0
-  },
-  {
-   "pos": 16,
-   "user": "ignaciaguerr20",
-   "comments": 207,
-   "hours": 207,
-   "walk_km": 0,
-   "km": 2070,
-   "since": "2026-11-30T19:57:11+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 207,
-   "v3": 0
-  },
-  {
-   "pos": 17,
-   "user": "tadexx1589",
-   "comments": 206,
-   "hours": 206,
-   "walk_km": 0,
-   "km": 2060,
-   "since": "2026-11-30T20:12:59+0000",
-   "last": 0,
-   "v1": 11,
-   "v2": 195,
-   "v3": 0
-  },
-  {
-   "pos": 18,
-   "user": "acosta12s56",
-   "comments": 199,
-   "hours": 199,
-   "walk_km": 0,
-   "km": 1990,
-   "since": "2026-11-30T19:18:23+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 199,
-   "v3": 0
-  },
-  {
-   "pos": 19,
-   "user": "daniel648207",
-   "comments": 189,
-   "hours": 189,
-   "walk_km": 0,
-   "km": 1890,
-   "since": "2026-11-30T19:07:05+0000",
-   "last": 0,
-   "v1": 1,
-   "v2": 188,
-   "v3": 0
-  },
-  {
-   "pos": 20,
-   "user": "mdz__mique",
-   "comments": 178,
-   "hours": 178,
-   "walk_km": 0,
-   "km": 1780,
-   "since": "2026-11-30T19:39:05+0000",
-   "last": 0,
-   "v1": 6,
-   "v2": 172,
-   "v3": 0
-  },
-  {
-   "pos": 21,
-   "user": "__inrdz",
-   "comments": 162,
-   "hours": 162,
-   "walk_km": 0,
-   "km": 1620,
-   "since": "2026-11-30T21:35:05+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 162,
-   "v3": 0
-  },
-  {
-   "pos": 22,
-   "user": "itz.izakx",
-   "comments": 155,
-   "hours": 155,
-   "walk_km": 0,
-   "km": 1550,
-   "since": "2026-11-30T21:26:53+0000",
-   "last": 155,
-   "v1": 0,
-   "v2": 0,
-   "v3": 155
-  },
-  {
-   "pos": 23,
-   "user": "perfil_bajo6.78",
-   "comments": 152,
-   "hours": 152,
-   "walk_km": 0,
-   "km": 1520,
-   "since": "2026-11-30T19:29:09+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 152,
-   "v3": 0
-  },
-  {
-   "pos": 24,
    "user": "brandon33158",
    "comments": 146,
    "hours": 146,
+   "km": 187,
+   "run_km": 187,
    "walk_km": 0,
-   "km": 1460,
+   "tank_h": 127.2,
    "since": "2026-11-30T04:39:48+0000",
    "last": 18,
+   "segs": [
+    [
+     1796013588,
+     1796539188
+    ]
+   ],
    "v1": 38,
    "v2": 90,
    "v3": 18
   },
   {
-   "pos": 25,
-   "user": "18_daniel07",
-   "comments": 144,
-   "hours": 144,
+   "pos": 2,
+   "user": "arantxadenissegarcia",
+   "comments": 238,
+   "hours": 238,
+   "km": 173,
+   "run_km": 173,
    "walk_km": 0,
-   "km": 1440,
-   "since": "2026-11-30T22:52:29+0000",
-   "last": 143,
-   "v1": 1,
-   "v2": 0,
-   "v3": 143
-  },
-  {
-   "pos": 26,
-   "user": "itzhectoe__",
-   "comments": 143,
-   "hours": 143,
-   "walk_km": 0,
-   "km": 1430,
-   "since": "2026-11-30T05:40:59+0000",
+   "tank_h": 220.6,
+   "since": "2026-11-30T06:03:03+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 142,
+   "segs": [
+    [
+     1796018583,
+     1796875383
+    ]
+   ],
+   "v1": 145,
+   "v2": 93,
    "v3": 0
   },
   {
-   "pos": 27,
-   "user": "fermeli59",
-   "comments": 124,
-   "hours": 124,
+   "pos": 3,
+   "user": "nsoindndk",
+   "comments": 21,
+   "hours": 21,
+   "km": 168,
+   "run_km": 168,
    "walk_km": 0,
-   "km": 1240,
-   "since": "2026-11-30T19:20:43+0000",
+   "tank_h": 4.2,
+   "since": "2026-11-30T06:36:34+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 123,
-   "v3": 0
-  },
-  {
-   "pos": 28,
-   "user": "nksvoid",
-   "comments": 99,
-   "hours": 99,
-   "walk_km": 0,
-   "km": 990,
-   "since": "2026-11-30T21:12:42+0000",
-   "last": 99,
-   "v1": 0,
-   "v2": 0,
-   "v3": 99
-  },
-  {
-   "pos": 29,
-   "user": "alvaflofer",
-   "comments": 96,
-   "hours": 96,
-   "walk_km": 0,
-   "km": 960,
-   "since": "2026-11-30T20:26:23+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 96,
-   "v3": 0
-  },
-  {
-   "pos": 30,
-   "user": "alexmvp05",
-   "comments": 94,
-   "hours": 94,
-   "walk_km": 0,
-   "km": 940,
-   "since": "2026-11-30T20:27:43+0000",
-   "last": 0,
-   "v1": 94,
+   "segs": [
+    [
+     1796020594,
+     1796096194
+    ]
+   ],
+   "v1": 21,
    "v2": 0,
    "v3": 0
   },
   {
-   "pos": 31,
-   "user": "aguasaborchancla",
-   "comments": 92,
-   "hours": 92,
+   "pos": 4,
+   "user": "luisferng1",
+   "comments": 2780,
+   "hours": 2780,
+   "km": 143,
+   "run_km": 143,
    "walk_km": 0,
-   "km": 920,
-   "since": "2026-11-30T18:02:33+0000",
+   "tank_h": 2765.6,
+   "since": "2026-11-30T09:05:41+0000",
+   "last": 741,
+   "segs": [
+    [
+     1796029541,
+     1806037541
+    ]
+   ],
+   "v1": 352,
+   "v2": 1687,
+   "v3": 741
+  },
+  {
+   "pos": 5,
+   "user": "fausmiaperdomo",
+   "comments": 19,
+   "hours": 19,
+   "km": 119,
+   "run_km": 119,
+   "walk_km": 0,
+   "tank_h": 7.1,
+   "since": "2026-11-30T11:31:29+0000",
    "last": 0,
-   "v1": 92,
+   "segs": [
+    [
+     1796038289,
+     1796106689
+    ]
+   ],
+   "v1": 19,
    "v2": 0,
    "v3": 0
   },
   {
-   "pos": 32,
-   "user": "leovillacis2",
-   "comments": 91,
-   "hours": 91,
-   "walk_km": 0,
-   "km": 910,
-   "since": "2026-11-30T19:36:54+0000",
-   "last": 0,
-   "v1": 42,
-   "v2": 49,
-   "v3": 0
-  },
-  {
-   "pos": 33,
-   "user": "fran_g5420",
-   "comments": 89,
-   "hours": 89,
-   "walk_km": 0,
-   "km": 890,
-   "since": "2026-11-30T20:46:04+0000",
-   "last": 0,
-   "v1": 45,
-   "v2": 44,
-   "v3": 0
-  },
-  {
-   "pos": 34,
-   "user": "chicharron_prensado_23",
-   "comments": 86,
-   "hours": 86,
-   "walk_km": 0,
-   "km": 860,
-   "since": "2026-11-30T20:56:33+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 86,
-   "v3": 0
-  },
-  {
-   "pos": 35,
-   "user": "jan_lopez161109",
-   "comments": 84,
-   "hours": 84,
-   "walk_km": 0,
-   "km": 840,
-   "since": "2026-11-30T22:46:42+0000",
-   "last": 84,
-   "v1": 0,
+   "pos": 6,
+   "user": "tonycarrenomendez",
+   "comments": 205,
+   "hours": 205,
+   "km": 118,
+   "run_km": 111,
+   "walk_km": 6,
+   "tank_h": 193.8,
+   "since": "2026-11-30T05:31:50+0000",
+   "last": 194,
+   "segs": [
+    [
+     1796016710,
+     1796056310
+    ],
+    [
+     1796080556,
+     1796778956
+    ]
+   ],
+   "v1": 11,
    "v2": 0,
-   "v3": 84
+   "v3": 194
   },
   {
-   "pos": 36,
+   "pos": 7,
+   "user": "ian_cruzf",
+   "comments": 9,
+   "hours": 9,
+   "km": 99,
+   "run_km": 90,
+   "walk_km": 9,
+   "tank_h": 0.0,
+   "since": "2026-11-30T04:46:35+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796013995,
+     1796046395
+    ]
+   ],
+   "v1": 9,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 8,
    "user": "darwex47_2013_13",
    "comments": 82,
    "hours": 82,
-   "walk_km": 0,
-   "km": 820,
+   "km": 86,
+   "run_km": 75,
+   "walk_km": 11,
+   "tank_h": 74.5,
    "since": "2026-11-30T04:40:48+0000",
    "last": 74,
+   "segs": [
+    [
+     1796013648,
+     1796038848
+    ],
+    [
+     1796079303,
+     1796349303
+    ]
+   ],
    "v1": 7,
    "v2": 1,
    "v3": 74
   },
   {
-   "pos": 37,
-   "user": "taboraallyson",
-   "comments": 81,
-   "hours": 81,
+   "pos": 9,
+   "user": "alvarezzz_2011",
+   "comments": 8,
+   "hours": 8,
+   "km": 80,
+   "run_km": 80,
    "walk_km": 0,
-   "km": 810,
-   "since": "2026-11-30T19:57:46+0000",
+   "tank_h": 0.0,
+   "since": "2026-11-30T14:27:34+0000",
    "last": 0,
-   "v1": 5,
-   "v2": 76,
-   "v3": 0
-  },
-  {
-   "pos": 38,
-   "user": "bassimchamali040",
-   "comments": 77,
-   "hours": 77,
-   "walk_km": 0,
-   "km": 770,
-   "since": "2026-11-30T18:02:14+0000",
-   "last": 0,
-   "v1": 77,
+   "segs": [
+    [
+     1796048854,
+     1796077654
+    ]
+   ],
+   "v1": 8,
    "v2": 0,
    "v3": 0
   },
   {
-   "pos": 39,
-   "user": "ranses867",
-   "comments": 72,
-   "hours": 72,
-   "walk_km": 0,
-   "km": 720,
-   "since": "2026-11-30T22:49:09+0000",
-   "last": 43,
-   "v1": 29,
-   "v2": 0,
-   "v3": 43
-  },
-  {
-   "pos": 40,
-   "user": "yamil87379",
-   "comments": 68,
-   "hours": 68,
-   "walk_km": 0,
-   "km": 680,
-   "since": "2026-11-30T22:21:50+0000",
-   "last": 68,
-   "v1": 0,
-   "v2": 0,
-   "v3": 68
-  },
-  {
-   "pos": 41,
-   "user": "mateo_amaya5",
-   "comments": 65,
-   "hours": 65,
-   "walk_km": 0,
-   "km": 650,
-   "since": "2026-11-30T22:39:00+0000",
-   "last": 26,
-   "v1": 0,
-   "v2": 39,
-   "v3": 26
-  },
-  {
-   "pos": 42,
-   "user": "elias.cg7",
-   "comments": 61,
-   "hours": 61,
-   "walk_km": 0,
-   "km": 610,
-   "since": "2026-11-30T17:46:17+0000",
-   "last": 60,
-   "v1": 1,
-   "v2": 0,
-   "v3": 60
-  },
-  {
-   "pos": 43,
-   "user": "ubielrenteria",
-   "comments": 56,
-   "hours": 56,
-   "walk_km": 0,
-   "km": 560,
-   "since": "2026-11-30T04:50:03+0000",
+   "pos": 10,
+   "user": "gml.martinezzz",
+   "comments": 7,
+   "hours": 7,
+   "km": 76,
+   "run_km": 70,
+   "walk_km": 6,
+   "tank_h": 0.0,
+   "since": "2026-11-30T09:39:33+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 55,
-   "v3": 0
-  },
-  {
-   "pos": 44,
-   "user": "alex_is_02",
-   "comments": 56,
-   "hours": 56,
-   "walk_km": 0,
-   "km": 560,
-   "since": "2026-11-30T13:44:47+0000",
-   "last": 0,
-   "v1": 4,
-   "v2": 52,
-   "v3": 0
-  },
-  {
-   "pos": 45,
-   "user": "pedroalexanderbenitoescobar",
-   "comments": 54,
-   "hours": 54,
-   "walk_km": 0,
-   "km": 540,
-   "since": "2026-11-30T19:28:59+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 54,
-   "v3": 0
-  },
-  {
-   "pos": 46,
-   "user": "domra_mirezz",
-   "comments": 54,
-   "hours": 54,
-   "walk_km": 0,
-   "km": 540,
-   "since": "2026-11-30T21:27:34+0000",
-   "last": 0,
-   "v1": 54,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 47,
-   "user": "helenesparza2010",
-   "comments": 54,
-   "hours": 54,
-   "walk_km": 0,
-   "km": 540,
-   "since": "2026-11-30T21:37:53+0000",
-   "last": 36,
-   "v1": 18,
-   "v2": 0,
-   "v3": 36
-  },
-  {
-   "pos": 48,
-   "user": "270612.65.65",
-   "comments": 53,
-   "hours": 53,
-   "walk_km": 0,
-   "km": 530,
-   "since": "2026-11-30T19:28:48+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 53,
-   "v3": 0
-  },
-  {
-   "pos": 49,
-   "user": "lucho_oculto",
-   "comments": 50,
-   "hours": 50,
-   "walk_km": 0,
-   "km": 500,
-   "since": "2026-11-30T22:29:23+0000",
-   "last": 0,
-   "v1": 50,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 50,
-   "user": "renata._mtzzz",
-   "comments": 48,
-   "hours": 48,
-   "walk_km": 0,
-   "km": 480,
-   "since": "2026-11-30T04:44:57+0000",
-   "last": 0,
-   "v1": 1,
-   "v2": 47,
-   "v3": 0
-  },
-  {
-   "pos": 51,
-   "user": "liamcamiloordonezpacheco",
-   "comments": 40,
-   "hours": 40,
-   "walk_km": 0,
-   "km": 400,
-   "since": "2026-11-30T17:59:40+0000",
-   "last": 0,
+   "segs": [
+    [
+     1796031573,
+     1796056773
+    ]
+   ],
    "v1": 7,
-   "v2": 33,
+   "v2": 0,
    "v3": 0
   },
   {
-   "pos": 52,
-   "user": "duck.9662969",
-   "comments": 40,
-   "hours": 40,
+   "pos": 11,
+   "user": "joshualar2026",
+   "comments": 10,
+   "hours": 10,
+   "km": 76,
+   "run_km": 76,
    "walk_km": 0,
-   "km": 400,
-   "since": "2026-11-30T21:35:15+0000",
-   "last": 40,
-   "v1": 0,
-   "v2": 0,
-   "v3": 40
-  },
-  {
-   "pos": 53,
-   "user": "tadeoprado738",
-   "comments": 40,
-   "hours": 40,
-   "walk_km": 0,
-   "km": 400,
-   "since": "2026-11-30T22:58:38+0000",
-   "last": 40,
-   "v1": 0,
-   "v2": 0,
-   "v3": 40
-  },
-  {
-   "pos": 54,
-   "user": "david.dsd3",
-   "comments": 38,
-   "hours": 38,
-   "walk_km": 0,
-   "km": 380,
-   "since": "2026-11-30T22:03:17+0000",
-   "last": 38,
-   "v1": 0,
-   "v2": 0,
-   "v3": 38
-  },
-  {
-   "pos": 55,
-   "user": "marcoos.saanz_",
-   "comments": 35,
-   "hours": 35,
-   "walk_km": 0,
-   "km": 350,
-   "since": "2026-11-30T19:19:54+0000",
+   "tank_h": 2.3,
+   "since": "2026-11-30T15:47:32+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 35,
+   "segs": [
+    [
+     1796053652,
+     1796089652
+    ]
+   ],
+   "v1": 10,
+   "v2": 0,
    "v3": 0
   },
   {
-   "pos": 56,
-   "user": "martnezchris07",
-   "comments": 32,
-   "hours": 32,
-   "walk_km": 0,
-   "km": 320,
-   "since": "2026-11-30T19:26:00+0000",
+   "pos": 12,
+   "user": "ianhcm",
+   "comments": 6,
+   "hours": 6,
+   "km": 72,
+   "run_km": 60,
+   "walk_km": 12,
+   "tank_h": 0.0,
+   "since": "2026-11-30T04:36:14+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 32,
+   "segs": [
+    [
+     1796013374,
+     1796034974
+    ]
+   ],
+   "v1": 6,
+   "v2": 0,
    "v3": 0
   },
   {
-   "pos": 57,
+   "pos": 13,
    "user": "bendfeltx",
    "comments": 30,
    "hours": 30,
-   "walk_km": 0,
-   "km": 300,
+   "km": 71,
+   "run_km": 57,
+   "walk_km": 13,
+   "tank_h": 24.3,
    "since": "2026-11-30T03:58:13+0000",
    "last": 0,
+   "segs": [
+    [
+     1796011093,
+     1796014693
+    ],
+    [
+     1796064175,
+     1796168575
+    ]
+   ],
    "v1": 1,
    "v2": 29,
    "v3": 0
   },
   {
-   "pos": 58,
+   "pos": 14,
+   "user": "alex_is_02",
+   "comments": 56,
+   "hours": 56,
+   "km": 71,
+   "run_km": 68,
+   "walk_km": 2,
+   "tank_h": 49.1,
+   "since": "2026-11-30T13:44:47+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796046287,
+     1796060687
+    ],
+    [
+     1796070804,
+     1796258004
+    ]
+   ],
+   "v1": 4,
+   "v2": 52,
+   "v3": 0
+  },
+  {
+   "pos": 15,
+   "user": "alexjose1414",
+   "comments": 8,
+   "hours": 8,
+   "km": 65,
+   "run_km": 65,
+   "walk_km": 0,
+   "tank_h": 1.5,
+   "since": "2026-11-30T16:27:05+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796056025,
+     1796063225
+    ],
+    [
+     1796064924,
+     1796086524
+    ]
+   ],
+   "v1": 2,
+   "v2": 6,
+   "v3": 0
+  },
+  {
+   "pos": 16,
+   "user": "priv_andres201",
+   "comments": 5,
+   "hours": 5,
+   "km": 61,
+   "run_km": 50,
+   "walk_km": 11,
+   "tank_h": 0.0,
+   "since": "2026-11-30T07:15:48+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796022948,
+     1796040948
+    ]
+   ],
+   "v1": 5,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 17,
+   "user": "m4ti_019",
+   "comments": 6,
+   "hours": 6,
+   "km": 60,
+   "run_km": 60,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:29:27+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796056167,
+     1796077767
+    ]
+   ],
+   "v1": 6,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 18,
+   "user": "alejandrogoleador",
+   "comments": 6,
+   "hours": 6,
+   "km": 60,
+   "run_km": 60,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:43:45+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796057025,
+     1796078625
+    ]
+   ],
+   "v1": 6,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 19,
+   "user": "joaquincisneros25",
+   "comments": 6,
+   "hours": 6,
+   "km": 59,
+   "run_km": 59,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T17:28:43+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796059723,
+     1796081323
+    ]
+   ],
+   "v1": 6,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 20,
+   "user": "ubielrenteria",
+   "comments": 56,
+   "hours": 56,
+   "km": 56,
+   "run_km": 42,
+   "walk_km": 14,
+   "tank_h": 51.8,
+   "since": "2026-11-30T04:50:03+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796014203,
+     1796017803
+    ],
+    [
+     1796069696,
+     1796267696
+    ]
+   ],
+   "v1": 1,
+   "v2": 55,
+   "v3": 0
+  },
+  {
+   "pos": 21,
+   "user": "nataly_7448",
+   "comments": 11,
+   "hours": 11,
+   "km": 55,
+   "run_km": 55,
+   "walk_km": 0,
+   "tank_h": 5.4,
+   "since": "2026-11-30T17:53:18+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796061198,
+     1796100798
+    ]
+   ],
+   "v1": 11,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 22,
+   "user": "alexi_507_",
+   "comments": 5,
+   "hours": 5,
+   "km": 54,
+   "run_km": 50,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T13:44:55+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796046295,
+     1796064295
+    ]
+   ],
+   "v1": 5,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 23,
+   "user": "liamcamiloordonezpacheco",
+   "comments": 40,
+   "hours": 40,
+   "km": 54,
+   "run_km": 54,
+   "walk_km": 0,
+   "tank_h": 34.5,
+   "since": "2026-11-30T17:59:40+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796061580,
+     1796205580
+    ]
+   ],
+   "v1": 7,
+   "v2": 33,
+   "v3": 0
+  },
+  {
+   "pos": 24,
+   "user": "bassimchamali040",
+   "comments": 77,
+   "hours": 77,
+   "km": 54,
+   "run_km": 54,
+   "walk_km": 0,
+   "tank_h": 71.6,
+   "since": "2026-11-30T18:02:14+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796061734,
+     1796338934
+    ]
+   ],
+   "v1": 77,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 25,
+   "user": "aguasaborchancla",
+   "comments": 92,
+   "hours": 92,
+   "km": 54,
+   "run_km": 54,
+   "walk_km": 0,
+   "tank_h": 86.6,
+   "since": "2026-11-30T18:02:33+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796061753,
+     1796392953
+    ]
+   ],
+   "v1": 92,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 26,
+   "user": "renata._mtzzz",
+   "comments": 48,
+   "hours": 48,
+   "km": 52,
+   "run_km": 37,
+   "walk_km": 14,
+   "tank_h": 44.2,
+   "since": "2026-11-30T04:44:57+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796013897,
+     1796017497
+    ],
+    [
+     1796071259,
+     1796240459
+    ]
+   ],
+   "v1": 1,
+   "v2": 47,
+   "v3": 0
+  },
+  {
+   "pos": 27,
+   "user": "marcossimionetodica",
+   "comments": 4,
+   "hours": 4,
+   "km": 52,
+   "run_km": 40,
+   "walk_km": 12,
+   "tank_h": 0.0,
+   "since": "2026-11-30T06:59:39+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796021979,
+     1796032779
+    ],
+    [
+     1796075680,
+     1796079280
+    ]
+   ],
+   "v1": 3,
+   "v2": 1,
+   "v3": 0
+  },
+  {
+   "pos": 28,
+   "user": "brais_el",
+   "comments": 4,
+   "hours": 4,
+   "km": 52,
+   "run_km": 40,
+   "walk_km": 12,
+   "tank_h": 0.0,
+   "since": "2026-11-30T07:11:01+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796022661,
+     1796037061
+    ]
+   ],
+   "v1": 4,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 29,
+   "user": "emanuelbpa",
+   "comments": 20,
+   "hours": 20,
+   "km": 52,
+   "run_km": 52,
+   "walk_km": 0,
+   "tank_h": 14.7,
+   "since": "2026-11-30T18:10:59+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796062259,
+     1796134259
+    ]
+   ],
+   "v1": 20,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 30,
+   "user": "reinaldo________01",
+   "comments": 5,
+   "hours": 5,
+   "km": 50,
+   "run_km": 50,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:11:42+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796062302,
+     1796080302
+    ]
+   ],
+   "v1": 5,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 31,
+   "user": "______.rz",
+   "comments": 5,
+   "hours": 5,
+   "km": 50,
+   "run_km": 50,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:23:44+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796063024,
+     1796081024
+    ]
+   ],
+   "v1": 1,
+   "v2": 4,
+   "v3": 0
+  },
+  {
+   "pos": 32,
+   "user": "gomezdulcito3",
+   "comments": 4,
+   "hours": 4,
+   "km": 46,
+   "run_km": 40,
+   "walk_km": 6,
+   "tank_h": 0.0,
+   "since": "2026-11-30T12:59:42+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796043582,
+     1796057982
+    ]
+   ],
+   "v1": 4,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 33,
+   "user": "777____zapata",
+   "comments": 4,
+   "hours": 4,
+   "km": 45,
+   "run_km": 40,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T13:51:19+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796046679,
+     1796061079
+    ]
+   ],
+   "v1": 4,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 34,
+   "user": "net0r_esp",
+   "comments": 8,
+   "hours": 8,
+   "km": 44,
+   "run_km": 44,
+   "walk_km": 0,
+   "tank_h": 3.5,
+   "since": "2026-11-30T18:59:31+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796065171,
+     1796093971
+    ]
+   ],
+   "v1": 8,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 35,
+   "user": "david_benitez341",
+   "comments": 444,
+   "hours": 444,
+   "km": 44,
+   "run_km": 44,
+   "walk_km": 0,
+   "tank_h": 439.6,
+   "since": "2026-11-30T19:00:18+0000",
+   "last": 202,
+   "segs": [
+    [
+     1796065218,
+     1797663618
+    ]
+   ],
+   "v1": 23,
+   "v2": 219,
+   "v3": 202
+  },
+  {
+   "pos": 36,
+   "user": "thiagobmx7",
+   "comments": 4,
+   "hours": 4,
+   "km": 43,
+   "run_km": 40,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:03:01+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796054581,
+     1796068981
+    ]
+   ],
+   "v1": 4,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 37,
+   "user": "daniel648207",
+   "comments": 189,
+   "hours": 189,
+   "km": 43,
+   "run_km": 43,
+   "walk_km": 0,
+   "tank_h": 184.7,
+   "since": "2026-11-30T19:07:05+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796065625,
+     1796746025
+    ]
+   ],
+   "v1": 1,
+   "v2": 188,
+   "v3": 0
+  },
+  {
+   "pos": 38,
+   "user": "salvadordp2026",
+   "comments": 4,
+   "hours": 4,
+   "km": 42,
+   "run_km": 40,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T17:25:18+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796059518,
+     1796073918
+    ]
+   ],
+   "v1": 4,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 39,
+   "user": "_rares_2010",
+   "comments": 5,
+   "hours": 5,
+   "km": 42,
+   "run_km": 42,
+   "walk_km": 0,
+   "tank_h": 0.7,
+   "since": "2026-11-30T19:10:06+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796065806,
+     1796083806
+    ]
+   ],
+   "v1": 5,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 40,
+   "user": "joaco1_xd",
+   "comments": 297,
+   "hours": 297,
+   "km": 41,
+   "run_km": 41,
+   "walk_km": 0,
+   "tank_h": 292.8,
+   "since": "2026-11-30T19:18:02+0000",
+   "last": 189,
+   "segs": [
+    [
+     1796066282,
+     1797135482
+    ]
+   ],
+   "v1": 0,
+   "v2": 108,
+   "v3": 189
+  },
+  {
+   "pos": 41,
+   "user": "acosta12s56",
+   "comments": 199,
+   "hours": 199,
+   "km": 41,
+   "run_km": 41,
+   "walk_km": 0,
+   "tank_h": 194.9,
+   "since": "2026-11-30T19:18:23+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796066303,
+     1796782703
+    ]
+   ],
+   "v1": 0,
+   "v2": 199,
+   "v3": 0
+  },
+  {
+   "pos": 42,
    "user": "santnic_r",
    "comments": 30,
    "hours": 30,
+   "km": 41,
+   "run_km": 41,
    "walk_km": 0,
-   "km": 300,
+   "tank_h": 25.9,
    "since": "2026-11-30T19:19:00+0000",
    "last": 0,
+   "segs": [
+    [
+     1796066340,
+     1796174340
+    ]
+   ],
    "v1": 0,
    "v2": 30,
    "v3": 0
   },
   {
-   "pos": 59,
-   "user": "ney_cpm0606",
-   "comments": 28,
-   "hours": 28,
+   "pos": 43,
+   "user": "marcoos.saanz_",
+   "comments": 35,
+   "hours": 35,
+   "km": 41,
+   "run_km": 41,
    "walk_km": 0,
-   "km": 280,
-   "since": "2026-11-30T21:00:46+0000",
+   "tank_h": 30.9,
+   "since": "2026-11-30T19:19:54+0000",
    "last": 0,
-   "v1": 28,
+   "segs": [
+    [
+     1796066394,
+     1796192394
+    ]
+   ],
+   "v1": 0,
+   "v2": 35,
+   "v3": 0
+  },
+  {
+   "pos": 44,
+   "user": "fermeli59",
+   "comments": 124,
+   "hours": 124,
+   "km": 41,
+   "run_km": 41,
+   "walk_km": 0,
+   "tank_h": 119.9,
+   "since": "2026-11-30T19:20:43+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796066443,
+     1796512843
+    ]
+   ],
+   "v1": 1,
+   "v2": 123,
+   "v3": 0
+  },
+  {
+   "pos": 45,
+   "user": "x_sm_delax",
+   "comments": 817,
+   "hours": 817,
+   "km": 41,
+   "run_km": 41,
+   "walk_km": 0,
+   "tank_h": 812.9,
+   "since": "2026-11-30T19:21:02+0000",
+   "last": 683,
+   "segs": [
+    [
+     1796066462,
+     1799007662
+    ]
+   ],
+   "v1": 0,
+   "v2": 134,
+   "v3": 683
+  },
+  {
+   "pos": 46,
+   "user": "martnezchris07",
+   "comments": 32,
+   "hours": 32,
+   "km": 40,
+   "run_km": 40,
+   "walk_km": 0,
+   "tank_h": 28.0,
+   "since": "2026-11-30T19:26:00+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796066760,
+     1796181960
+    ]
+   ],
+   "v1": 0,
+   "v2": 32,
+   "v3": 0
+  },
+  {
+   "pos": 47,
+   "user": "270612.65.65",
+   "comments": 53,
+   "hours": 53,
+   "km": 39,
+   "run_km": 39,
+   "walk_km": 0,
+   "tank_h": 49.0,
+   "since": "2026-11-30T19:28:48+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796066928,
+     1796257728
+    ]
+   ],
+   "v1": 0,
+   "v2": 53,
+   "v3": 0
+  },
+  {
+   "pos": 48,
+   "user": "pedroalexanderbenitoescobar",
+   "comments": 54,
+   "hours": 54,
+   "km": 39,
+   "run_km": 39,
+   "walk_km": 0,
+   "tank_h": 50.0,
+   "since": "2026-11-30T19:28:59+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796066939,
+     1796261339
+    ]
+   ],
+   "v1": 0,
+   "v2": 54,
+   "v3": 0
+  },
+  {
+   "pos": 49,
+   "user": "perfil_bajo6.78",
+   "comments": 152,
+   "hours": 152,
+   "km": 39,
+   "run_km": 39,
+   "walk_km": 0,
+   "tank_h": 148.0,
+   "since": "2026-11-30T19:29:09+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796066949,
+     1796614149
+    ]
+   ],
+   "v1": 0,
+   "v2": 152,
+   "v3": 0
+  },
+  {
+   "pos": 50,
+   "user": "danielgiovannimendoza",
+   "comments": 213,
+   "hours": 213,
+   "km": 38,
+   "run_km": 38,
+   "walk_km": 0,
+   "tank_h": 209.1,
+   "since": "2026-11-30T19:34:40+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796067280,
+     1796834080
+    ]
+   ],
+   "v1": 8,
+   "v2": 205,
+   "v3": 0
+  },
+  {
+   "pos": 51,
+   "user": "leovillacis2",
+   "comments": 91,
+   "hours": 91,
+   "km": 38,
+   "run_km": 38,
+   "walk_km": 0,
+   "tank_h": 87.2,
+   "since": "2026-11-30T19:36:54+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796067414,
+     1796395014
+    ]
+   ],
+   "v1": 42,
+   "v2": 49,
+   "v3": 0
+  },
+  {
+   "pos": 52,
+   "user": "mdz__mique",
+   "comments": 178,
+   "hours": 178,
+   "km": 37,
+   "run_km": 37,
+   "walk_km": 0,
+   "tank_h": 174.2,
+   "since": "2026-11-30T19:39:05+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796067545,
+     1796708345
+    ]
+   ],
+   "v1": 6,
+   "v2": 172,
+   "v3": 0
+  },
+  {
+   "pos": 53,
+   "user": "santinopautasso",
+   "comments": 5,
+   "hours": 5,
+   "km": 37,
+   "run_km": 37,
+   "walk_km": 0,
+   "tank_h": 1.3,
+   "since": "2026-11-30T19:43:07+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796067787,
+     1796085787
+    ]
+   ],
+   "v1": 0,
+   "v2": 5,
+   "v3": 0
+  },
+  {
+   "pos": 54,
+   "user": "mateitoflop",
+   "comments": 2,
+   "hours": 2,
+   "km": 36,
+   "run_km": 20,
+   "walk_km": 16,
+   "tank_h": 0.0,
+   "since": "2026-11-30T04:42:33+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796013753,
+     1796020953
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 55,
+   "user": "tit__esmith_",
+   "comments": 4,
+   "hours": 4,
+   "km": 36,
+   "run_km": 36,
+   "walk_km": 0,
+   "tank_h": 0.3,
+   "since": "2026-11-30T19:47:56+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796068076,
+     1796082476
+    ]
+   ],
+   "v1": 4,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 56,
+   "user": "ricardo_diaz198",
+   "comments": 3,
+   "hours": 3,
+   "km": 35,
+   "run_km": 30,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T14:57:03+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796050623,
+     1796061423
+    ]
+   ],
+   "v1": 3,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 57,
+   "user": "cris_jimenez0211",
+   "comments": 9,
+   "hours": 9,
+   "km": 35,
+   "run_km": 35,
+   "walk_km": 0,
+   "tank_h": 5.4,
+   "since": "2026-11-30T19:52:27+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796068347,
+     1796100747
+    ]
+   ],
+   "v1": 9,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 58,
+   "user": "hamonfanjojo",
+   "comments": 257,
+   "hours": 257,
+   "km": 35,
+   "run_km": 35,
+   "walk_km": 0,
+   "tank_h": 253.5,
+   "since": "2026-11-30T19:55:36+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796068536,
+     1796993736
+    ]
+   ],
+   "v1": 0,
+   "v2": 257,
+   "v3": 0
+  },
+  {
+   "pos": 59,
+   "user": "ignaciaguerr20",
+   "comments": 207,
+   "hours": 207,
+   "km": 34,
+   "run_km": 34,
+   "walk_km": 0,
+   "tank_h": 203.5,
+   "since": "2026-11-30T19:57:11+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796068631,
+     1796813831
+    ]
+   ],
+   "v1": 0,
+   "v2": 207,
    "v3": 0
   },
   {
    "pos": 60,
-   "user": "zuleinagutierrez",
-   "comments": 27,
-   "hours": 27,
+   "user": "taboraallyson",
+   "comments": 81,
+   "hours": 81,
+   "km": 34,
+   "run_km": 34,
    "walk_km": 0,
-   "km": 270,
-   "since": "2026-11-30T20:11:31+0000",
+   "tank_h": 77.5,
+   "since": "2026-11-30T19:57:46+0000",
    "last": 0,
-   "v1": 27,
-   "v2": 0,
+   "segs": [
+    [
+     1796068666,
+     1796360266
+    ]
+   ],
+   "v1": 5,
+   "v2": 76,
    "v3": 0
   },
   {
    "pos": 61,
-   "user": "javierconde33",
-   "comments": 27,
-   "hours": 27,
-   "walk_km": 0,
-   "km": 270,
-   "since": "2026-11-30T20:41:26+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 27,
-   "v3": 0
+   "user": "elias.cg7",
+   "comments": 61,
+   "hours": 61,
+   "km": 33,
+   "run_km": 30,
+   "walk_km": 2,
+   "tank_h": 57.9,
+   "since": "2026-11-30T17:46:17+0000",
+   "last": 60,
+   "segs": [
+    [
+     1796060777,
+     1796064377
+    ],
+    [
+     1796073677,
+     1796289677
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
+   "v3": 60
   },
   {
    "pos": 62,
-   "user": "emil.iano12341234",
-   "comments": 25,
-   "hours": 25,
+   "user": "ricardocruz.andrade",
+   "comments": 584,
+   "hours": 584,
+   "km": 33,
+   "run_km": 33,
    "walk_km": 0,
-   "km": 250,
-   "since": "2026-11-30T22:50:43+0000",
-   "last": 5,
-   "v1": 4,
-   "v2": 16,
-   "v3": 5
+   "tank_h": 580.6,
+   "since": "2026-11-30T20:04:15+0000",
+   "last": 188,
+   "segs": [
+    [
+     1796069055,
+     1798171455
+    ]
+   ],
+   "v1": 0,
+   "v2": 396,
+   "v3": 188
   },
   {
    "pos": 63,
-   "user": "dylan._hl",
-   "comments": 24,
-   "hours": 24,
+   "user": "yxles_gene11",
+   "comments": 9,
+   "hours": 9,
+   "km": 33,
+   "run_km": 33,
    "walk_km": 0,
-   "km": 240,
-   "since": "2026-11-30T21:15:48+0000",
-   "last": 24,
-   "v1": 0,
+   "tank_h": 5.7,
+   "since": "2026-11-30T20:08:38+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796069318,
+     1796101718
+    ]
+   ],
+   "v1": 9,
    "v2": 0,
-   "v3": 24
+   "v3": 0
   },
   {
    "pos": 64,
-   "user": "kevinrondas2",
-   "comments": 23,
-   "hours": 23,
-   "walk_km": 0,
-   "km": 230,
-   "since": "2026-11-30T22:51:01+0000",
-   "last": 3,
-   "v1": 20,
+   "user": "juanjo08042012",
+   "comments": 3,
+   "hours": 3,
+   "km": 32,
+   "run_km": 30,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T17:57:14+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796061434,
+     1796072234
+    ]
+   ],
+   "v1": 3,
    "v2": 0,
-   "v3": 3
+   "v3": 0
   },
   {
    "pos": 65,
    "user": "polinsky_123",
    "comments": 22,
    "hours": 22,
+   "km": 32,
+   "run_km": 32,
    "walk_km": 0,
-   "km": 220,
+   "tank_h": 18.7,
    "since": "2026-11-30T20:09:21+0000",
    "last": 0,
+   "segs": [
+    [
+     1796069361,
+     1796148561
+    ]
+   ],
    "v1": 1,
    "v2": 21,
    "v3": 0
   },
   {
    "pos": 66,
-   "user": "maxipro938",
-   "comments": 22,
-   "hours": 22,
+   "user": "buny_iglecias",
+   "comments": 4,
+   "hours": 4,
+   "km": 32,
+   "run_km": 32,
    "walk_km": 0,
-   "km": 220,
-   "since": "2026-11-30T21:24:26+0000",
+   "tank_h": 0.7,
+   "since": "2026-11-30T20:10:21+0000",
    "last": 0,
-   "v1": 22,
+   "segs": [
+    [
+     1796069421,
+     1796083821
+    ]
+   ],
+   "v1": 4,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 67,
-   "user": "nsoindndk",
-   "comments": 21,
-   "hours": 21,
+   "user": "zuleinagutierrez",
+   "comments": 102,
+   "hours": 102,
+   "km": 32,
+   "run_km": 32,
    "walk_km": 0,
-   "km": 210,
-   "since": "2026-11-30T06:36:34+0000",
-   "last": 0,
-   "v1": 21,
+   "tank_h": 98.7,
+   "since": "2026-11-30T20:11:31+0000",
+   "last": 75,
+   "segs": [
+    [
+     1796069491,
+     1796436691
+    ]
+   ],
+   "v1": 27,
    "v2": 0,
-   "v3": 0
+   "v3": 75
   },
   {
    "pos": 68,
-   "user": "__agossttinaa_",
-   "comments": 21,
-   "hours": 21,
+   "user": "tadexx1589",
+   "comments": 206,
+   "hours": 206,
+   "km": 32,
+   "run_km": 32,
    "walk_km": 0,
-   "km": 210,
-   "since": "2026-11-30T20:43:01+0000",
+   "tank_h": 202.8,
+   "since": "2026-11-30T20:12:59+0000",
    "last": 0,
-   "v1": 21,
-   "v2": 0,
+   "segs": [
+    [
+     1796069579,
+     1796811179
+    ]
+   ],
+   "v1": 11,
+   "v2": 195,
    "v3": 0
   },
   {
    "pos": 69,
-   "user": "emanuelbpa",
-   "comments": 20,
-   "hours": 20,
-   "walk_km": 0,
-   "km": 200,
-   "since": "2026-11-30T18:10:59+0000",
+   "user": "luchooooo230",
+   "comments": 3,
+   "hours": 3,
+   "km": 31,
+   "run_km": 30,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:01:29+0000",
    "last": 0,
-   "v1": 20,
-   "v2": 0,
+   "segs": [
+    [
+     1796065289,
+     1796076089
+    ]
+   ],
+   "v1": 0,
+   "v2": 3,
    "v3": 0
   },
   {
    "pos": 70,
-   "user": "fausmiaperdomo",
-   "comments": 19,
-   "hours": 19,
-   "walk_km": 0,
-   "km": 190,
-   "since": "2026-11-30T11:31:29+0000",
-   "last": 0,
-   "v1": 19,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 71,
-   "user": "melanyjg7",
-   "comments": 19,
-   "hours": 19,
-   "walk_km": 0,
-   "km": 190,
-   "since": "2026-11-30T21:24:38+0000",
-   "last": 11,
-   "v1": 1,
-   "v2": 7,
-   "v3": 11
-  },
-  {
-   "pos": 72,
-   "user": "no_conpro_con_nadie",
-   "comments": 18,
-   "hours": 18,
-   "walk_km": 0,
-   "km": 180,
-   "since": "2026-11-30T22:23:44+0000",
-   "last": 0,
-   "v1": 18,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 73,
-   "user": "mon_veloz",
-   "comments": 16,
-   "hours": 16,
-   "walk_km": 0,
-   "km": 160,
-   "since": "2026-11-30T20:44:14+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 16,
-   "v3": 0
-  },
-  {
-   "pos": 74,
-   "user": "davi.d39685",
-   "comments": 15,
-   "hours": 15,
-   "walk_km": 0,
-   "km": 150,
-   "since": "2026-11-30T20:31:56+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 15,
-   "v3": 0
-  },
-  {
-   "pos": 75,
    "user": "axel_damian1838",
    "comments": 14,
    "hours": 14,
+   "km": 31,
+   "run_km": 31,
    "walk_km": 0,
-   "km": 140,
+   "tank_h": 10.9,
    "since": "2026-11-30T20:19:19+0000",
    "last": 0,
+   "segs": [
+    [
+     1796069959,
+     1796120359
+    ]
+   ],
    "v1": 14,
    "v2": 0,
    "v3": 0
   },
   {
-   "pos": 76,
-   "user": "grxia_76",
-   "comments": 14,
-   "hours": 14,
-   "walk_km": 0,
-   "km": 140,
-   "since": "2026-11-30T20:45:18+0000",
+   "pos": 71,
+   "user": "itzhectoe__",
+   "comments": 143,
+   "hours": 143,
+   "km": 30,
+   "run_km": 13,
+   "walk_km": 16,
+   "tank_h": 141.6,
+   "since": "2026-11-30T05:40:59+0000",
    "last": 0,
+   "segs": [
+    [
+     1796017259,
+     1796020859
+    ],
+    [
+     1796079896,
+     1796591096
+    ]
+   ],
+   "v1": 1,
+   "v2": 142,
+   "v3": 0
+  },
+  {
+   "pos": 72,
+   "user": "isaa.cbowling",
+   "comments": 3,
+   "hours": 3,
+   "km": 30,
+   "run_km": 30,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:45:33+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796067933,
+     1796078733
+    ]
+   ],
+   "v1": 3,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 73,
+   "user": "tpz_alxss",
+   "comments": 7,
+   "hours": 7,
+   "km": 30,
+   "run_km": 30,
+   "walk_km": 0,
+   "tank_h": 3.9,
+   "since": "2026-11-30T20:22:37+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796070157,
+     1796095357
+    ]
+   ],
+   "v1": 7,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 74,
+   "user": "gonzaliaquispe",
+   "comments": 268,
+   "hours": 268,
+   "km": 30,
+   "run_km": 30,
+   "walk_km": 0,
+   "tank_h": 265.0,
+   "since": "2026-11-30T20:25:37+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796070337,
+     1797035137
+    ]
+   ],
    "v1": 0,
-   "v2": 14,
+   "v2": 268,
+   "v3": 0
+  },
+  {
+   "pos": 75,
+   "user": "alvaflofer",
+   "comments": 96,
+   "hours": 96,
+   "km": 30,
+   "run_km": 30,
+   "walk_km": 0,
+   "tank_h": 93.0,
+   "since": "2026-11-30T20:26:23+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796070383,
+     1796415983
+    ]
+   ],
+   "v1": 0,
+   "v2": 96,
+   "v3": 0
+  },
+  {
+   "pos": 76,
+   "user": "leo27648374",
+   "comments": 12,
+   "hours": 12,
+   "km": 29,
+   "run_km": 29,
+   "walk_km": 0,
+   "tank_h": 9.0,
+   "since": "2026-11-30T20:27:26+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796070446,
+     1796113646
+    ]
+   ],
+   "v1": 12,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 77,
-   "user": "guxzman.17",
-   "comments": 13,
-   "hours": 13,
+   "user": "alexmvp05",
+   "comments": 94,
+   "hours": 94,
+   "km": 29,
+   "run_km": 29,
    "walk_km": 0,
-   "km": 130,
-   "since": "2026-11-30T21:57:44+0000",
+   "tank_h": 91.0,
+   "since": "2026-11-30T20:27:43+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 13,
+   "segs": [
+    [
+     1796070463,
+     1796408863
+    ]
+   ],
+   "v1": 94,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 78,
-   "user": "leo27648374",
-   "comments": 12,
-   "hours": 12,
+   "user": "alejandronchacon",
+   "comments": 9,
+   "hours": 9,
+   "km": 29,
+   "run_km": 29,
    "walk_km": 0,
-   "km": 120,
-   "since": "2026-11-30T20:27:26+0000",
+   "tank_h": 6.0,
+   "since": "2026-11-30T20:29:54+0000",
    "last": 0,
-   "v1": 12,
+   "segs": [
+    [
+     1796070594,
+     1796102994
+    ]
+   ],
+   "v1": 9,
    "v2": 0,
    "v3": 0
   },
@@ -1043,3572 +1707,5780 @@
    "user": "valen.rodriguezp",
    "comments": 12,
    "hours": 12,
+   "km": 29,
+   "run_km": 29,
    "walk_km": 0,
-   "km": 120,
+   "tank_h": 9.1,
    "since": "2026-11-30T20:31:51+0000",
    "last": 0,
+   "segs": [
+    [
+     1796070711,
+     1796113911
+    ]
+   ],
    "v1": 12,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 80,
-   "user": "luis_mrls14",
-   "comments": 12,
-   "hours": 12,
+   "user": "davi.d39685",
+   "comments": 15,
+   "hours": 15,
+   "km": 29,
+   "run_km": 29,
    "walk_km": 0,
-   "km": 120,
-   "since": "2026-11-30T20:38:55+0000",
+   "tank_h": 12.1,
+   "since": "2026-11-30T20:31:56+0000",
    "last": 0,
-   "v1": 12,
-   "v2": 0,
+   "segs": [
+    [
+     1796070716,
+     1796124716
+    ]
+   ],
+   "v1": 0,
+   "v2": 15,
    "v3": 0
   },
   {
    "pos": 81,
-   "user": "tonycarrenomendez",
-   "comments": 11,
-   "hours": 11,
-   "walk_km": 6,
-   "km": 116,
-   "since": "2026-11-30T05:31:50+0000",
+   "user": "ianabdielmunoz",
+   "comments": 1,
+   "hours": 1,
+   "km": 28,
+   "run_km": 10,
+   "walk_km": 18,
+   "tank_h": 0.0,
+   "since": "2026-11-30T04:19:53+0000",
    "last": 0,
-   "v1": 11,
+   "segs": [
+    [
+     1796012393,
+     1796015993
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 82,
-   "user": "nataly_7448",
-   "comments": 11,
-   "hours": 11,
-   "walk_km": 0,
-   "km": 110,
-   "since": "2026-11-30T17:53:18+0000",
+   "user": "lauraheybrey234",
+   "comments": 2,
+   "hours": 2,
+   "km": 28,
+   "run_km": 20,
+   "walk_km": 8,
+   "tank_h": 0.0,
+   "since": "2026-11-30T13:16:09+0000",
    "last": 0,
-   "v1": 11,
+   "segs": [
+    [
+     1796044569,
+     1796051769
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 83,
-   "user": "dilan20_mt",
-   "comments": 11,
-   "hours": 11,
+   "user": "airam58058",
+   "comments": 3,
+   "hours": 3,
+   "km": 28,
+   "run_km": 28,
    "walk_km": 0,
-   "km": 110,
-   "since": "2026-11-30T22:15:27+0000",
+   "tank_h": 0.2,
+   "since": "2026-11-30T20:38:35+0000",
    "last": 0,
-   "v1": 11,
-   "v2": 0,
+   "segs": [
+    [
+     1796071115,
+     1796081915
+    ]
+   ],
+   "v1": 0,
+   "v2": 3,
    "v3": 0
   },
   {
    "pos": 84,
-   "user": "joshualar2026",
-   "comments": 10,
-   "hours": 10,
+   "user": "luis_mrls14",
+   "comments": 12,
+   "hours": 12,
+   "km": 28,
+   "run_km": 28,
    "walk_km": 0,
-   "km": 100,
-   "since": "2026-11-30T15:47:32+0000",
+   "tank_h": 9.2,
+   "since": "2026-11-30T20:38:55+0000",
    "last": 0,
-   "v1": 10,
+   "segs": [
+    [
+     1796071135,
+     1796114335
+    ]
+   ],
+   "v1": 12,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 85,
-   "user": "jorge_afk1",
-   "comments": 10,
-   "hours": 10,
-   "walk_km": 0,
-   "km": 100,
-   "since": "2026-11-30T21:16:25+0000",
+   "user": "darrell14_08",
+   "comments": 1,
+   "hours": 1,
+   "km": 27,
+   "run_km": 10,
+   "walk_km": 17,
+   "tank_h": 0.0,
+   "since": "2026-11-30T04:38:37+0000",
    "last": 0,
-   "v1": 10,
+   "segs": [
+    [
+     1796013517,
+     1796017117
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 86,
-   "user": "santiago_said_m._m",
-   "comments": 10,
-   "hours": 10,
-   "walk_km": 0,
-   "km": 100,
-   "since": "2026-11-30T21:25:32+0000",
+   "user": "edr333hhk",
+   "comments": 1,
+   "hours": 1,
+   "km": 27,
+   "run_km": 10,
+   "walk_km": 17,
+   "tank_h": 0.0,
+   "since": "2026-11-30T04:40:56+0000",
    "last": 0,
-   "v1": 2,
-   "v2": 8,
+   "segs": [
+    [
+     1796013656,
+     1796017256
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 87,
-   "user": "el_vuenes13",
-   "comments": 10,
-   "hours": 10,
-   "walk_km": 0,
-   "km": 100,
-   "since": "2026-11-30T22:31:56+0000",
+   "user": "arturo.garcia.castro",
+   "comments": 1,
+   "hours": 1,
+   "km": 27,
+   "run_km": 10,
+   "walk_km": 17,
+   "tank_h": 0.0,
+   "since": "2026-11-30T04:43:35+0000",
    "last": 0,
-   "v1": 10,
+   "segs": [
+    [
+     1796013815,
+     1796017415
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 88,
-   "user": "ian_cruzf",
-   "comments": 9,
-   "hours": 9,
-   "walk_km": 9,
-   "km": 99,
-   "since": "2026-11-30T04:46:35+0000",
+   "user": "santtaa_hdz",
+   "comments": 1,
+   "hours": 1,
+   "km": 27,
+   "run_km": 10,
+   "walk_km": 17,
+   "tank_h": 0.0,
+   "since": "2026-11-30T04:50:30+0000",
    "last": 0,
-   "v1": 9,
+   "segs": [
+    [
+     1796014230,
+     1796017830
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 89,
-   "user": "cris_jimenez0211",
-   "comments": 9,
-   "hours": 9,
-   "walk_km": 0,
-   "km": 90,
-   "since": "2026-11-30T19:52:27+0000",
+   "user": "santiago_ngga",
+   "comments": 1,
+   "hours": 1,
+   "km": 27,
+   "run_km": 10,
+   "walk_km": 17,
+   "tank_h": 0.0,
+   "since": "2026-11-30T04:55:04+0000",
    "last": 0,
-   "v1": 9,
+   "segs": [
+    [
+     1796014504,
+     1796018104
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 90,
-   "user": "yxles_gene11",
-   "comments": 9,
-   "hours": 9,
-   "walk_km": 0,
-   "km": 90,
-   "since": "2026-11-30T20:08:38+0000",
+   "user": "elessandrojustin",
+   "comments": 1,
+   "hours": 1,
+   "km": 27,
+   "run_km": 10,
+   "walk_km": 17,
+   "tank_h": 0.0,
+   "since": "2026-11-30T05:26:06+0000",
    "last": 0,
-   "v1": 9,
+   "segs": [
+    [
+     1796016366,
+     1796019966
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 91,
-   "user": "alejandronchacon",
-   "comments": 9,
-   "hours": 9,
-   "walk_km": 0,
-   "km": 90,
-   "since": "2026-11-30T20:29:54+0000",
+   "user": "hxu_.ivan",
+   "comments": 2,
+   "hours": 2,
+   "km": 27,
+   "run_km": 20,
+   "walk_km": 7,
+   "tank_h": 0.0,
+   "since": "2026-11-30T14:24:09+0000",
    "last": 0,
-   "v1": 9,
+   "segs": [
+    [
+     1796048649,
+     1796055849
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 92,
-   "user": "14.9.144",
-   "comments": 9,
-   "hours": 9,
+   "user": "javierconde33",
+   "comments": 27,
+   "hours": 27,
+   "km": 27,
+   "run_km": 27,
    "walk_km": 0,
-   "km": 90,
-   "since": "2026-11-30T21:19:19+0000",
+   "tank_h": 24.2,
+   "since": "2026-11-30T20:41:26+0000",
    "last": 0,
-   "v1": 9,
-   "v2": 0,
+   "segs": [
+    [
+     1796071286,
+     1796168486
+    ]
+   ],
+   "v1": 0,
+   "v2": 27,
    "v3": 0
   },
   {
    "pos": 93,
-   "user": "ec_vladimir",
-   "comments": 9,
-   "hours": 9,
+   "user": "__agossttinaa_",
+   "comments": 21,
+   "hours": 21,
+   "km": 27,
+   "run_km": 27,
    "walk_km": 0,
-   "km": 90,
-   "since": "2026-11-30T21:29:51+0000",
+   "tank_h": 18.3,
+   "since": "2026-11-30T20:43:01+0000",
    "last": 0,
-   "v1": 9,
+   "segs": [
+    [
+     1796071381,
+     1796146981
+    ]
+   ],
+   "v1": 21,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 94,
-   "user": "silvanaavendanoretamal",
-   "comments": 9,
-   "hours": 9,
+   "user": "mon_veloz",
+   "comments": 16,
+   "hours": 16,
+   "km": 27,
+   "run_km": 27,
    "walk_km": 0,
-   "km": 90,
-   "since": "2026-11-30T22:00:42+0000",
+   "tank_h": 13.3,
+   "since": "2026-11-30T20:44:14+0000",
    "last": 0,
-   "v1": 9,
-   "v2": 0,
+   "segs": [
+    [
+     1796071454,
+     1796129054
+    ]
+   ],
+   "v1": 0,
+   "v2": 16,
    "v3": 0
   },
   {
    "pos": 95,
-   "user": "enzoo.castellanos",
-   "comments": 9,
-   "hours": 9,
-   "walk_km": 0,
-   "km": 90,
-   "since": "2026-11-30T22:37:58+0000",
+   "user": "thiagolucoo",
+   "comments": 1,
+   "hours": 1,
+   "km": 26,
+   "run_km": 10,
+   "walk_km": 16,
+   "tank_h": 0.0,
+   "since": "2026-11-30T05:44:47+0000",
    "last": 0,
-   "v1": 9,
+   "segs": [
+    [
+     1796017487,
+     1796021087
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 96,
-   "user": "rioescobar__",
-   "comments": 9,
-   "hours": 9,
-   "walk_km": 0,
-   "km": 90,
-   "since": "2026-11-30T22:57:03+0000",
-   "last": 9,
-   "v1": 0,
+   "user": "adysanchezhernandez",
+   "comments": 1,
+   "hours": 1,
+   "km": 26,
+   "run_km": 10,
+   "walk_km": 16,
+   "tank_h": 0.0,
+   "since": "2026-11-30T05:58:00+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796018280,
+     1796021880
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
-   "v3": 9
+   "v3": 0
   },
   {
    "pos": 97,
-   "user": "alvarezzz_2011",
-   "comments": 8,
-   "hours": 8,
+   "user": "grxia_76",
+   "comments": 14,
+   "hours": 14,
+   "km": 26,
+   "run_km": 26,
    "walk_km": 0,
-   "km": 80,
-   "since": "2026-11-30T14:27:34+0000",
+   "tank_h": 11.3,
+   "since": "2026-11-30T20:45:18+0000",
    "last": 0,
-   "v1": 8,
-   "v2": 0,
+   "segs": [
+    [
+     1796071518,
+     1796121918
+    ]
+   ],
+   "v1": 0,
+   "v2": 14,
    "v3": 0
   },
   {
    "pos": 98,
-   "user": "alexjose1414",
-   "comments": 8,
-   "hours": 8,
+   "user": "fran_g5420",
+   "comments": 89,
+   "hours": 89,
+   "km": 26,
+   "run_km": 26,
    "walk_km": 0,
-   "km": 80,
-   "since": "2026-11-30T16:27:05+0000",
+   "tank_h": 86.3,
+   "since": "2026-11-30T20:46:04+0000",
    "last": 0,
-   "v1": 2,
-   "v2": 6,
+   "segs": [
+    [
+     1796071564,
+     1796391964
+    ]
+   ],
+   "v1": 45,
+   "v2": 44,
    "v3": 0
   },
   {
    "pos": 99,
-   "user": "net0r_esp",
-   "comments": 8,
-   "hours": 8,
+   "user": "jerovelezgojo",
+   "comments": 7,
+   "hours": 7,
+   "km": 26,
+   "run_km": 26,
    "walk_km": 0,
-   "km": 80,
-   "since": "2026-11-30T18:59:31+0000",
+   "tank_h": 4.4,
+   "since": "2026-11-30T20:50:02+0000",
    "last": 0,
-   "v1": 8,
+   "segs": [
+    [
+     1796071802,
+     1796097002
+    ]
+   ],
+   "v1": 7,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 100,
-   "user": "alessandrahg78",
-   "comments": 8,
-   "hours": 8,
-   "walk_km": 0,
-   "km": 80,
-   "since": "2026-11-30T21:10:27+0000",
+   "user": "kenneth_privv28",
+   "comments": 1,
+   "hours": 1,
+   "km": 25,
+   "run_km": 10,
+   "walk_km": 15,
+   "tank_h": 0.0,
+   "since": "2026-11-30T07:09:46+0000",
    "last": 0,
-   "v1": 8,
+   "segs": [
+    [
+     1796022586,
+     1796026186
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 101,
-   "user": "mateo_borges__",
-   "comments": 8,
-   "hours": 8,
-   "walk_km": 0,
-   "km": 80,
-   "since": "2026-11-30T21:30:47+0000",
+   "user": "trujilloduvanalexis",
+   "comments": 2,
+   "hours": 2,
+   "km": 25,
+   "run_km": 20,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:05:28+0000",
    "last": 0,
-   "v1": 8,
+   "segs": [
+    [
+     1796054728,
+     1796061928
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 102,
-   "user": "estebanvaladezvelazquez",
-   "comments": 8,
-   "hours": 8,
-   "walk_km": 0,
-   "km": 80,
-   "since": "2026-11-30T21:41:50+0000",
+   "user": "owen_el_mas_guap",
+   "comments": 2,
+   "hours": 2,
+   "km": 25,
+   "run_km": 20,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:12:06+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 8,
+   "segs": [
+    [
+     1796055126,
+     1796062326
+    ]
+   ],
+   "v1": 2,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 103,
-   "user": "di.meguru",
-   "comments": 8,
-   "hours": 8,
+   "user": "inakibastar",
+   "comments": 3,
+   "hours": 3,
+   "km": 25,
+   "run_km": 25,
    "walk_km": 0,
-   "km": 80,
-   "since": "2026-11-30T22:27:33+0000",
-   "last": 0,
-   "v1": 8,
+   "tank_h": 0.4,
+   "since": "2026-11-30T20:52:24+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796071944,
+     1796082744
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
-   "v3": 0
+   "v3": 1
   },
   {
    "pos": 104,
-   "user": "gml.martinezzz",
-   "comments": 7,
-   "hours": 7,
-   "walk_km": 6,
-   "km": 76,
-   "since": "2026-11-30T09:39:33+0000",
+   "user": "jaxro_rp16",
+   "comments": 270,
+   "hours": 270,
+   "km": 25,
+   "run_km": 25,
+   "walk_km": 0,
+   "tank_h": 267.5,
+   "since": "2026-11-30T20:55:27+0000",
    "last": 0,
-   "v1": 7,
-   "v2": 0,
+   "segs": [
+    [
+     1796072127,
+     1797044127
+    ]
+   ],
+   "v1": 41,
+   "v2": 229,
    "v3": 0
   },
   {
    "pos": 105,
-   "user": "ianhcm",
-   "comments": 6,
-   "hours": 6,
-   "walk_km": 12,
-   "km": 72,
-   "since": "2026-11-30T04:36:14+0000",
+   "user": "chicharron_prensado_23",
+   "comments": 86,
+   "hours": 86,
+   "km": 25,
+   "run_km": 25,
+   "walk_km": 0,
+   "tank_h": 83.5,
+   "since": "2026-11-30T20:56:33+0000",
    "last": 0,
-   "v1": 6,
-   "v2": 0,
+   "segs": [
+    [
+     1796072193,
+     1796381793
+    ]
+   ],
+   "v1": 0,
+   "v2": 86,
    "v3": 0
   },
   {
    "pos": 106,
-   "user": "tpz_alxss",
-   "comments": 7,
-   "hours": 7,
-   "walk_km": 0,
-   "km": 70,
-   "since": "2026-11-30T20:22:37+0000",
+   "user": "angelsanchez5293",
+   "comments": 2,
+   "hours": 2,
+   "km": 24,
+   "run_km": 20,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:29:40+0000",
    "last": 0,
-   "v1": 7,
-   "v2": 0,
+   "segs": [
+    [
+     1796056180,
+     1796059780
+    ],
+    [
+     1796068539,
+     1796072139
+    ]
+   ],
+   "v1": 1,
+   "v2": 1,
    "v3": 0
   },
   {
    "pos": 107,
-   "user": "jerovelezgojo",
-   "comments": 7,
-   "hours": 7,
-   "walk_km": 0,
-   "km": 70,
-   "since": "2026-11-30T20:50:02+0000",
+   "user": "manunurs34",
+   "comments": 2,
+   "hours": 2,
+   "km": 24,
+   "run_km": 20,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:49:52+0000",
    "last": 0,
-   "v1": 7,
+   "segs": [
+    [
+     1796057392,
+     1796064592
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 108,
-   "user": "cxspersito_27",
-   "comments": 7,
-   "hours": 7,
-   "walk_km": 0,
-   "km": 70,
-   "since": "2026-11-30T21:28:23+0000",
+   "user": "tizigabriel1",
+   "comments": 2,
+   "hours": 2,
+   "km": 24,
+   "run_km": 20,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:50:14+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 7,
+   "segs": [
+    [
+     1796057414,
+     1796064614
+    ]
+   ],
+   "v1": 2,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 109,
-   "user": "galass4450",
-   "comments": 7,
-   "hours": 7,
-   "walk_km": 0,
-   "km": 70,
-   "since": "2026-11-30T21:28:58+0000",
+   "user": "09.luha",
+   "comments": 2,
+   "hours": 2,
+   "km": 24,
+   "run_km": 20,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:52:50+0000",
    "last": 0,
-   "v1": 7,
+   "segs": [
+    [
+     1796057570,
+     1796064770
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 110,
-   "user": "priv_andres201",
-   "comments": 5,
-   "hours": 5,
-   "walk_km": 10,
-   "km": 60,
-   "since": "2026-11-30T07:15:48+0000",
+   "user": "ney_cpm0606",
+   "comments": 28,
+   "hours": 28,
+   "km": 24,
+   "run_km": 24,
+   "walk_km": 0,
+   "tank_h": 25.6,
+   "since": "2026-11-30T21:00:46+0000",
    "last": 0,
-   "v1": 5,
+   "segs": [
+    [
+     1796072446,
+     1796173246
+    ]
+   ],
+   "v1": 28,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 111,
-   "user": "m4ti_019",
-   "comments": 6,
-   "hours": 6,
-   "walk_km": 0,
-   "km": 60,
-   "since": "2026-11-30T16:29:27+0000",
+   "user": "iza.gonzalez.7583992",
+   "comments": 2,
+   "hours": 2,
+   "km": 23,
+   "run_km": 20,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T17:45:21+0000",
    "last": 0,
-   "v1": 6,
+   "segs": [
+    [
+     1796060721,
+     1796067921
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 112,
-   "user": "alejandrogoleador",
-   "comments": 6,
-   "hours": 6,
-   "walk_km": 0,
-   "km": 60,
-   "since": "2026-11-30T16:43:45+0000",
+   "user": "michalecooo_",
+   "comments": 2,
+   "hours": 2,
+   "km": 23,
+   "run_km": 20,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T17:59:07+0000",
    "last": 0,
-   "v1": 6,
+   "segs": [
+    [
+     1796061547,
+     1796068747
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 113,
-   "user": "joaquincisneros25",
-   "comments": 6,
-   "hours": 6,
-   "walk_km": 0,
-   "km": 60,
-   "since": "2026-11-30T17:28:43+0000",
+   "user": "camix504_",
+   "comments": 2,
+   "hours": 2,
+   "km": 23,
+   "run_km": 20,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:25:12+0000",
    "last": 0,
-   "v1": 6,
+   "segs": [
+    [
+     1796063112,
+     1796070312
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 114,
-   "user": "stef.hx_555",
-   "comments": 6,
-   "hours": 6,
+   "user": "xxpakxx6",
+   "comments": 957,
+   "hours": 957,
+   "km": 23,
+   "run_km": 23,
    "walk_km": 0,
-   "km": 60,
-   "since": "2026-11-30T21:36:27+0000",
-   "last": 6,
-   "v1": 0,
-   "v2": 0,
-   "v3": 6
-  },
-  {
-   "pos": 115,
-   "user": "sg_al1ndo",
-   "comments": 6,
-   "hours": 6,
-   "walk_km": 0,
-   "km": 60,
-   "since": "2026-11-30T22:41:50+0000",
+   "tank_h": 954.6,
+   "since": "2026-11-30T21:04:52+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 6,
+   "segs": [
+    [
+     1796072692,
+     1799517892
+    ]
+   ],
+   "v1": 6,
+   "v2": 951,
    "v3": 0
   },
   {
+   "pos": 115,
+   "user": "jose_paila",
+   "comments": 600,
+   "hours": 600,
+   "km": 23,
+   "run_km": 23,
+   "walk_km": 0,
+   "tank_h": 597.7,
+   "since": "2026-11-30T21:06:40+0000",
+   "last": 341,
+   "segs": [
+    [
+     1796072800,
+     1798232800
+    ]
+   ],
+   "v1": 1,
+   "v2": 258,
+   "v3": 341
+  },
+  {
    "pos": 116,
-   "user": "alexi_507_",
-   "comments": 5,
-   "hours": 5,
-   "walk_km": 4,
-   "km": 54,
-   "since": "2026-11-30T13:44:55+0000",
+   "user": "mr_quesito00000",
+   "comments": 3,
+   "hours": 3,
+   "km": 23,
+   "run_km": 23,
+   "walk_km": 0,
+   "tank_h": 0.7,
+   "since": "2026-11-30T21:06:47+0000",
    "last": 0,
-   "v1": 5,
+   "segs": [
+    [
+     1796072807,
+     1796083607
+    ]
+   ],
+   "v1": 3,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 117,
-   "user": "marcossimionetodica",
-   "comments": 4,
-   "hours": 4,
-   "walk_km": 12,
-   "km": 52,
-   "since": "2026-11-30T06:59:39+0000",
+   "user": "xgalv4nx",
+   "comments": 1802,
+   "hours": 1802,
+   "km": 23,
+   "run_km": 23,
+   "walk_km": 0,
+   "tank_h": 1799.7,
+   "since": "2026-11-30T21:07:25+0000",
    "last": 0,
-   "v1": 3,
-   "v2": 1,
+   "segs": [
+    [
+     1796072845,
+     1802560045
+    ]
+   ],
+   "v1": 0,
+   "v2": 1802,
    "v3": 0
   },
   {
    "pos": 118,
-   "user": "brais_el",
-   "comments": 4,
-   "hours": 4,
-   "walk_km": 12,
-   "km": 52,
-   "since": "2026-11-30T07:11:01+0000",
+   "user": "dani_jr122",
+   "comments": 2,
+   "hours": 2,
+   "km": 22,
+   "run_km": 20,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:12:08+0000",
    "last": 0,
-   "v1": 4,
+   "segs": [
+    [
+     1796065928,
+     1796073128
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 119,
-   "user": "reinaldo________01",
-   "comments": 5,
-   "hours": 5,
-   "walk_km": 0,
-   "km": 50,
-   "since": "2026-11-30T18:11:42+0000",
+   "user": "amyespindola4",
+   "comments": 2,
+   "hours": 2,
+   "km": 22,
+   "run_km": 20,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:13:32+0000",
    "last": 0,
-   "v1": 5,
+   "segs": [
+    [
+     1796066012,
+     1796073212
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 120,
-   "user": "______.rz",
-   "comments": 5,
-   "hours": 5,
-   "walk_km": 0,
-   "km": 50,
-   "since": "2026-11-30T18:23:44+0000",
+   "user": "elpolo39_l_chao_",
+   "comments": 2,
+   "hours": 2,
+   "km": 22,
+   "run_km": 20,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:23:27+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 4,
+   "segs": [
+    [
+     1796066607,
+     1796073807
+    ]
+   ],
+   "v1": 2,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 121,
-   "user": "_rares_2010",
-   "comments": 5,
-   "hours": 5,
+   "user": "alessandrahg78",
+   "comments": 8,
+   "hours": 8,
+   "km": 22,
+   "run_km": 22,
    "walk_km": 0,
-   "km": 50,
-   "since": "2026-11-30T19:10:06+0000",
+   "tank_h": 5.7,
+   "since": "2026-11-30T21:10:27+0000",
    "last": 0,
-   "v1": 5,
+   "segs": [
+    [
+     1796073027,
+     1796101827
+    ]
+   ],
+   "v1": 8,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 122,
-   "user": "santinopautasso",
-   "comments": 5,
-   "hours": 5,
+   "user": "maiteramirezpaz",
+   "comments": 4,
+   "hours": 4,
+   "km": 22,
+   "run_km": 22,
    "walk_km": 0,
-   "km": 50,
-   "since": "2026-11-30T19:43:07+0000",
+   "tank_h": 1.7,
+   "since": "2026-11-30T21:11:59+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 5,
-   "v3": 0
-  },
-  {
-   "pos": 123,
-   "user": "pchu2134",
-   "comments": 5,
-   "hours": 5,
-   "walk_km": 0,
-   "km": 50,
-   "since": "2026-11-30T21:17:44+0000",
-   "last": 0,
-   "v1": 5,
+   "segs": [
+    [
+     1796073119,
+     1796087519
+    ]
+   ],
+   "v1": 4,
    "v2": 0,
    "v3": 0
   },
   {
-   "pos": 124,
-   "user": "agustin85680",
-   "comments": 5,
-   "hours": 5,
+   "pos": 123,
+   "user": "nksvoid",
+   "comments": 99,
+   "hours": 99,
+   "km": 22,
+   "run_km": 22,
    "walk_km": 0,
-   "km": 50,
-   "since": "2026-11-30T21:55:37+0000",
+   "tank_h": 96.8,
+   "since": "2026-11-30T21:12:42+0000",
+   "last": 99,
+   "segs": [
+    [
+     1796073162,
+     1796429562
+    ]
+   ],
+   "v1": 0,
+   "v2": 0,
+   "v3": 99
+  },
+  {
+   "pos": 124,
+   "user": "tadiu_411",
+   "comments": 3,
+   "hours": 3,
+   "km": 22,
+   "run_km": 22,
+   "walk_km": 0,
+   "tank_h": 0.8,
+   "since": "2026-11-30T21:14:23+0000",
    "last": 0,
-   "v1": 5,
+   "segs": [
+    [
+     1796073263,
+     1796084063
+    ]
+   ],
+   "v1": 3,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 125,
-   "user": "isaacdavidherreraaraya",
-   "comments": 5,
-   "hours": 5,
-   "walk_km": 0,
-   "km": 50,
-   "since": "2026-11-30T22:17:03+0000",
+   "user": "marialauraforcherio",
+   "comments": 1,
+   "hours": 1,
+   "km": 21,
+   "run_km": 10,
+   "walk_km": 11,
+   "tank_h": 0.0,
+   "since": "2026-11-30T10:28:25+0000",
    "last": 0,
-   "v1": 5,
+   "segs": [
+    [
+     1796034505,
+     1796038105
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 126,
-   "user": "lan123ac",
-   "comments": 5,
-   "hours": 5,
-   "walk_km": 0,
-   "km": 50,
-   "since": "2026-11-30T22:27:43+0000",
-   "last": 2,
-   "v1": 3,
+   "user": "fashion.zapas2026",
+   "comments": 1,
+   "hours": 1,
+   "km": 21,
+   "run_km": 10,
+   "walk_km": 11,
+   "tank_h": 0.0,
+   "since": "2026-11-30T10:32:49+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796034769,
+     1796038369
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
-   "v3": 2
+   "v3": 0
   },
   {
    "pos": 127,
-   "user": "aquiles4031",
-   "comments": 5,
-   "hours": 5,
-   "walk_km": 0,
-   "km": 50,
-   "since": "2026-11-30T22:39:22+0000",
+   "user": "juanjose19_8",
+   "comments": 2,
+   "hours": 2,
+   "km": 21,
+   "run_km": 20,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:42:52+0000",
    "last": 0,
-   "v1": 5,
+   "segs": [
+    [
+     1796067772,
+     1796074972
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 128,
-   "user": "gomezdulcito3",
-   "comments": 4,
-   "hours": 4,
-   "walk_km": 6,
-   "km": 46,
-   "since": "2026-11-30T12:59:42+0000",
+   "user": "cuneo.mateo",
+   "comments": 2,
+   "hours": 2,
+   "km": 21,
+   "run_km": 20,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:44:50+0000",
    "last": 0,
-   "v1": 4,
-   "v2": 0,
+   "segs": [
+    [
+     1796067890,
+     1796075090
+    ]
+   ],
+   "v1": 1,
+   "v2": 1,
    "v3": 0
   },
   {
    "pos": 129,
-   "user": "777____zapata",
-   "comments": 4,
-   "hours": 4,
-   "walk_km": 5,
-   "km": 45,
-   "since": "2026-11-30T13:51:19+0000",
+   "user": "mibidaaa_es_de_eyaaa",
+   "comments": 2,
+   "hours": 2,
+   "km": 21,
+   "run_km": 20,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:47:47+0000",
    "last": 0,
-   "v1": 4,
+   "segs": [
+    [
+     1796068067,
+     1796075267
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 130,
-   "user": "thiagobmx7",
-   "comments": 4,
-   "hours": 4,
-   "walk_km": 3,
-   "km": 43,
-   "since": "2026-11-30T16:03:01+0000",
+   "user": "jair88401",
+   "comments": 2,
+   "hours": 2,
+   "km": 21,
+   "run_km": 20,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:10:50+0000",
    "last": 0,
-   "v1": 4,
-   "v2": 0,
+   "segs": [
+    [
+     1796069450,
+     1796076650
+    ]
+   ],
+   "v1": 1,
+   "v2": 1,
    "v3": 0
   },
   {
    "pos": 131,
-   "user": "salvadordp2026",
-   "comments": 4,
-   "hours": 4,
-   "walk_km": 1,
-   "km": 41,
-   "since": "2026-11-30T17:25:18+0000",
-   "last": 0,
-   "v1": 4,
+   "user": "dylan._hl",
+   "comments": 24,
+   "hours": 24,
+   "km": 21,
+   "run_km": 21,
+   "walk_km": 0,
+   "tank_h": 21.8,
+   "since": "2026-11-30T21:15:48+0000",
+   "last": 24,
+   "segs": [
+    [
+     1796073348,
+     1796159748
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 24
   },
   {
    "pos": 132,
-   "user": "tit__esmith_",
-   "comments": 4,
-   "hours": 4,
+   "user": "jorge_afk1",
+   "comments": 10,
+   "hours": 10,
+   "km": 21,
+   "run_km": 21,
    "walk_km": 0,
-   "km": 40,
-   "since": "2026-11-30T19:47:56+0000",
+   "tank_h": 7.8,
+   "since": "2026-11-30T21:16:25+0000",
    "last": 0,
-   "v1": 4,
+   "segs": [
+    [
+     1796073385,
+     1796109385
+    ]
+   ],
+   "v1": 10,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 133,
-   "user": "buny_iglecias",
-   "comments": 4,
-   "hours": 4,
+   "user": "t_obt2613",
+   "comments": 3,
+   "hours": 3,
+   "km": 21,
+   "run_km": 21,
    "walk_km": 0,
-   "km": 40,
-   "since": "2026-11-30T20:10:21+0000",
-   "last": 0,
-   "v1": 4,
-   "v2": 0,
-   "v3": 0
+   "tank_h": 0.8,
+   "since": "2026-11-30T21:17:20+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796073440,
+     1796084240
+    ]
+   ],
+   "v1": 1,
+   "v2": 1,
+   "v3": 1
   },
   {
    "pos": 134,
-   "user": "maiteramirezpaz",
-   "comments": 4,
-   "hours": 4,
+   "user": "pchu2134",
+   "comments": 5,
+   "hours": 5,
+   "km": 21,
+   "run_km": 21,
    "walk_km": 0,
-   "km": 40,
-   "since": "2026-11-30T21:11:59+0000",
+   "tank_h": 2.8,
+   "since": "2026-11-30T21:17:44+0000",
    "last": 0,
-   "v1": 4,
+   "segs": [
+    [
+     1796073464,
+     1796091464
+    ]
+   ],
+   "v1": 5,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 135,
-   "user": "dulcegonzalezluis",
-   "comments": 4,
-   "hours": 4,
+   "user": "14.9.144",
+   "comments": 9,
+   "hours": 9,
+   "km": 21,
+   "run_km": 21,
    "walk_km": 0,
-   "km": 40,
-   "since": "2026-11-30T21:25:26+0000",
+   "tank_h": 6.9,
+   "since": "2026-11-30T21:19:19+0000",
    "last": 0,
-   "v1": 4,
+   "segs": [
+    [
+     1796073559,
+     1796105959
+    ]
+   ],
+   "v1": 9,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 136,
-   "user": "antoni99338",
-   "comments": 4,
-   "hours": 4,
-   "walk_km": 0,
-   "km": 40,
-   "since": "2026-11-30T21:25:52+0000",
+   "user": "alguiencontdh",
+   "comments": 1,
+   "hours": 1,
+   "km": 20,
+   "run_km": 10,
+   "walk_km": 10,
+   "tank_h": 0.0,
+   "since": "2026-11-30T11:39:32+0000",
    "last": 0,
+   "segs": [
+    [
+     1796038772,
+     1796042372
+    ]
+   ],
    "v1": 1,
-   "v2": 3,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 137,
-   "user": "mateitoflop",
+   "user": "totopin11",
    "comments": 2,
    "hours": 2,
-   "walk_km": 16,
-   "km": 36,
-   "since": "2026-11-30T04:42:33+0000",
+   "km": 20,
+   "run_km": 20,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:58:04+0000",
    "last": 0,
+   "segs": [
+    [
+     1796072284,
+     1796079484
+    ]
+   ],
+   "v1": 1,
+   "v2": 1,
+   "v3": 0
+  },
+  {
+   "pos": 138,
+   "user": "romeo_paz_",
+   "comments": 2,
+   "hours": 2,
+   "km": 20,
+   "run_km": 20,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:13:30+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796073210,
+     1796080410
+    ]
+   ],
+   "v1": 1,
+   "v2": 1,
+   "v3": 0
+  },
+  {
+   "pos": 139,
+   "user": "franco._.510",
+   "comments": 2,
+   "hours": 2,
+   "km": 20,
+   "run_km": 20,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:19:00+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796073540,
+     1796080740
+    ]
+   ],
+   "v1": 0,
+   "v2": 2,
+   "v3": 0
+  },
+  {
+   "pos": 140,
+   "user": "haassamuel2026",
+   "comments": 2,
+   "hours": 2,
+   "km": 20,
+   "run_km": 20,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:21:10+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796073670,
+     1796080870
+    ]
+   ],
    "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
-   "pos": 138,
-   "user": "ricardo_diaz198",
-   "comments": 3,
-   "hours": 3,
-   "walk_km": 5,
-   "km": 35,
-   "since": "2026-11-30T14:57:03+0000",
-   "last": 0,
-   "v1": 3,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 139,
-   "user": "juanjo08042012",
-   "comments": 3,
-   "hours": 3,
-   "walk_km": 2,
-   "km": 32,
-   "since": "2026-11-30T17:57:14+0000",
-   "last": 0,
-   "v1": 3,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 140,
-   "user": "luchooooo230",
-   "comments": 3,
-   "hours": 3,
-   "walk_km": 1,
-   "km": 31,
-   "since": "2026-11-30T19:01:29+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 3,
-   "v3": 0
-  },
-  {
    "pos": 141,
-   "user": "isaa.cbowling",
-   "comments": 3,
-   "hours": 3,
+   "user": "angelxuecas",
+   "comments": 2,
+   "hours": 2,
+   "km": 20,
+   "run_km": 20,
    "walk_km": 0,
-   "km": 30,
-   "since": "2026-11-30T19:45:33+0000",
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:23:49+0000",
    "last": 0,
-   "v1": 3,
+   "segs": [
+    [
+     1796073829,
+     1796081029
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 142,
-   "user": "airam58058",
-   "comments": 3,
-   "hours": 3,
+   "user": "maxipro938",
+   "comments": 22,
+   "hours": 22,
+   "km": 20,
+   "run_km": 20,
    "walk_km": 0,
-   "km": 30,
-   "since": "2026-11-30T20:38:35+0000",
+   "tank_h": 20.0,
+   "since": "2026-11-30T21:24:26+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 3,
+   "segs": [
+    [
+     1796073866,
+     1796153066
+    ]
+   ],
+   "v1": 22,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 143,
-   "user": "inakibastar",
-   "comments": 3,
-   "hours": 3,
+   "user": "melanyjg7",
+   "comments": 19,
+   "hours": 19,
+   "km": 20,
+   "run_km": 20,
    "walk_km": 0,
-   "km": 30,
-   "since": "2026-11-30T20:52:24+0000",
-   "last": 1,
-   "v1": 2,
-   "v2": 0,
-   "v3": 1
+   "tank_h": 17.0,
+   "since": "2026-11-30T21:24:38+0000",
+   "last": 11,
+   "segs": [
+    [
+     1796073878,
+     1796142278
+    ]
+   ],
+   "v1": 1,
+   "v2": 7,
+   "v3": 11
   },
   {
    "pos": 144,
-   "user": "mr_quesito00000",
-   "comments": 3,
-   "hours": 3,
+   "user": "dulcegonzalezluis",
+   "comments": 4,
+   "hours": 4,
+   "km": 20,
+   "run_km": 20,
    "walk_km": 0,
-   "km": 30,
-   "since": "2026-11-30T21:06:47+0000",
+   "tank_h": 2.0,
+   "since": "2026-11-30T21:25:26+0000",
    "last": 0,
-   "v1": 3,
+   "segs": [
+    [
+     1796073926,
+     1796088326
+    ]
+   ],
+   "v1": 4,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 145,
-   "user": "tadiu_411",
-   "comments": 3,
-   "hours": 3,
+   "user": "santiago_said_m._m",
+   "comments": 10,
+   "hours": 10,
+   "km": 20,
+   "run_km": 20,
    "walk_km": 0,
-   "km": 30,
-   "since": "2026-11-30T21:14:23+0000",
+   "tank_h": 8.0,
+   "since": "2026-11-30T21:25:32+0000",
    "last": 0,
-   "v1": 3,
-   "v2": 0,
+   "segs": [
+    [
+     1796073932,
+     1796109932
+    ]
+   ],
+   "v1": 2,
+   "v2": 8,
    "v3": 0
   },
   {
    "pos": 146,
-   "user": "t_obt2613",
-   "comments": 3,
-   "hours": 3,
+   "user": "antoni99338",
+   "comments": 4,
+   "hours": 4,
+   "km": 20,
+   "run_km": 20,
    "walk_km": 0,
-   "km": 30,
-   "since": "2026-11-30T21:17:20+0000",
-   "last": 1,
-   "v1": 1,
-   "v2": 1,
-   "v3": 1
-  },
-  {
-   "pos": 147,
-   "user": "emavalen.munoz",
-   "comments": 3,
-   "hours": 3,
-   "walk_km": 0,
-   "km": 30,
-   "since": "2026-11-30T22:03:29+0000",
+   "tank_h": 2.0,
+   "since": "2026-11-30T21:25:52+0000",
    "last": 0,
-   "v1": 3,
-   "v2": 0,
+   "segs": [
+    [
+     1796073952,
+     1796088352
+    ]
+   ],
+   "v1": 1,
+   "v2": 3,
    "v3": 0
   },
   {
-   "pos": 148,
-   "user": "anthuamjc",
-   "comments": 3,
-   "hours": 3,
+   "pos": 147,
+   "user": "itz.izakx",
+   "comments": 155,
+   "hours": 155,
+   "km": 20,
+   "run_km": 20,
    "walk_km": 0,
-   "km": 30,
-   "since": "2026-11-30T22:07:29+0000",
+   "tank_h": 153.0,
+   "since": "2026-11-30T21:26:53+0000",
+   "last": 155,
+   "segs": [
+    [
+     1796074013,
+     1796632013
+    ]
+   ],
+   "v1": 0,
+   "v2": 0,
+   "v3": 155
+  },
+  {
+   "pos": 148,
+   "user": "jhonhenrysiles",
+   "comments": 1,
+   "hours": 1,
+   "km": 19,
+   "run_km": 10,
+   "walk_km": 9,
+   "tank_h": 0.0,
+   "since": "2026-11-30T13:01:37+0000",
    "last": 0,
-   "v1": 3,
+   "segs": [
+    [
+     1796043697,
+     1796047297
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 149,
-   "user": "azirius_86",
-   "comments": 3,
-   "hours": 3,
-   "walk_km": 0,
-   "km": 30,
-   "since": "2026-11-30T22:15:18+0000",
+   "user": "eliel32667",
+   "comments": 1,
+   "hours": 1,
+   "km": 19,
+   "run_km": 10,
+   "walk_km": 9,
+   "tank_h": 0.0,
+   "since": "2026-11-30T13:02:40+0000",
    "last": 0,
+   "segs": [
+    [
+     1796043760,
+     1796047360
+    ]
+   ],
    "v1": 1,
-   "v2": 2,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 150,
-   "user": "jorgearturoespinozadeniz",
-   "comments": 3,
-   "hours": 3,
-   "walk_km": 0,
-   "km": 30,
-   "since": "2026-11-30T22:18:06+0000",
+   "user": "dilan_ace1",
+   "comments": 1,
+   "hours": 1,
+   "km": 19,
+   "run_km": 10,
+   "walk_km": 9,
+   "tank_h": 0.0,
+   "since": "2026-11-30T13:06:43+0000",
    "last": 0,
-   "v1": 2,
-   "v2": 1,
+   "segs": [
+    [
+     1796044003,
+     1796047603
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 151,
-   "user": "luis503361",
-   "comments": 3,
-   "hours": 3,
-   "walk_km": 0,
-   "km": 30,
-   "since": "2026-11-30T22:38:07+0000",
+   "user": "alon_242014",
+   "comments": 1,
+   "hours": 1,
+   "km": 19,
+   "run_km": 10,
+   "walk_km": 9,
+   "tank_h": 0.0,
+   "since": "2026-11-30T13:19:57+0000",
    "last": 0,
-   "v1": 3,
+   "segs": [
+    [
+     1796044797,
+     1796048397
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 152,
-   "user": "ianabdielmunoz",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 17,
-   "km": 27,
-   "since": "2026-11-30T04:19:53+0000",
+   "user": "domra_mirezz",
+   "comments": 54,
+   "hours": 54,
+   "km": 19,
+   "run_km": 19,
+   "walk_km": 0,
+   "tank_h": 52.0,
+   "since": "2026-11-30T21:27:34+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796074054,
+     1796268454
+    ]
+   ],
+   "v1": 54,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 153,
-   "user": "darrell14_08",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 17,
-   "km": 27,
-   "since": "2026-11-30T04:38:37+0000",
+   "user": "cxspersito_27",
+   "comments": 7,
+   "hours": 7,
+   "km": 19,
+   "run_km": 19,
+   "walk_km": 0,
+   "tank_h": 5.0,
+   "since": "2026-11-30T21:28:23+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 0,
+   "segs": [
+    [
+     1796074103,
+     1796099303
+    ]
+   ],
+   "v1": 0,
+   "v2": 7,
    "v3": 0
   },
   {
    "pos": 154,
-   "user": "edr333hhk",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 17,
-   "km": 27,
-   "since": "2026-11-30T04:40:56+0000",
+   "user": "galass4450",
+   "comments": 7,
+   "hours": 7,
+   "km": 19,
+   "run_km": 19,
+   "walk_km": 0,
+   "tank_h": 5.0,
+   "since": "2026-11-30T21:28:58+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796074138,
+     1796099338
+    ]
+   ],
+   "v1": 7,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 155,
-   "user": "arturo.garcia.castro",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 17,
-   "km": 27,
-   "since": "2026-11-30T04:43:35+0000",
+   "user": "ec_vladimir",
+   "comments": 9,
+   "hours": 9,
+   "km": 19,
+   "run_km": 19,
+   "walk_km": 0,
+   "tank_h": 7.0,
+   "since": "2026-11-30T21:29:51+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796074191,
+     1796106591
+    ]
+   ],
+   "v1": 9,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 156,
-   "user": "santtaa_hdz",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 17,
-   "km": 27,
-   "since": "2026-11-30T04:50:30+0000",
+   "user": "mateo_borges__",
+   "comments": 8,
+   "hours": 8,
+   "km": 19,
+   "run_km": 19,
+   "walk_km": 0,
+   "tank_h": 6.1,
+   "since": "2026-11-30T21:30:47+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796074247,
+     1796103047
+    ]
+   ],
+   "v1": 8,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 157,
-   "user": "santiago_ngga",
+   "user": "samirvelazquez38",
+   "comments": 568,
+   "hours": 568,
+   "km": 19,
+   "run_km": 19,
+   "walk_km": 0,
+   "tank_h": 566.1,
+   "since": "2026-11-30T21:31:25+0000",
+   "last": 439,
+   "segs": [
+    [
+     1796074285,
+     1798119085
+    ]
+   ],
+   "v1": 0,
+   "v2": 129,
+   "v3": 439
+  },
+  {
+   "pos": 158,
+   "user": "cokita_503",
    "comments": 1,
    "hours": 1,
-   "walk_km": 17,
-   "km": 27,
-   "since": "2026-11-30T04:55:04+0000",
+   "km": 18,
+   "run_km": 10,
+   "walk_km": 8,
+   "tank_h": 0.0,
+   "since": "2026-11-30T13:44:48+0000",
    "last": 0,
+   "segs": [
+    [
+     1796046288,
+     1796049888
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
-   "pos": 158,
-   "user": "lauraheybrey234",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 7,
-   "km": 27,
-   "since": "2026-11-30T13:16:09+0000",
-   "last": 0,
-   "v1": 2,
-   "v2": 0,
-   "v3": 0
-  },
-  {
    "pos": 159,
-   "user": "elessandrojustin",
+   "user": "thomas_xx1180",
    "comments": 1,
    "hours": 1,
-   "walk_km": 16,
-   "km": 26,
-   "since": "2026-11-30T05:26:06+0000",
+   "km": 18,
+   "run_km": 10,
+   "walk_km": 8,
+   "tank_h": 0.0,
+   "since": "2026-11-30T13:51:35+0000",
    "last": 0,
+   "segs": [
+    [
+     1796046695,
+     1796050295
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 160,
-   "user": "thiagolucoo",
+   "user": "axel99992024",
    "comments": 1,
    "hours": 1,
-   "walk_km": 16,
-   "km": 26,
-   "since": "2026-11-30T05:44:47+0000",
+   "km": 18,
+   "run_km": 10,
+   "walk_km": 8,
+   "tank_h": 0.0,
+   "since": "2026-11-30T13:52:15+0000",
    "last": 0,
+   "segs": [
+    [
+     1796046735,
+     1796050335
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 161,
-   "user": "adysanchezhernandez",
+   "user": "moralesrigobertoramos",
    "comments": 1,
    "hours": 1,
-   "walk_km": 16,
-   "km": 26,
-   "since": "2026-11-30T05:58:00+0000",
+   "km": 18,
+   "run_km": 10,
+   "walk_km": 8,
+   "tank_h": 0.0,
+   "since": "2026-11-30T14:06:29+0000",
    "last": 0,
+   "segs": [
+    [
+     1796047589,
+     1796051189
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 162,
-   "user": "hxu_.ivan",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 6,
-   "km": 26,
-   "since": "2026-11-30T14:24:09+0000",
+   "user": "mnwayy_mateo",
+   "comments": 1,
+   "hours": 1,
+   "km": 18,
+   "run_km": 10,
+   "walk_km": 8,
+   "tank_h": 0.0,
+   "since": "2026-11-30T14:09:40+0000",
    "last": 0,
-   "v1": 2,
+   "segs": [
+    [
+     1796047780,
+     1796051380
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 163,
-   "user": "kenneth_privv28",
+   "user": "iris1vazquez1",
    "comments": 1,
    "hours": 1,
-   "walk_km": 15,
-   "km": 25,
-   "since": "2026-11-30T07:09:46+0000",
+   "km": 18,
+   "run_km": 10,
+   "walk_km": 8,
+   "tank_h": 0.0,
+   "since": "2026-11-30T14:11:01+0000",
    "last": 0,
+   "segs": [
+    [
+     1796047861,
+     1796051461
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 164,
-   "user": "trujilloduvanalexis",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 5,
-   "km": 25,
-   "since": "2026-11-30T16:05:28+0000",
+   "user": "__inrdz",
+   "comments": 162,
+   "hours": 162,
+   "km": 18,
+   "run_km": 18,
+   "walk_km": 0,
+   "tank_h": 160.1,
+   "since": "2026-11-30T21:35:05+0000",
    "last": 0,
-   "v1": 2,
-   "v2": 0,
+   "segs": [
+    [
+     1796074505,
+     1796657705
+    ]
+   ],
+   "v1": 0,
+   "v2": 162,
    "v3": 0
   },
   {
    "pos": 165,
-   "user": "owen_el_mas_guap",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 5,
-   "km": 25,
-   "since": "2026-11-30T16:12:06+0000",
-   "last": 0,
-   "v1": 2,
+   "user": "duck.9662969",
+   "comments": 40,
+   "hours": 40,
+   "km": 18,
+   "run_km": 18,
+   "walk_km": 0,
+   "tank_h": 38.1,
+   "since": "2026-11-30T21:35:15+0000",
+   "last": 40,
+   "segs": [
+    [
+     1796074515,
+     1796218515
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 40
   },
   {
    "pos": 166,
-   "user": "angelsanchez5293",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 4,
-   "km": 24,
-   "since": "2026-11-30T16:29:40+0000",
-   "last": 0,
-   "v1": 1,
-   "v2": 1,
-   "v3": 0
+   "user": "stef.hx_555",
+   "comments": 6,
+   "hours": 6,
+   "km": 18,
+   "run_km": 18,
+   "walk_km": 0,
+   "tank_h": 4.2,
+   "since": "2026-11-30T21:36:27+0000",
+   "last": 6,
+   "segs": [
+    [
+     1796074587,
+     1796096187
+    ]
+   ],
+   "v1": 0,
+   "v2": 0,
+   "v3": 6
   },
   {
    "pos": 167,
-   "user": "manunurs34",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 4,
-   "km": 24,
-   "since": "2026-11-30T16:49:52+0000",
-   "last": 0,
-   "v1": 2,
+   "user": "helenesparza2010",
+   "comments": 54,
+   "hours": 54,
+   "km": 18,
+   "run_km": 18,
+   "walk_km": 0,
+   "tank_h": 52.2,
+   "since": "2026-11-30T21:37:53+0000",
+   "last": 36,
+   "segs": [
+    [
+     1796074673,
+     1796269073
+    ]
+   ],
+   "v1": 18,
    "v2": 0,
-   "v3": 0
+   "v3": 36
   },
   {
    "pos": 168,
-   "user": "tizigabriel1",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 4,
-   "km": 24,
-   "since": "2026-11-30T16:50:14+0000",
+   "user": "jeremyysubro",
+   "comments": 1,
+   "hours": 1,
+   "km": 17,
+   "run_km": 10,
+   "walk_km": 7,
+   "tank_h": 0.0,
+   "since": "2026-11-30T14:33:16+0000",
    "last": 0,
-   "v1": 2,
+   "segs": [
+    [
+     1796049196,
+     1796052796
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 169,
-   "user": "09.luha",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 4,
-   "km": 24,
-   "since": "2026-11-30T16:52:50+0000",
-   "last": 0,
-   "v1": 2,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 170,
-   "user": "iza.gonzalez.7583992",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 3,
-   "km": 23,
-   "since": "2026-11-30T17:45:21+0000",
-   "last": 0,
-   "v1": 2,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 171,
-   "user": "michalecooo_",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 3,
-   "km": 23,
-   "since": "2026-11-30T17:59:07+0000",
-   "last": 0,
-   "v1": 2,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 172,
-   "user": "camix504_",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 2,
-   "km": 22,
-   "since": "2026-11-30T18:25:12+0000",
-   "last": 0,
-   "v1": 2,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 173,
-   "user": "dani_jr122",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 2,
-   "km": 22,
-   "since": "2026-11-30T19:12:08+0000",
-   "last": 0,
-   "v1": 2,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 174,
-   "user": "amyespindola4",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 2,
-   "km": 22,
-   "since": "2026-11-30T19:13:32+0000",
-   "last": 0,
-   "v1": 2,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 175,
-   "user": "marialauraforcherio",
+   "user": "nic_16_22",
    "comments": 1,
    "hours": 1,
-   "walk_km": 11,
-   "km": 21,
-   "since": "2026-11-30T10:28:25+0000",
+   "km": 17,
+   "run_km": 10,
+   "walk_km": 7,
+   "tank_h": 0.0,
+   "since": "2026-11-30T14:48:43+0000",
    "last": 0,
+   "segs": [
+    [
+     1796050123,
+     1796053723
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
-   "pos": 176,
-   "user": "fashion.zapas2026",
+   "pos": 170,
+   "user": "lucasfuertado",
    "comments": 1,
    "hours": 1,
-   "walk_km": 11,
-   "km": 21,
-   "since": "2026-11-30T10:32:49+0000",
+   "km": 17,
+   "run_km": 10,
+   "walk_km": 7,
+   "tank_h": 0.0,
+   "since": "2026-11-30T15:02:53+0000",
    "last": 0,
+   "segs": [
+    [
+     1796050973,
+     1796054573
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 171,
+   "user": "nabe.015",
+   "comments": 1,
+   "hours": 1,
+   "km": 17,
+   "run_km": 10,
+   "walk_km": 7,
+   "tank_h": 0.0,
+   "since": "2026-11-30T15:06:38+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796051198,
+     1796054798
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 172,
+   "user": "dominic56457",
+   "comments": 1,
+   "hours": 1,
+   "km": 17,
+   "run_km": 10,
+   "walk_km": 7,
+   "tank_h": 0.0,
+   "since": "2026-11-30T15:11:31+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796051491,
+     1796055091
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 173,
+   "user": "esnayder720",
+   "comments": 1,
+   "hours": 1,
+   "km": 17,
+   "run_km": 10,
+   "walk_km": 7,
+   "tank_h": 0.0,
+   "since": "2026-11-30T15:17:38+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796051858,
+     1796055458
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 174,
+   "user": "secretttt_0018",
+   "comments": 1,
+   "hours": 1,
+   "km": 17,
+   "run_km": 10,
+   "walk_km": 7,
+   "tank_h": 0.0,
+   "since": "2026-11-30T15:21:58+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796052118,
+     1796055718
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 175,
+   "user": "estebanvaladezvelazquez",
+   "comments": 8,
+   "hours": 8,
+   "km": 17,
+   "run_km": 17,
+   "walk_km": 0,
+   "tank_h": 6.2,
+   "since": "2026-11-30T21:41:50+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796074910,
+     1796103710
+    ]
+   ],
+   "v1": 0,
+   "v2": 8,
+   "v3": 0
+  },
+  {
+   "pos": 176,
+   "user": "enocmtz3",
+   "comments": 1,
+   "hours": 1,
+   "km": 16,
+   "run_km": 10,
+   "walk_km": 6,
+   "tank_h": 0.0,
+   "since": "2026-11-30T15:48:22+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796053702,
+     1796057302
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 177,
-   "user": "elpolo39_l_chao_",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 1,
-   "km": 21,
-   "since": "2026-11-30T19:23:27+0000",
+   "user": "a.xel._5",
+   "comments": 1,
+   "hours": 1,
+   "km": 16,
+   "run_km": 10,
+   "walk_km": 6,
+   "tank_h": 0.0,
+   "since": "2026-11-30T15:51:31+0000",
    "last": 0,
-   "v1": 2,
+   "segs": [
+    [
+     1796053891,
+     1796057491
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 178,
-   "user": "juanjose19_8",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 1,
-   "km": 21,
-   "since": "2026-11-30T19:42:52+0000",
+   "user": "roman.ok_209",
+   "comments": 1,
+   "hours": 1,
+   "km": 16,
+   "run_km": 10,
+   "walk_km": 6,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:05:05+0000",
    "last": 0,
-   "v1": 2,
+   "segs": [
+    [
+     1796054705,
+     1796058305
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 179,
-   "user": "cuneo.mateo",
-   "comments": 2,
-   "hours": 2,
+   "user": "ronldocruz389",
+   "comments": 296,
+   "hours": 296,
+   "km": 16,
+   "run_km": 15,
    "walk_km": 1,
-   "km": 21,
-   "since": "2026-11-30T19:44:50+0000",
+   "tank_h": 294.5,
+   "since": "2026-11-30T20:26:33+0000",
    "last": 0,
+   "segs": [
+    [
+     1796070393,
+     1796073993
+    ],
+    [
+     1796079322,
+     1797141322
+    ]
+   ],
    "v1": 1,
-   "v2": 1,
+   "v2": 295,
    "v3": 0
   },
   {
    "pos": 180,
-   "user": "mibidaaa_es_de_eyaaa",
+   "user": "giovanni_tenn",
    "comments": 2,
    "hours": 2,
-   "walk_km": 1,
-   "km": 21,
-   "since": "2026-11-30T19:47:47+0000",
+   "km": 16,
+   "run_km": 16,
+   "walk_km": 0,
+   "tank_h": 0.3,
+   "since": "2026-11-30T21:46:50+0000",
    "last": 0,
-   "v1": 2,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 181,
-   "user": "jair88401",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 1,
-   "km": 21,
-   "since": "2026-11-30T20:10:50+0000",
-   "last": 0,
+   "segs": [
+    [
+     1796075210,
+     1796082410
+    ]
+   ],
    "v1": 1,
    "v2": 1,
    "v3": 0
   },
   {
-   "pos": 182,
-   "user": "alguiencontdh",
+   "pos": 181,
+   "user": "xburry23mp",
    "comments": 1,
    "hours": 1,
-   "walk_km": 10,
-   "km": 20,
-   "since": "2026-11-30T11:39:32+0000",
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:36:09+0000",
    "last": 0,
+   "segs": [
+    [
+     1796056569,
+     1796060169
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 182,
+   "user": "ikergon10_10",
+   "comments": 1,
+   "hours": 1,
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:38:41+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796056721,
+     1796060321
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 183,
-   "user": "totopin11",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T20:58:04+0000",
+   "user": "lalo_esp12",
+   "comments": 1,
+   "hours": 1,
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:39:40+0000",
    "last": 0,
+   "segs": [
+    [
+     1796056780,
+     1796060380
+    ]
+   ],
    "v1": 1,
-   "v2": 1,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 184,
-   "user": "romeo_paz_",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T21:13:30+0000",
+   "user": "yeisler_mxy",
+   "comments": 1,
+   "hours": 1,
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:39:51+0000",
    "last": 0,
+   "segs": [
+    [
+     1796056791,
+     1796060391
+    ]
+   ],
    "v1": 1,
-   "v2": 1,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 185,
-   "user": "franco._.510",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T21:19:00+0000",
+   "user": "alejandroaguileracruz",
+   "comments": 1,
+   "hours": 1,
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:40:05+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 2,
+   "segs": [
+    [
+     1796056805,
+     1796060405
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 186,
-   "user": "haassamuel2026",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T21:21:10+0000",
+   "user": "soymc19",
+   "comments": 1,
+   "hours": 1,
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:40:57+0000",
    "last": 0,
-   "v1": 2,
+   "segs": [
+    [
+     1796056857,
+     1796060457
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 187,
-   "user": "angelxuecas",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T21:23:49+0000",
+   "user": "tu_papi_el_exsotico",
+   "comments": 1,
+   "hours": 1,
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:46:37+0000",
    "last": 0,
-   "v1": 2,
+   "segs": [
+    [
+     1796057197,
+     1796060797
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 188,
-   "user": "giovanni_tenn",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T21:46:50+0000",
+   "user": "hector.ecerpa",
+   "comments": 1,
+   "hours": 1,
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T16:54:26+0000",
    "last": 0,
+   "segs": [
+    [
+     1796057666,
+     1796061266
+    ]
+   ],
    "v1": 1,
-   "v2": 1,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 189,
-   "user": "kjhm_16",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T22:04:19+0000",
-   "last": 2,
-   "v1": 0,
+   "user": "neymar_xd18",
+   "comments": 1,
+   "hours": 1,
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T17:06:35+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796058395,
+     1796061995
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
-   "v3": 2
+   "v3": 0
   },
   {
    "pos": 190,
-   "user": "santi.34125",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T22:05:15+0000",
-   "last": 1,
+   "user": "trafpdv",
+   "comments": 1,
+   "hours": 1,
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T17:07:40+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796058460,
+     1796062060
+    ]
+   ],
    "v1": 1,
    "v2": 0,
-   "v3": 1
+   "v3": 0
   },
   {
    "pos": 191,
-   "user": "torres.eiden",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T22:19:02+0000",
-   "last": 2,
-   "v1": 0,
+   "user": "luis773334",
+   "comments": 1,
+   "hours": 1,
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T17:11:52+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796058712,
+     1796062312
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
-   "v3": 2
+   "v3": 0
   },
   {
    "pos": 192,
-   "user": "2ii8229",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T22:25:06+0000",
+   "user": "jose_portela_13",
+   "comments": 1,
+   "hours": 1,
+   "km": 15,
+   "run_km": 10,
+   "walk_km": 5,
+   "tank_h": 0.0,
+   "since": "2026-11-30T17:19:00+0000",
    "last": 0,
-   "v1": 2,
+   "segs": [
+    [
+     1796059140,
+     1796062740
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 193,
-   "user": "aidandavidcruzperez",
-   "comments": 2,
-   "hours": 2,
+   "user": "agustin85680",
+   "comments": 5,
+   "hours": 5,
+   "km": 15,
+   "run_km": 15,
    "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T22:28:10+0000",
+   "tank_h": 3.5,
+   "since": "2026-11-30T21:55:37+0000",
    "last": 0,
-   "v1": 2,
+   "segs": [
+    [
+     1796075737,
+     1796093737
+    ]
+   ],
+   "v1": 5,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 194,
-   "user": "brxnd0n265084",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T22:43:47+0000",
+   "user": "aaron57972",
+   "comments": 1,
+   "hours": 1,
+   "km": 14,
+   "run_km": 10,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T17:30:08+0000",
    "last": 0,
+   "segs": [
+    [
+     1796059808,
+     1796063408
+    ]
+   ],
    "v1": 1,
-   "v2": 1,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 195,
-   "user": "sonny.coonnnn_007",
-   "comments": 2,
-   "hours": 2,
-   "walk_km": 0,
-   "km": 20,
-   "since": "2026-11-30T22:52:20+0000",
+   "user": "escarleth.1246",
+   "comments": 1,
+   "hours": 1,
+   "km": 14,
+   "run_km": 10,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T17:45:11+0000",
    "last": 0,
-   "v1": 2,
+   "segs": [
+    [
+     1796060711,
+     1796064311
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 196,
-   "user": "jhonhenrysiles",
+   "user": "pablo_19_08_",
    "comments": 1,
    "hours": 1,
-   "walk_km": 9,
-   "km": 19,
-   "since": "2026-11-30T13:01:37+0000",
+   "km": 14,
+   "run_km": 10,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:04:03+0000",
    "last": 0,
+   "segs": [
+    [
+     1796061843,
+     1796065443
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 197,
-   "user": "eliel32667",
+   "user": "beimar889",
    "comments": 1,
    "hours": 1,
-   "walk_km": 9,
-   "km": 19,
-   "since": "2026-11-30T13:02:40+0000",
+   "km": 14,
+   "run_km": 10,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:07:32+0000",
    "last": 0,
+   "segs": [
+    [
+     1796062052,
+     1796065652
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 198,
-   "user": "dilan_ace1",
+   "user": "melendez_mario321",
    "comments": 1,
    "hours": 1,
-   "walk_km": 9,
-   "km": 19,
-   "since": "2026-11-30T13:06:43+0000",
+   "km": 14,
+   "run_km": 10,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:08:01+0000",
    "last": 0,
+   "segs": [
+    [
+     1796062081,
+     1796065681
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 199,
-   "user": "alon_242014",
+   "user": "samanta_1487",
    "comments": 1,
    "hours": 1,
-   "walk_km": 8,
-   "km": 18,
-   "since": "2026-11-30T13:19:57+0000",
+   "km": 14,
+   "run_km": 10,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:08:20+0000",
    "last": 0,
+   "segs": [
+    [
+     1796062100,
+     1796065700
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 200,
-   "user": "cokita_503",
+   "user": "matixx317",
    "comments": 1,
    "hours": 1,
-   "walk_km": 8,
-   "km": 18,
-   "since": "2026-11-30T13:44:48+0000",
+   "km": 14,
+   "run_km": 10,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:08:26+0000",
    "last": 0,
+   "segs": [
+    [
+     1796062106,
+     1796065706
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 201,
-   "user": "thomas_xx1180",
+   "user": "316.1567710",
    "comments": 1,
    "hours": 1,
-   "walk_km": 8,
-   "km": 18,
-   "since": "2026-11-30T13:51:35+0000",
+   "km": 14,
+   "run_km": 10,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:09:14+0000",
    "last": 0,
+   "segs": [
+    [
+     1796062154,
+     1796065754
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 202,
-   "user": "axel99992024",
+   "user": "zarate7932_",
    "comments": 1,
    "hours": 1,
-   "walk_km": 8,
-   "km": 18,
-   "since": "2026-11-30T13:52:15+0000",
+   "km": 14,
+   "run_km": 10,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:12:20+0000",
    "last": 0,
+   "segs": [
+    [
+     1796062340,
+     1796065940
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 203,
-   "user": "moralesrigobertoramos",
+   "user": "isabellaru.coca",
    "comments": 1,
    "hours": 1,
-   "walk_km": 8,
-   "km": 18,
-   "since": "2026-11-30T14:06:29+0000",
+   "km": 14,
+   "run_km": 10,
+   "walk_km": 4,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:13:07+0000",
    "last": 0,
+   "segs": [
+    [
+     1796062387,
+     1796065987
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 204,
-   "user": "mnwayy_mateo",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 8,
-   "km": 18,
-   "since": "2026-11-30T14:09:40+0000",
+   "user": "guxzman.17",
+   "comments": 13,
+   "hours": 13,
+   "km": 14,
+   "run_km": 14,
+   "walk_km": 0,
+   "tank_h": 11.5,
+   "since": "2026-11-30T21:57:44+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 0,
+   "segs": [
+    [
+     1796075864,
+     1796122664
+    ]
+   ],
+   "v1": 0,
+   "v2": 13,
    "v3": 0
   },
   {
    "pos": 205,
-   "user": "iris1vazquez1",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 8,
-   "km": 18,
-   "since": "2026-11-30T14:11:01+0000",
+   "user": "silvanaavendanoretamal",
+   "comments": 9,
+   "hours": 9,
+   "km": 14,
+   "run_km": 14,
+   "walk_km": 0,
+   "tank_h": 7.6,
+   "since": "2026-11-30T22:00:42+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796076042,
+     1796108442
+    ]
+   ],
+   "v1": 9,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 206,
-   "user": "jeremyysubro",
+   "user": "fernando158174",
    "comments": 1,
    "hours": 1,
-   "walk_km": 7,
-   "km": 17,
-   "since": "2026-11-30T14:33:16+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:42:51+0000",
    "last": 0,
+   "segs": [
+    [
+     1796064171,
+     1796067771
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 207,
-   "user": "nic_16_22",
+   "user": "wilmar__emanuel",
    "comments": 1,
    "hours": 1,
-   "walk_km": 7,
-   "km": 17,
-   "since": "2026-11-30T14:48:43+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:45:03+0000",
    "last": 0,
+   "segs": [
+    [
+     1796064303,
+     1796067903
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 208,
-   "user": "lucasfuertado",
+   "user": "mely_lov31",
    "comments": 1,
    "hours": 1,
-   "walk_km": 7,
-   "km": 17,
-   "since": "2026-11-30T15:02:53+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:48:36+0000",
    "last": 0,
+   "segs": [
+    [
+     1796064516,
+     1796068116
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 209,
-   "user": "nabe.015",
+   "user": "mendoza.jn2410",
    "comments": 1,
    "hours": 1,
-   "walk_km": 7,
-   "km": 17,
-   "since": "2026-11-30T15:06:38+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:49:12+0000",
    "last": 0,
+   "segs": [
+    [
+     1796064552,
+     1796068152
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 210,
-   "user": "dominic56457",
+   "user": "abilethyoar",
    "comments": 1,
    "hours": 1,
-   "walk_km": 7,
-   "km": 17,
-   "since": "2026-11-30T15:11:31+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:58:14+0000",
    "last": 0,
+   "segs": [
+    [
+     1796065094,
+     1796068694
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 211,
-   "user": "esnayder720",
+   "user": "modo_pollo27",
    "comments": 1,
    "hours": 1,
-   "walk_km": 6,
-   "km": 16,
-   "since": "2026-11-30T15:17:38+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T18:59:54+0000",
    "last": 0,
+   "segs": [
+    [
+     1796065194,
+     1796068794
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 212,
-   "user": "secretttt_0018",
+   "user": "dyln_2017",
    "comments": 1,
    "hours": 1,
-   "walk_km": 6,
-   "km": 16,
-   "since": "2026-11-30T15:21:58+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:02:56+0000",
    "last": 0,
+   "segs": [
+    [
+     1796065376,
+     1796068976
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 213,
-   "user": "enocmtz3",
+   "user": "alex_80rl",
    "comments": 1,
    "hours": 1,
-   "walk_km": 6,
-   "km": 16,
-   "since": "2026-11-30T15:48:22+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:06:38+0000",
    "last": 0,
+   "segs": [
+    [
+     1796065598,
+     1796069198
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 214,
-   "user": "a.xel._5",
+   "user": "may_maldo213",
    "comments": 1,
    "hours": 1,
-   "walk_km": 6,
-   "km": 16,
-   "since": "2026-11-30T15:51:31+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:08:48+0000",
    "last": 0,
+   "segs": [
+    [
+     1796065728,
+     1796069328
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 215,
-   "user": "roman.ok_209",
+   "user": "maxibravo6",
    "comments": 1,
    "hours": 1,
-   "walk_km": 6,
-   "km": 16,
-   "since": "2026-11-30T16:05:05+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:11:20+0000",
    "last": 0,
+   "segs": [
+    [
+     1796065880,
+     1796069480
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 216,
-   "user": "xburry23mp",
+   "user": "me._en11",
    "comments": 1,
    "hours": 1,
-   "walk_km": 5,
-   "km": 15,
-   "since": "2026-11-30T16:36:09+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:11:42+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 0,
+   "segs": [
+    [
+     1796065902,
+     1796069502
+    ]
+   ],
+   "v1": 0,
+   "v2": 1,
    "v3": 0
   },
   {
    "pos": 217,
-   "user": "ikergon10_10",
+   "user": "bl_josue_.123",
    "comments": 1,
    "hours": 1,
-   "walk_km": 5,
-   "km": 15,
-   "since": "2026-11-30T16:38:41+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:12:58+0000",
    "last": 0,
+   "segs": [
+    [
+     1796065978,
+     1796069578
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 218,
-   "user": "lalo_esp12",
+   "user": "thiago_salguero26",
    "comments": 1,
    "hours": 1,
-   "walk_km": 5,
-   "km": 15,
-   "since": "2026-11-30T16:39:40+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:18:41+0000",
    "last": 0,
+   "segs": [
+    [
+     1796066321,
+     1796069921
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 219,
-   "user": "yeisler_mxy",
+   "user": "tatorock2",
    "comments": 1,
    "hours": 1,
-   "walk_km": 5,
-   "km": 15,
-   "since": "2026-11-30T16:39:51+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:22:09+0000",
    "last": 0,
+   "segs": [
+    [
+     1796066529,
+     1796070129
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 220,
-   "user": "alejandroaguileracruz",
+   "user": "_felii.urmii",
    "comments": 1,
    "hours": 1,
-   "walk_km": 5,
-   "km": 15,
-   "since": "2026-11-30T16:40:05+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:22:57+0000",
    "last": 0,
+   "segs": [
+    [
+     1796066577,
+     1796070177
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 221,
-   "user": "soymc19",
+   "user": "carlosmachorr",
    "comments": 1,
    "hours": 1,
-   "walk_km": 5,
-   "km": 15,
-   "since": "2026-11-30T16:40:57+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:26:01+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 0,
+   "segs": [
+    [
+     1796066761,
+     1796070361
+    ]
+   ],
+   "v1": 0,
+   "v2": 1,
    "v3": 0
   },
   {
    "pos": 222,
-   "user": "tu_papi_el_exsotico",
+   "user": "jeremy_gonzalez_2708",
    "comments": 1,
    "hours": 1,
-   "walk_km": 5,
-   "km": 15,
-   "since": "2026-11-30T16:46:37+0000",
+   "km": 13,
+   "run_km": 10,
+   "walk_km": 3,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:26:52+0000",
    "last": 0,
+   "segs": [
+    [
+     1796066812,
+     1796070412
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 223,
-   "user": "hector.ecerpa",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 5,
-   "km": 15,
-   "since": "2026-11-30T16:54:26+0000",
-   "last": 0,
-   "v1": 1,
+   "user": "david.dsd3",
+   "comments": 38,
+   "hours": 38,
+   "km": 13,
+   "run_km": 13,
+   "walk_km": 0,
+   "tank_h": 36.6,
+   "since": "2026-11-30T22:03:17+0000",
+   "last": 38,
+   "segs": [
+    [
+     1796076197,
+     1796212997
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 38
   },
   {
    "pos": 224,
-   "user": "neymar_xd18",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 5,
-   "km": 15,
-   "since": "2026-11-30T17:06:35+0000",
+   "user": "emavalen.munoz",
+   "comments": 3,
+   "hours": 3,
+   "km": 13,
+   "run_km": 13,
+   "walk_km": 0,
+   "tank_h": 1.6,
+   "since": "2026-11-30T22:03:29+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796076209,
+     1796087009
+    ]
+   ],
+   "v1": 3,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 225,
-   "user": "trafpdv",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 5,
-   "km": 15,
-   "since": "2026-11-30T17:07:40+0000",
-   "last": 0,
-   "v1": 1,
+   "user": "kjhm_16",
+   "comments": 2,
+   "hours": 2,
+   "km": 13,
+   "run_km": 13,
+   "walk_km": 0,
+   "tank_h": 0.6,
+   "since": "2026-11-30T22:04:19+0000",
+   "last": 2,
+   "segs": [
+    [
+     1796076259,
+     1796083459
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 2
   },
   {
    "pos": 226,
-   "user": "luis773334",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 5,
-   "km": 15,
-   "since": "2026-11-30T17:11:52+0000",
-   "last": 0,
+   "user": "santi.34125",
+   "comments": 2,
+   "hours": 2,
+   "km": 13,
+   "run_km": 13,
+   "walk_km": 0,
+   "tank_h": 0.6,
+   "since": "2026-11-30T22:05:15+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796076315,
+     1796083515
+    ]
+   ],
    "v1": 1,
    "v2": 0,
-   "v3": 0
+   "v3": 1
   },
   {
    "pos": 227,
-   "user": "jose_portela_13",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 4,
-   "km": 14,
-   "since": "2026-11-30T17:19:00+0000",
+   "user": "anthuamjc",
+   "comments": 3,
+   "hours": 3,
+   "km": 13,
+   "run_km": 13,
+   "walk_km": 0,
+   "tank_h": 1.7,
+   "since": "2026-11-30T22:07:29+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796076449,
+     1796087249
+    ]
+   ],
+   "v1": 3,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 228,
-   "user": "aaron57972",
+   "user": "spideraxel_14",
    "comments": 1,
    "hours": 1,
-   "walk_km": 4,
-   "km": 14,
-   "since": "2026-11-30T17:30:08+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:30:03+0000",
    "last": 0,
+   "segs": [
+    [
+     1796067003,
+     1796070603
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 229,
-   "user": "escarleth.1246",
+   "user": "kheyser7",
    "comments": 1,
    "hours": 1,
-   "walk_km": 4,
-   "km": 14,
-   "since": "2026-11-30T17:45:11+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:33:08+0000",
    "last": 0,
+   "segs": [
+    [
+     1796067188,
+     1796070788
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 230,
-   "user": "pablo_19_08_",
+   "user": "sisoymichael05",
    "comments": 1,
    "hours": 1,
-   "walk_km": 4,
-   "km": 14,
-   "since": "2026-11-30T18:04:03+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:34:40+0000",
    "last": 0,
+   "segs": [
+    [
+     1796067280,
+     1796070880
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 231,
-   "user": "beimar889",
+   "user": "joseph_20y",
    "comments": 1,
    "hours": 1,
-   "walk_km": 4,
-   "km": 14,
-   "since": "2026-11-30T18:07:32+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:35:08+0000",
    "last": 0,
+   "segs": [
+    [
+     1796067308,
+     1796070908
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 232,
-   "user": "melendez_mario321",
+   "user": "keener_macario",
    "comments": 1,
    "hours": 1,
-   "walk_km": 4,
-   "km": 14,
-   "since": "2026-11-30T18:08:01+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:36:21+0000",
    "last": 0,
+   "segs": [
+    [
+     1796067381,
+     1796070981
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 233,
-   "user": "samanta_1487",
+   "user": "obed88684",
    "comments": 1,
    "hours": 1,
-   "walk_km": 4,
-   "km": 14,
-   "since": "2026-11-30T18:08:20+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:36:57+0000",
    "last": 0,
+   "segs": [
+    [
+     1796067417,
+     1796071017
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 234,
-   "user": "matixx317",
+   "user": "angel2933631",
    "comments": 1,
    "hours": 1,
-   "walk_km": 4,
-   "km": 14,
-   "since": "2026-11-30T18:08:26+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:40:53+0000",
    "last": 0,
+   "segs": [
+    [
+     1796067653,
+     1796071253
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 235,
-   "user": "316.1567710",
+   "user": "joseph231771",
    "comments": 1,
    "hours": 1,
-   "walk_km": 4,
-   "km": 14,
-   "since": "2026-11-30T18:09:14+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:46:09+0000",
    "last": 0,
+   "segs": [
+    [
+     1796067969,
+     1796071569
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 236,
-   "user": "zarate7932_",
+   "user": "its_crissn",
    "comments": 1,
    "hours": 1,
-   "walk_km": 4,
-   "km": 14,
-   "since": "2026-11-30T18:12:20+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:46:30+0000",
    "last": 0,
+   "segs": [
+    [
+     1796067990,
+     1796071590
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 237,
-   "user": "isabellaru.coca",
+   "user": "jhostin6529",
    "comments": 1,
    "hours": 1,
-   "walk_km": 4,
-   "km": 14,
-   "since": "2026-11-30T18:13:07+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:46:36+0000",
    "last": 0,
+   "segs": [
+    [
+     1796067996,
+     1796071596
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 238,
-   "user": "fernando158174",
+   "user": "naomi.c.dgr",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T18:42:51+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:47:12+0000",
    "last": 0,
+   "segs": [
+    [
+     1796068032,
+     1796071632
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 239,
-   "user": "wilmar__emanuel",
+   "user": "mig_lam10",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T18:45:03+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:49:14+0000",
    "last": 0,
+   "segs": [
+    [
+     1796068154,
+     1796071754
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 240,
-   "user": "mely_lov31",
+   "user": "jc____.hidalgo",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T18:48:36+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:52:26+0000",
    "last": 0,
+   "segs": [
+    [
+     1796068346,
+     1796071946
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 241,
-   "user": "mendoza.jn2410",
+   "user": "xsfranck",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T18:49:12+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T19:56:57+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 0,
+   "segs": [
+    [
+     1796068617,
+     1796072217
+    ]
+   ],
+   "v1": 0,
+   "v2": 1,
    "v3": 0
   },
   {
    "pos": 242,
-   "user": "abilethyoar",
+   "user": "dequ_esooo",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T18:58:14+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:00:11+0000",
    "last": 0,
+   "segs": [
+    [
+     1796068811,
+     1796072411
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 243,
-   "user": "modo_pollo27",
+   "user": "oscar.1una",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T18:59:54+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:01:11+0000",
    "last": 0,
+   "segs": [
+    [
+     1796068871,
+     1796072471
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 244,
-   "user": "dyln_2017",
+   "user": "maximiliano.athlete",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T19:02:56+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:02:31+0000",
    "last": 0,
+   "segs": [
+    [
+     1796068951,
+     1796072551
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 245,
-   "user": "alex_80rl",
+   "user": "melidacarolaine",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T19:06:38+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:03:38+0000",
    "last": 0,
+   "segs": [
+    [
+     1796069018,
+     1796072618
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 246,
-   "user": "may_maldo213",
+   "user": "antuanethespejo",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T19:08:48+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:04:28+0000",
    "last": 0,
+   "segs": [
+    [
+     1796069068,
+     1796072668
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 247,
-   "user": "maxibravo6",
+   "user": "ale.gv.rr",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T19:11:20+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:05:52+0000",
    "last": 0,
+   "segs": [
+    [
+     1796069152,
+     1796072752
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 248,
-   "user": "me._en11",
+   "user": "betyfuentes38",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T19:11:42+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:06:47+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 1,
+   "segs": [
+    [
+     1796069207,
+     1796072807
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 249,
-   "user": "bl_josue_.123",
+   "user": "teresavelflo21",
    "comments": 1,
    "hours": 1,
-   "walk_km": 3,
-   "km": 13,
-   "since": "2026-11-30T19:12:58+0000",
+   "km": 12,
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:07:03+0000",
    "last": 0,
+   "segs": [
+    [
+     1796069223,
+     1796072823
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 250,
-   "user": "thiago_salguero26",
+   "user": "lidiabernardo03",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
    "km": 12,
-   "since": "2026-11-30T19:18:41+0000",
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:15:49+0000",
    "last": 0,
+   "segs": [
+    [
+     1796069749,
+     1796073349
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 251,
-   "user": "tatorock2",
+   "user": "damian_152105",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
    "km": 12,
-   "since": "2026-11-30T19:22:09+0000",
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:17:31+0000",
    "last": 0,
+   "segs": [
+    [
+     1796069851,
+     1796073451
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 252,
-   "user": "_felii.urmii",
+   "user": "juan.cano789",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
    "km": 12,
-   "since": "2026-11-30T19:22:57+0000",
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:22:15+0000",
    "last": 0,
+   "segs": [
+    [
+     1796070135,
+     1796073735
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 253,
-   "user": "carlosmachorr",
+   "user": "soldier_combat.96",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
    "km": 12,
-   "since": "2026-11-30T19:26:01+0000",
+   "run_km": 10,
+   "walk_km": 2,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:23:33+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 1,
+   "segs": [
+    [
+     1796070213,
+     1796073813
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 254,
-   "user": "jeremy_gonzalez_2708",
+   "user": "slo_privd6",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:26:52+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:31:03+0000",
    "last": 0,
+   "segs": [
+    [
+     1796070663,
+     1796074263
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 255,
-   "user": "spideraxel_14",
+   "user": "jon_hm.q",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:30:03+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:31:17+0000",
    "last": 0,
+   "segs": [
+    [
+     1796070677,
+     1796074277
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 256,
-   "user": "kheyser7",
+   "user": "emlx_vgs",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:33:08+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:31:43+0000",
    "last": 0,
+   "segs": [
+    [
+     1796070703,
+     1796074303
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 257,
-   "user": "sisoymichael05",
+   "user": "elguagua__44",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:34:40+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:32:37+0000",
    "last": 0,
+   "segs": [
+    [
+     1796070757,
+     1796074357
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 258,
-   "user": "joseph_20y",
+   "user": "toni.sc_013",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:35:08+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:34:05+0000",
    "last": 0,
+   "segs": [
+    [
+     1796070845,
+     1796074445
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 259,
-   "user": "keener_macario",
+   "user": "elia.skyr",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:36:21+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:35:37+0000",
    "last": 0,
+   "segs": [
+    [
+     1796070937,
+     1796074537
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 260,
-   "user": "obed88684",
+   "user": "nosequenombreusar52",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:36:57+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:40:02+0000",
    "last": 0,
+   "segs": [
+    [
+     1796071202,
+     1796074802
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 261,
-   "user": "angel2933631",
+   "user": "francisco744125",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:40:53+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:40:33+0000",
    "last": 0,
+   "segs": [
+    [
+     1796071233,
+     1796074833
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 262,
-   "user": "joseph231771",
+   "user": "morgayoel",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:46:09+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:41:19+0000",
    "last": 0,
+   "segs": [
+    [
+     1796071279,
+     1796074879
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 263,
-   "user": "its_crissn",
+   "user": "irien.palazzolo_",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:46:30+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:43:29+0000",
    "last": 0,
+   "segs": [
+    [
+     1796071409,
+     1796075009
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 264,
-   "user": "jhostin6529",
+   "user": "agus101284",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:46:36+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:46:12+0000",
    "last": 0,
+   "segs": [
+    [
+     1796071572,
+     1796075172
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 265,
-   "user": "naomi.c.dgr",
+   "user": "agus1.11213",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:47:12+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:50:36+0000",
    "last": 0,
+   "segs": [
+    [
+     1796071836,
+     1796075436
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 266,
-   "user": "mig_lam10",
+   "user": "mk_54ntiagox",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:49:14+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:52:01+0000",
    "last": 0,
+   "segs": [
+    [
+     1796071921,
+     1796075521
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 267,
-   "user": "jc____.hidalgo",
+   "user": "fabian460175",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:52:26+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:53:24+0000",
    "last": 0,
+   "segs": [
+    [
+     1796072004,
+     1796075604
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 268,
-   "user": "xsfranck",
+   "user": "fusgu_i",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T19:56:57+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:54:14+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 1,
+   "segs": [
+    [
+     1796072054,
+     1796075654
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
    "v3": 0
   },
   {
    "pos": 269,
-   "user": "dequ_esooo",
+   "user": "mari9788",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T20:00:11+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T20:58:03+0000",
    "last": 0,
+   "segs": [
+    [
+     1796072283,
+     1796075883
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 270,
-   "user": "oscar.1una",
+   "user": "s_ntirami2000",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T20:01:11+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:01:32+0000",
    "last": 0,
+   "segs": [
+    [
+     1796072492,
+     1796076092
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 271,
-   "user": "maximiliano.athlete",
+   "user": "angel_jesucc",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T20:02:31+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:01:51+0000",
    "last": 0,
+   "segs": [
+    [
+     1796072511,
+     1796076111
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 272,
-   "user": "melidacarolaine",
+   "user": "lautaro_9x19",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T20:03:38+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:03:52+0000",
    "last": 0,
+   "segs": [
+    [
+     1796072632,
+     1796076232
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 273,
-   "user": "antuanethespejo",
+   "user": "farinapekena",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T20:04:28+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:06:35+0000",
    "last": 0,
+   "segs": [
+    [
+     1796072795,
+     1796076395
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 274,
-   "user": "ale.gv.rr",
+   "user": "kaponiii656",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T20:05:52+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:06:41+0000",
    "last": 0,
+   "segs": [
+    [
+     1796072801,
+     1796076401
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 275,
-   "user": "betyfuentes38",
+   "user": "bautiswag_123",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T20:06:47+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:07:25+0000",
    "last": 0,
+   "segs": [
+    [
+     1796072845,
+     1796076445
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 276,
-   "user": "teresavelflo21",
+   "user": "julyvieyra",
    "comments": 1,
    "hours": 1,
-   "walk_km": 2,
-   "km": 12,
-   "since": "2026-11-30T20:07:03+0000",
+   "km": 11,
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:12:09+0000",
    "last": 0,
+   "segs": [
+    [
+     1796073129,
+     1796076729
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 277,
-   "user": "lidiabernardo03",
+   "user": "santiago_912_367",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
    "km": 11,
-   "since": "2026-11-30T20:15:49+0000",
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:12:38+0000",
    "last": 0,
+   "segs": [
+    [
+     1796073158,
+     1796076758
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 278,
-   "user": "damian_152105",
+   "user": "abner19449",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
    "km": 11,
-   "since": "2026-11-30T20:17:31+0000",
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:14:13+0000",
    "last": 0,
+   "segs": [
+    [
+     1796073253,
+     1796076853
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 279,
-   "user": "juan.cano789",
+   "user": "jeyck_a.y",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
    "km": 11,
-   "since": "2026-11-30T20:22:15+0000",
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:16:05+0000",
    "last": 0,
+   "segs": [
+    [
+     1796073365,
+     1796076965
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 280,
-   "user": "soldier_combat.96",
+   "user": "axelyair721",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
    "km": 11,
-   "since": "2026-11-30T20:23:33+0000",
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:20:07+0000",
    "last": 0,
+   "segs": [
+    [
+     1796073607,
+     1796077207
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 281,
-   "user": "slo_privd6",
+   "user": "elmaxstil0907",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
    "km": 11,
-   "since": "2026-11-30T20:31:03+0000",
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:21:19+0000",
    "last": 0,
+   "segs": [
+    [
+     1796073679,
+     1796077279
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 282,
-   "user": "jon_hm.q",
+   "user": "gaelzxl_123",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
    "km": 11,
-   "since": "2026-11-30T20:31:17+0000",
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:22:17+0000",
    "last": 0,
+   "segs": [
+    [
+     1796073737,
+     1796077337
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 283,
-   "user": "emlx_vgs",
+   "user": "alber_toflores67",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
    "km": 11,
-   "since": "2026-11-30T20:31:43+0000",
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:24:13+0000",
    "last": 0,
+   "segs": [
+    [
+     1796073853,
+     1796077453
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 284,
-   "user": "elguagua__44",
+   "user": "afk.0w3n",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
    "km": 11,
-   "since": "2026-11-30T20:32:37+0000",
+   "run_km": 10,
+   "walk_km": 1,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:24:26+0000",
    "last": 0,
+   "segs": [
+    [
+     1796073866,
+     1796077466
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 285,
-   "user": "toni.sc_013",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 1,
+   "user": "azirius_86",
+   "comments": 3,
+   "hours": 3,
    "km": 11,
-   "since": "2026-11-30T20:34:05+0000",
+   "run_km": 11,
+   "walk_km": 0,
+   "tank_h": 1.8,
+   "since": "2026-11-30T22:15:18+0000",
    "last": 0,
+   "segs": [
+    [
+     1796076918,
+     1796087718
+    ]
+   ],
    "v1": 1,
-   "v2": 0,
+   "v2": 2,
    "v3": 0
   },
   {
    "pos": 286,
-   "user": "elia.skyr",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 1,
+   "user": "dilan20_mt",
+   "comments": 11,
+   "hours": 11,
    "km": 11,
-   "since": "2026-11-30T20:35:37+0000",
+   "run_km": 11,
+   "walk_km": 0,
+   "tank_h": 9.8,
+   "since": "2026-11-30T22:15:27+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796076927,
+     1796116527
+    ]
+   ],
+   "v1": 11,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 287,
-   "user": "nosequenombreusar52",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 1,
+   "user": "isaacdavidherreraaraya",
+   "comments": 5,
+   "hours": 5,
    "km": 11,
-   "since": "2026-11-30T20:40:02+0000",
+   "run_km": 11,
+   "walk_km": 0,
+   "tank_h": 3.8,
+   "since": "2026-11-30T22:17:03+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796077023,
+     1796095023
+    ]
+   ],
+   "v1": 5,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 288,
-   "user": "francisco744125",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 1,
+   "user": "jorgearturoespinozadeniz",
+   "comments": 3,
+   "hours": 3,
    "km": 11,
-   "since": "2026-11-30T20:40:33+0000",
+   "run_km": 11,
+   "walk_km": 0,
+   "tank_h": 1.9,
+   "since": "2026-11-30T22:18:06+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 0,
+   "segs": [
+    [
+     1796077086,
+     1796087886
+    ]
+   ],
+   "v1": 2,
+   "v2": 1,
    "v3": 0
   },
   {
    "pos": 289,
-   "user": "morgayoel",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 1,
+   "user": "torres.eiden",
+   "comments": 2,
+   "hours": 2,
    "km": 11,
-   "since": "2026-11-30T20:41:19+0000",
-   "last": 0,
-   "v1": 1,
+   "run_km": 11,
+   "walk_km": 0,
+   "tank_h": 0.9,
+   "since": "2026-11-30T22:19:02+0000",
+   "last": 2,
+   "segs": [
+    [
+     1796077142,
+     1796084342
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 2
   },
   {
    "pos": 290,
-   "user": "irien.palazzolo_",
+   "user": "dc_strange_40",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T20:43:29+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:28:04+0000",
    "last": 0,
+   "segs": [
+    [
+     1796074084,
+     1796077684
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 291,
-   "user": "agus101284",
+   "user": "ihannwar",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T20:46:12+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:28:56+0000",
    "last": 0,
+   "segs": [
+    [
+     1796074136,
+     1796077736
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 292,
-   "user": "agus1.11213",
+   "user": "martin_aao2015",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T20:50:36+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:30:12+0000",
    "last": 0,
+   "segs": [
+    [
+     1796074212,
+     1796077812
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 293,
-   "user": "mk_54ntiagox",
+   "user": "vargas201214",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T20:52:01+0000",
-   "last": 0,
-   "v1": 1,
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:33:39+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796074419,
+     1796078019
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 1
   },
   {
    "pos": 294,
-   "user": "fabian460175",
+   "user": "jimen.a6630",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T20:53:24+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:34:30+0000",
    "last": 0,
+   "segs": [
+    [
+     1796074470,
+     1796078070
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 295,
-   "user": "fusgu_i",
+   "user": "_.priv_zg.10",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T20:54:14+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:35:18+0000",
    "last": 0,
+   "segs": [
+    [
+     1796074518,
+     1796078118
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 296,
-   "user": "mari9788",
+   "user": "erick_garcia_170",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T20:58:03+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:35:48+0000",
    "last": 0,
+   "segs": [
+    [
+     1796074548,
+     1796078148
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 297,
-   "user": "s_ntirami2000",
+   "user": "_crist_007_",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T21:01:32+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:37:46+0000",
    "last": 0,
+   "segs": [
+    [
+     1796074666,
+     1796078266
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 298,
-   "user": "angel_jesucc",
+   "user": "tad_6w7367e6e7",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T21:01:51+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:41:33+0000",
    "last": 0,
+   "segs": [
+    [
+     1796074893,
+     1796078493
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 299,
-   "user": "lautaro_9x19",
+   "user": "jairo11807",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T21:03:52+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:42:38+0000",
    "last": 0,
+   "segs": [
+    [
+     1796074958,
+     1796078558
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 300,
-   "user": "farinapekena",
+   "user": "karlgghh",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T21:06:35+0000",
-   "last": 0,
-   "v1": 1,
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:43:51+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796075031,
+     1796078631
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 1
   },
   {
    "pos": 301,
-   "user": "kaponiii656",
+   "user": "andrea2985garcia",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T21:06:41+0000",
-   "last": 0,
-   "v1": 1,
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:44:35+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796075075,
+     1796078675
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 1
   },
   {
    "pos": 302,
-   "user": "bautiswag_123",
+   "user": "saigua__2010",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T21:07:25+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:46:21+0000",
    "last": 0,
+   "segs": [
+    [
+     1796075181,
+     1796078781
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 303,
-   "user": "julyvieyra",
+   "user": "qibeidvao",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T21:12:09+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:48:06+0000",
    "last": 0,
+   "segs": [
+    [
+     1796075286,
+     1796078886
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 304,
-   "user": "santiago_912_367",
+   "user": "cesartambito968",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T21:12:38+0000",
-   "last": 0,
-   "v1": 1,
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:49:01+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796075341,
+     1796078941
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 1
   },
   {
    "pos": 305,
-   "user": "abner19449",
+   "user": "gabitopedreros",
    "comments": 1,
    "hours": 1,
-   "walk_km": 1,
-   "km": 11,
-   "since": "2026-11-30T21:14:13+0000",
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:50:52+0000",
    "last": 0,
+   "segs": [
+    [
+     1796075452,
+     1796079052
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 306,
-   "user": "jeyck_a.y",
+   "user": "nxnu_7",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:16:05+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:52:22+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 0,
+   "segs": [
+    [
+     1796075542,
+     1796079142
+    ]
+   ],
+   "v1": 0,
+   "v2": 1,
    "v3": 0
   },
   {
    "pos": 307,
-   "user": "axelyair721",
+   "user": "twistiesheep_19",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:20:07+0000",
-   "last": 0,
-   "v1": 1,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:52:45+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796075565,
+     1796079165
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 1
   },
   {
    "pos": 308,
-   "user": "elmaxstil0907",
+   "user": "donnovanfernandezcervantes",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:21:19+0000",
-   "last": 0,
-   "v1": 1,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:52:47+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796075567,
+     1796079167
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 1
   },
   {
    "pos": 309,
-   "user": "gaelzxl_123",
+   "user": "anas.ch935",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:22:17+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:53:56+0000",
    "last": 0,
+   "segs": [
+    [
+     1796075636,
+     1796079236
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 310,
-   "user": "alber_toflores67",
+   "user": "ronaldojun7",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:24:13+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:55:13+0000",
    "last": 0,
+   "segs": [
+    [
+     1796075713,
+     1796079313
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 311,
-   "user": "afk.0w3n",
+   "user": "cami_velezh",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:24:26+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:55:40+0000",
    "last": 0,
+   "segs": [
+    [
+     1796075740,
+     1796079340
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 312,
-   "user": "dc_strange_40",
+   "user": "kenia_sg04",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:28:04+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:56:34+0000",
    "last": 0,
+   "segs": [
+    [
+     1796075794,
+     1796079394
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 313,
-   "user": "ihannwar",
+   "user": "ik7_alan__",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:28:56+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T21:59:10+0000",
    "last": 0,
+   "segs": [
+    [
+     1796075950,
+     1796079550
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 314,
-   "user": "martin_aao2015",
+   "user": "mr_heroico34",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:30:12+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T22:00:25+0000",
    "last": 0,
+   "segs": [
+    [
+     1796076025,
+     1796079625
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 315,
-   "user": "vargas201214",
+   "user": "ruiz_rxd",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:33:39+0000",
-   "last": 1,
-   "v1": 0,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T22:01:01+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796076061,
+     1796079661
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
-   "v3": 1
+   "v3": 0
   },
   {
    "pos": 316,
-   "user": "jimen.a6630",
+   "user": "_axo.2324",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:34:30+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T22:01:39+0000",
    "last": 0,
+   "segs": [
+    [
+     1796076099,
+     1796079699
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 317,
-   "user": "_.priv_zg.10",
+   "user": "r4u_lv",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:35:18+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T22:06:07+0000",
    "last": 0,
-   "v1": 1,
-   "v2": 0,
+   "segs": [
+    [
+     1796076367,
+     1796079967
+    ]
+   ],
+   "v1": 0,
+   "v2": 1,
    "v3": 0
   },
   {
    "pos": 318,
-   "user": "erick_garcia_170",
+   "user": "santikdo",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:35:48+0000",
-   "last": 0,
-   "v1": 1,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T22:06:29+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796076389,
+     1796079989
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 1
   },
   {
    "pos": 319,
-   "user": "_crist_007_",
+   "user": "juanpablox29",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:37:46+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T22:14:00+0000",
    "last": 0,
+   "segs": [
+    [
+     1796076840,
+     1796080440
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 320,
-   "user": "tad_6w7367e6e7",
+   "user": "aitorrr_hn",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:41:33+0000",
-   "last": 0,
-   "v1": 1,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T22:15:02+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796076902,
+     1796080502
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 1
   },
   {
    "pos": 321,
-   "user": "jairo11807",
+   "user": "esme47683",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:42:38+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T22:17:07+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796077027,
+     1796080627
+    ]
+   ],
+   "v1": 0,
+   "v2": 0,
+   "v3": 1
+  },
+  {
+   "pos": 322,
+   "user": "yamil87379",
+   "comments": 68,
+   "hours": 68,
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 66.9,
+   "since": "2026-11-30T22:21:50+0000",
+   "last": 68,
+   "segs": [
+    [
+     1796077310,
+     1796322110
+    ]
+   ],
+   "v1": 0,
+   "v2": 0,
+   "v3": 68
+  },
+  {
+   "pos": 323,
+   "user": "no_conpro_con_nadie",
+   "comments": 18,
+   "hours": 18,
+   "km": 10,
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 16.9,
+   "since": "2026-11-30T22:23:44+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796077424,
+     1796142224
+    ]
+   ],
+   "v1": 18,
    "v2": 0,
    "v3": 0
   },
   {
-   "pos": 322,
-   "user": "karlgghh",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:43:51+0000",
-   "last": 1,
-   "v1": 0,
-   "v2": 0,
-   "v3": 1
-  },
-  {
-   "pos": 323,
-   "user": "andrea2985garcia",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:44:35+0000",
-   "last": 1,
-   "v1": 0,
-   "v2": 0,
-   "v3": 1
-  },
-  {
    "pos": 324,
-   "user": "saigua__2010",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
+   "user": "2ii8229",
+   "comments": 2,
+   "hours": 2,
    "km": 10,
-   "since": "2026-11-30T21:46:21+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 1.0,
+   "since": "2026-11-30T22:25:06+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796077506,
+     1796084706
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 325,
-   "user": "qibeidvao",
+   "user": "jayko_244",
    "comments": 1,
    "hours": 1,
-   "walk_km": 0,
    "km": 10,
-   "since": "2026-11-30T21:48:06+0000",
+   "run_km": 10,
+   "walk_km": 0,
+   "tank_h": 0.0,
+   "since": "2026-11-30T22:26:30+0000",
    "last": 0,
+   "segs": [
+    [
+     1796077590,
+     1796081190
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 326,
-   "user": "cesartambito968",
-   "comments": 1,
-   "hours": 1,
+   "user": "di.meguru",
+   "comments": 8,
+   "hours": 8,
+   "km": 9,
+   "run_km": 9,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:49:01+0000",
-   "last": 1,
-   "v1": 0,
+   "tank_h": 7.0,
+   "since": "2026-11-30T22:27:33+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796077653,
+     1796106453
+    ]
+   ],
+   "v1": 8,
    "v2": 0,
-   "v3": 1
+   "v3": 0
   },
   {
    "pos": 327,
-   "user": "gabitopedreros",
+   "user": "lan123ac",
+   "comments": 5,
+   "hours": 5,
+   "km": 9,
+   "run_km": 9,
+   "walk_km": 0,
+   "tank_h": 4.0,
+   "since": "2026-11-30T22:27:43+0000",
+   "last": 2,
+   "segs": [
+    [
+     1796077663,
+     1796095663
+    ]
+   ],
+   "v1": 3,
+   "v2": 0,
+   "v3": 2
+  },
+  {
+   "pos": 328,
+   "user": "_brandonprivx",
    "comments": 1,
    "hours": 1,
+   "km": 9,
+   "run_km": 9,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:50:52+0000",
+   "tank_h": 0.0,
+   "since": "2026-11-30T22:27:49+0000",
    "last": 0,
+   "segs": [
+    [
+     1796077669,
+     1796081269
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
-   "pos": 328,
-   "user": "nxnu_7",
-   "comments": 1,
-   "hours": 1,
+   "pos": 329,
+   "user": "aidandavidcruzperez",
+   "comments": 2,
+   "hours": 2,
+   "km": 9,
+   "run_km": 9,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:52:22+0000",
+   "tank_h": 1.0,
+   "since": "2026-11-30T22:28:10+0000",
    "last": 0,
-   "v1": 0,
-   "v2": 1,
+   "segs": [
+    [
+     1796077690,
+     1796084890
+    ]
+   ],
+   "v1": 2,
+   "v2": 0,
    "v3": 0
   },
   {
-   "pos": 329,
-   "user": "twistiesheep_19",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:52:45+0000",
-   "last": 1,
-   "v1": 0,
-   "v2": 0,
-   "v3": 1
-  },
-  {
    "pos": 330,
-   "user": "donnovanfernandezcervantes",
-   "comments": 1,
-   "hours": 1,
+   "user": "lucho_oculto",
+   "comments": 50,
+   "hours": 50,
+   "km": 9,
+   "run_km": 9,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:52:47+0000",
-   "last": 1,
-   "v1": 0,
+   "tank_h": 49.0,
+   "since": "2026-11-30T22:29:23+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796077763,
+     1796257763
+    ]
+   ],
+   "v1": 50,
    "v2": 0,
-   "v3": 1
+   "v3": 0
   },
   {
    "pos": 331,
-   "user": "anas.ch935",
+   "user": "padillapadillaraulfernando",
    "comments": 1,
    "hours": 1,
+   "km": 9,
+   "run_km": 9,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:53:56+0000",
+   "tank_h": 0.0,
+   "since": "2026-11-30T22:29:30+0000",
    "last": 0,
+   "segs": [
+    [
+     1796077770,
+     1796081370
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 332,
-   "user": "ronaldojun7",
+   "user": "gonzalezjoelviscamacho",
    "comments": 1,
    "hours": 1,
+   "km": 9,
+   "run_km": 9,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:55:13+0000",
+   "tank_h": 0.1,
+   "since": "2026-11-30T22:30:15+0000",
    "last": 0,
+   "segs": [
+    [
+     1796077815,
+     1796081415
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 333,
-   "user": "cami_velezh",
+   "user": "rigoberto36254",
    "comments": 1,
    "hours": 1,
+   "km": 9,
+   "run_km": 9,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:55:40+0000",
-   "last": 0,
-   "v1": 1,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 334,
-   "user": "kenia_sg04",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:56:34+0000",
-   "last": 0,
-   "v1": 1,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 335,
-   "user": "ik7_alan__",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T21:59:10+0000",
-   "last": 0,
-   "v1": 1,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 336,
-   "user": "mr_heroico34",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:00:25+0000",
-   "last": 0,
-   "v1": 1,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 337,
-   "user": "ruiz_rxd",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:01:01+0000",
-   "last": 0,
-   "v1": 1,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 338,
-   "user": "_axo.2324",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:01:39+0000",
-   "last": 0,
-   "v1": 1,
-   "v2": 0,
-   "v3": 0
-  },
-  {
-   "pos": 339,
-   "user": "r4u_lv",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:06:07+0000",
-   "last": 0,
-   "v1": 0,
-   "v2": 1,
-   "v3": 0
-  },
-  {
-   "pos": 340,
-   "user": "santikdo",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:06:29+0000",
+   "tank_h": 0.1,
+   "since": "2026-11-30T22:31:55+0000",
    "last": 1,
+   "segs": [
+    [
+     1796077915,
+     1796081515
+    ]
+   ],
    "v1": 0,
    "v2": 0,
    "v3": 1
   },
   {
-   "pos": 341,
-   "user": "juanpablox29",
-   "comments": 1,
-   "hours": 1,
+   "pos": 334,
+   "user": "el_vuenes13",
+   "comments": 10,
+   "hours": 10,
+   "km": 9,
+   "run_km": 9,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:14:00+0000",
+   "tank_h": 9.1,
+   "since": "2026-11-30T22:31:56+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796077916,
+     1796113916
+    ]
+   ],
+   "v1": 10,
    "v2": 0,
    "v3": 0
   },
   {
+   "pos": 335,
+   "user": "enzoo.castellanos",
+   "comments": 9,
+   "hours": 9,
+   "km": 8,
+   "run_km": 8,
+   "walk_km": 0,
+   "tank_h": 8.2,
+   "since": "2026-11-30T22:37:58+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796078278,
+     1796110678
+    ]
+   ],
+   "v1": 9,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 336,
+   "user": "luis503361",
+   "comments": 3,
+   "hours": 3,
+   "km": 8,
+   "run_km": 8,
+   "walk_km": 0,
+   "tank_h": 2.2,
+   "since": "2026-11-30T22:38:07+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796078287,
+     1796089087
+    ]
+   ],
+   "v1": 3,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 337,
+   "user": "mateo_amaya5",
+   "comments": 65,
+   "hours": 65,
+   "km": 8,
+   "run_km": 8,
+   "walk_km": 0,
+   "tank_h": 64.2,
+   "since": "2026-11-30T22:39:00+0000",
+   "last": 26,
+   "segs": [
+    [
+     1796078340,
+     1796312340
+    ]
+   ],
+   "v1": 0,
+   "v2": 39,
+   "v3": 26
+  },
+  {
+   "pos": 338,
+   "user": "aquiles4031",
+   "comments": 5,
+   "hours": 5,
+   "km": 7,
+   "run_km": 7,
+   "walk_km": 0,
+   "tank_h": 4.2,
+   "since": "2026-11-30T22:39:22+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796078362,
+     1796096362
+    ]
+   ],
+   "v1": 5,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 339,
+   "user": "sg_al1ndo",
+   "comments": 6,
+   "hours": 6,
+   "km": 7,
+   "run_km": 7,
+   "walk_km": 0,
+   "tank_h": 5.2,
+   "since": "2026-11-30T22:41:50+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796078510,
+     1796100110
+    ]
+   ],
+   "v1": 0,
+   "v2": 6,
+   "v3": 0
+  },
+  {
+   "pos": 340,
+   "user": "brxnd0n265084",
+   "comments": 2,
+   "hours": 2,
+   "km": 7,
+   "run_km": 7,
+   "walk_km": 0,
+   "tank_h": 1.3,
+   "since": "2026-11-30T22:43:47+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796078627,
+     1796085827
+    ]
+   ],
+   "v1": 1,
+   "v2": 1,
+   "v3": 0
+  },
+  {
+   "pos": 341,
+   "user": "jan_lopez161109",
+   "comments": 83,
+   "hours": 83,
+   "km": 6,
+   "run_km": 6,
+   "walk_km": 0,
+   "tank_h": 82.3,
+   "since": "2026-11-30T22:46:42+0000",
+   "last": 83,
+   "segs": [
+    [
+     1796078802,
+     1796377602
+    ]
+   ],
+   "v1": 0,
+   "v2": 0,
+   "v3": 83
+  },
+  {
    "pos": 342,
-   "user": "aitorrr_hn",
+   "user": "marioo.alfaroo",
    "comments": 1,
    "hours": 1,
+   "km": 6,
+   "run_km": 6,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:15:02+0000",
+   "tank_h": 0.3,
+   "since": "2026-11-30T22:46:53+0000",
    "last": 1,
+   "segs": [
+    [
+     1796078813,
+     1796082413
+    ]
+   ],
    "v1": 0,
    "v2": 0,
    "v3": 1
   },
   {
    "pos": 343,
-   "user": "esme47683",
+   "user": "hernandezcholo00",
    "comments": 1,
    "hours": 1,
+   "km": 6,
+   "run_km": 6,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:17:07+0000",
-   "last": 1,
-   "v1": 0,
-   "v2": 0,
-   "v3": 1
-  },
-  {
-   "pos": 344,
-   "user": "jayko_244",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:26:30+0000",
+   "tank_h": 0.4,
+   "since": "2026-11-30T22:48:36+0000",
    "last": 0,
+   "segs": [
+    [
+     1796078916,
+     1796082516
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
+   "pos": 344,
+   "user": "ranses867",
+   "comments": 72,
+   "hours": 72,
+   "km": 6,
+   "run_km": 6,
+   "walk_km": 0,
+   "tank_h": 71.4,
+   "since": "2026-11-30T22:49:09+0000",
+   "last": 43,
+   "segs": [
+    [
+     1796078949,
+     1796338149
+    ]
+   ],
+   "v1": 29,
+   "v2": 0,
+   "v3": 43
+  },
+  {
    "pos": 345,
-   "user": "_brandonprivx",
+   "user": "arlethstephanialara",
    "comments": 1,
    "hours": 1,
+   "km": 6,
+   "run_km": 6,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:27:49+0000",
+   "tank_h": 0.4,
+   "since": "2026-11-30T22:50:29+0000",
    "last": 0,
+   "segs": [
+    [
+     1796079029,
+     1796082629
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 346,
-   "user": "padillapadillaraulfernando",
-   "comments": 1,
-   "hours": 1,
+   "user": "emil.iano12341234",
+   "comments": 25,
+   "hours": 25,
+   "km": 6,
+   "run_km": 6,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:29:30+0000",
-   "last": 0,
-   "v1": 1,
-   "v2": 0,
-   "v3": 0
+   "tank_h": 24.4,
+   "since": "2026-11-30T22:50:43+0000",
+   "last": 5,
+   "segs": [
+    [
+     1796079043,
+     1796169043
+    ]
+   ],
+   "v1": 4,
+   "v2": 16,
+   "v3": 5
   },
   {
    "pos": 347,
-   "user": "gonzalezjoelviscamacho",
-   "comments": 1,
-   "hours": 1,
+   "user": "kevinrondas2",
+   "comments": 23,
+   "hours": 23,
+   "km": 6,
+   "run_km": 6,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:30:15+0000",
+   "tank_h": 22.4,
+   "since": "2026-11-30T22:51:01+0000",
+   "last": 3,
+   "segs": [
+    [
+     1796079061,
+     1796161861
+    ]
+   ],
+   "v1": 20,
+   "v2": 0,
+   "v3": 3
+  },
+  {
+   "pos": 348,
+   "user": "sonny.coonnnn_007",
+   "comments": 2,
+   "hours": 2,
+   "km": 5,
+   "run_km": 5,
+   "walk_km": 0,
+   "tank_h": 1.4,
+   "since": "2026-11-30T22:52:20+0000",
    "last": 0,
-   "v1": 1,
+   "segs": [
+    [
+     1796079140,
+     1796086340
+    ]
+   ],
+   "v1": 2,
    "v2": 0,
    "v3": 0
   },
   {
-   "pos": 348,
-   "user": "rigoberto36254",
-   "comments": 1,
-   "hours": 1,
-   "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:31:55+0000",
-   "last": 1,
-   "v1": 0,
-   "v2": 0,
-   "v3": 1
-  },
-  {
    "pos": 349,
-   "user": "marioo.alfaroo",
-   "comments": 1,
-   "hours": 1,
+   "user": "18_daniel07",
+   "comments": 144,
+   "hours": 144,
+   "km": 5,
+   "run_km": 5,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:46:53+0000",
-   "last": 1,
-   "v1": 0,
+   "tank_h": 143.4,
+   "since": "2026-11-30T22:52:29+0000",
+   "last": 143,
+   "segs": [
+    [
+     1796079149,
+     1796597549
+    ]
+   ],
+   "v1": 1,
    "v2": 0,
-   "v3": 1
+   "v3": 143
   },
   {
    "pos": 350,
-   "user": "hernandezcholo00",
+   "user": "jr_ceballos_099",
    "comments": 1,
    "hours": 1,
+   "km": 5,
+   "run_km": 5,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:48:36+0000",
+   "tank_h": 0.5,
+   "since": "2026-11-30T22:54:56+0000",
    "last": 0,
+   "segs": [
+    [
+     1796079296,
+     1796082896
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
   },
   {
    "pos": 351,
-   "user": "arlethstephanialara",
-   "comments": 1,
-   "hours": 1,
+   "user": "rioescobar__",
+   "comments": 9,
+   "hours": 9,
+   "km": 4,
+   "run_km": 4,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:50:29+0000",
-   "last": 0,
-   "v1": 1,
+   "tank_h": 8.5,
+   "since": "2026-11-30T22:57:03+0000",
+   "last": 9,
+   "segs": [
+    [
+     1796079423,
+     1796111823
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 9
   },
   {
    "pos": 352,
-   "user": "jr_ceballos_099",
-   "comments": 1,
-   "hours": 1,
+   "user": "tadeoprado738",
+   "comments": 40,
+   "hours": 40,
+   "km": 4,
+   "run_km": 4,
    "walk_km": 0,
-   "km": 10,
-   "since": "2026-11-30T22:54:56+0000",
-   "last": 0,
-   "v1": 1,
+   "tank_h": 39.5,
+   "since": "2026-11-30T22:58:38+0000",
+   "last": 40,
+   "segs": [
+    [
+     1796079518,
+     1796223518
+    ]
+   ],
+   "v1": 0,
    "v2": 0,
-   "v3": 0
+   "v3": 40
   },
   {
    "pos": 353,
    "user": "samflex.fitness",
    "comments": 1,
    "hours": 1,
+   "km": 4,
+   "run_km": 4,
    "walk_km": 0,
-   "km": 10,
+   "tank_h": 0.5,
    "since": "2026-11-30T22:59:52+0000",
    "last": 0,
+   "segs": [
+    [
+     1796079592,
+     1796083192
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
@@ -4618,10 +7490,18 @@
    "user": "martnez_emi",
    "comments": 1,
    "hours": 1,
+   "km": 4,
+   "run_km": 4,
    "walk_km": 0,
-   "km": 10,
+   "tank_h": 0.6,
    "since": "2026-11-30T23:02:52+0000",
    "last": 0,
+   "segs": [
+    [
+     1796079772,
+     1796083372
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
@@ -4631,10 +7511,18 @@
    "user": "anahicastro535",
    "comments": 1,
    "hours": 1,
+   "km": 3,
+   "run_km": 3,
    "walk_km": 0,
-   "km": 10,
+   "tank_h": 0.6,
    "since": "2026-11-30T23:03:37+0000",
    "last": 1,
+   "segs": [
+    [
+     1796079817,
+     1796083417
+    ]
+   ],
    "v1": 0,
    "v2": 0,
    "v3": 1
@@ -4644,13 +7532,105 @@
    "user": "a_le.dude",
    "comments": 1,
    "hours": 1,
+   "km": 3,
+   "run_km": 3,
    "walk_km": 0,
-   "km": 10,
+   "tank_h": 0.6,
    "since": "2026-11-30T23:03:47+0000",
    "last": 0,
+   "segs": [
+    [
+     1796079827,
+     1796083427
+    ]
+   ],
    "v1": 1,
    "v2": 0,
    "v3": 0
+  },
+  {
+   "pos": 357,
+   "user": "soyy_mary_jo_",
+   "comments": 1,
+   "hours": 1,
+   "km": 1,
+   "run_km": 1,
+   "walk_km": 0,
+   "tank_h": 0.8,
+   "since": "2026-11-30T23:16:30+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796080590,
+     1796084190
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 358,
+   "user": "pipe.o_22",
+   "comments": 4,
+   "hours": 4,
+   "km": 1,
+   "run_km": 1,
+   "walk_km": 0,
+   "tank_h": 3.8,
+   "since": "2026-11-30T23:17:18+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796080638,
+     1796095038
+    ]
+   ],
+   "v1": 1,
+   "v2": 3,
+   "v3": 0
+  },
+  {
+   "pos": 359,
+   "user": "maxi_fuentes_jaramillo",
+   "comments": 1,
+   "hours": 1,
+   "km": 1,
+   "run_km": 1,
+   "walk_km": 0,
+   "tank_h": 0.9,
+   "since": "2026-11-30T23:20:37+0000",
+   "last": 0,
+   "segs": [
+    [
+     1796080837,
+     1796084437
+    ]
+   ],
+   "v1": 1,
+   "v2": 0,
+   "v3": 0
+  },
+  {
+   "pos": 360,
+   "user": "imanol46939",
+   "comments": 2,
+   "hours": 2,
+   "km": 1,
+   "run_km": 1,
+   "walk_km": 0,
+   "tank_h": 1.9,
+   "since": "2026-11-30T23:20:45+0000",
+   "last": 1,
+   "segs": [
+    [
+     1796080845,
+     1796088045
+    ]
+   ],
+   "v1": 0,
+   "v2": 1,
+   "v3": 1
   }
  ]
 }

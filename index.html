@@ -164,16 +164,36 @@ const lonOf = (km) => { const k = km % LAP; const l = k <= BREAK_KM ? START_LON 
   return ((l + 180) % 360 + 360) % 360 - 180; };
 const PLACES = [[0,'CDMX'],[314,'VERACRUZ'],[994,'MÉRIDA'],[1750,'LA HABANA'],[2300,'OCÉANO ATLÁNTICO'],[8700,'MAURITANIA'],[10050,'TOMBUCTÚ'],[13770,'JARTUM'],[14260,'MAR ROJO'],[14530,'ARABIA'],[16412,'OMÁN'],[16851,'MAR ARÁBIGO'],[17991,'MUMBAI'],[19466,'BAHÍA DE BENGALA'],[20146,'MYANMAR'],[21035,'LAOS'],[21751,'MAR DE CHINA'],[23303,'FILIPINAS'],[23899,'OCÉANO PACÍFICO'],[33269,'HAWÁI'],[39260,'PUERTO VALLARTA']];
 const placeAt = (km) => { let p = PLACES[0]; for (const q of PLACES) if ((km % LAP) >= q[0]) p = q; return p[1]; };
-const fmt = (n) => n.toLocaleString('es-MX');
+const fmt = (n) => Math.floor(n).toLocaleString('es-MX');
 
 const RUN = window.LGV.runners;
-// series rule: no comments = your runner WALKS, but never stops. Running: 1 comment = 1 hour at 10 km/h.
-// Walking: the rest of the time since their first comment, at 1 km/h. Computed live, so runners keep moving.
+// Real time: every comment puts 1 hour in the runner's tank. While there are hours left they RUN at
+// 10 km/h; when the tank is empty they WALK at 1 km/h, and never stop. segs = running stretches, in
+// epoch minutes [[start, end], ...] (from ig_sync.py). Everything is computed live, so they keep moving.
 const RUN_KM = 10, WALK_KMH = 1;
-const kmNow = (r) => { if (!r.since) return r.km;
-  const h = (Date.now() - Date.parse(r.since)) / 3600e3;
-  return r.comments * RUN_KM + Math.floor(Math.max(0, h - r.comments) * WALK_KMH); };
-RUN.forEach((r) => (r.km = kmNow(r)));
+const nowMin = () => Date.now() / 60000;
+function kmNow(r) {
+  const t = nowMin();
+  if (!r.segs) return r.since ? Math.max(0, (t - Date.parse(r.since) / 60000) / 60 * WALK_KMH) : r.km;
+  let km = 0, at = r.segs[0][0];
+  for (const [s, e] of r.segs) {
+    if (t <= at) break;
+    if (s > at) { km += (Math.min(t, s) - at) / 60 * WALK_KMH; at = s; }
+    if (t > at) km += (Math.min(t, e) - at) / 60 * RUN_KM;
+    at = Math.max(at, e);
+  }
+  if (t > at) km += (t - at) / 60 * WALK_KMH;
+  return km;
+}
+const tankLeft = (r) => (r.segs ? Math.max(0, r.segs[r.segs.length - 1][1] - nowMin()) : 0); // minutes
+const isRunning = (r) => tankLeft(r) > 0;
+const fmtLeft = (m) => { const h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return d >= 1 ? `${d} d ${h % 24} h` : h >= 1 ? `${h} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`; };
+// live ranking: by km right now (ties: who entered first)
+function rerank() { RUN.forEach((r) => (r.km = kmNow(r)));
+  RUN.sort((a, b) => b.km - a.km || (a.segs ? a.segs[0][0] : 9e15) - (b.segs ? b.segs[0][0] : 9e15));
+  RUN.forEach((r, i) => (r.pos = i + 1)); }
+rerank();
 // "updated N min ago" (when the data comes from Instagram it updates on its own)
 const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
@@ -264,7 +284,19 @@ for (const [km, n] of PLACES) {
 // ---------------------------------------------------------------- corredores chibi
 const SKIN = [0xF5C9A0, 0xE0A47A, 0xC0845A, 0x8E5B3C];
 // the pack at the start: give each one a slot in rows so they are not all on top of each other
-const PACK = RUN.filter((r) => r.km < 300).map((r) => r.user), ROWS = 13;
+const ROWS = 15; // the pack spreads north-south in rows so runners at the same km don't pile up
+function placeRunner(g) {
+  const r = g.userData.r, ghost = g.userData.ghost;
+  const lat = ghost ? LAT + 7.6 : LAT + ((Math.floor(hash(r.user) * ROWS)) - (ROWS - 1) / 2) * 0.62 + (hash(r.user, 2) - .5) * 0.4;
+  const lon = ghost ? START_LON - 1 : lonOf(r.km);
+  const pos = toVec(lat, lon, R);
+  g.position.copy(pos);
+  const up = pos.clone().normalize();
+  const east = new THREE.Vector3(0, 1, 0).cross(up).normalize();
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
+  const face = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1).applyQuaternion(g.quaternion), east);
+  g.quaternion.premultiply(face);
+}
 function makeRunner(r, ghost = false) {
   const lead = r.pos === 1, top = r.pos <= 3;
   const s = ghost ? 0.15 : lead ? 0.2 : top ? 0.15 : 0.1;
@@ -282,17 +314,8 @@ function makeRunner(r, ghost = false) {
   const legs = [-.22, .22].map((dx) => { const l = outline(new THREE.Mesh(new THREE.CapsuleGeometry(.16, .3, 3, 8), toon(0x2A2F6A)), 1.15); l.position.set(dx, .05, 0); g.add(l); return l; });
   g.scale.setScalar(s);
   // position on the route: longitude comes from the km; latitude is spread so they don't overlap
-  const pi = PACK.indexOf(r.user);
-  const lat = ghost ? LAT + 7.6 : pi >= 0 ? LAT + ((pi % ROWS) - (ROWS - 1) / 2) * 0.95 + (Math.floor(pi / ROWS) % 2) * 0.47 : LAT + (hash(r.user) - .5) * 2.4;
-  const lon = ghost ? START_LON - 1 : lonOf(r.km) - (pi >= 0 ? Math.floor(pi / ROWS) * 0.85 : 0);
-  const pos = toVec(lat, lon, R);
-  g.position.copy(pos);
-  const up = pos.clone().normalize();
-  const east = new THREE.Vector3(0, 1, 0).cross(up).normalize();
-  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
-  const face = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1).applyQuaternion(g.quaternion), east);
-  g.quaternion.premultiply(face);
-  g.userData = { r, legs, body, shirt, skin, base: s, cap: pi >= 0 && !top ? 1.7 : 4, phase: hash(r.user, 11) * 6.28, running: !ghost && r.last > 0 };
+  g.userData = { r, legs, body, shirt, skin, base: s, cap: top ? 4 : 1.7, phase: hash(r.user, 11) * 6.28, running: !ghost && isRunning(r), ghost };
+  placeRunner(g);
   g.traverse((m) => (m.userData.runner = g));
   globe.add(g);
   if (ghost) return g;
@@ -308,7 +331,7 @@ function addNewRunner(user, since) {
   if (RUN.some((r) => r.user === user)) return;
   const r = { pos: RUN.length + 1, user, comments: 0, km: 0, last: 0, prev: null, fresh: true, since: since || new Date().toISOString() };
   r.km = kmNow(r);
-  RUN.push(r); runners.push(makeRunner(r));
+  RUN.push(r); rerank(); runners.push(makeRunner(r)); renderBoard();
   document.getElementById('sub').textContent = subTxt();
 }
 // gray runner for someone who is not in the race yet
@@ -354,9 +377,10 @@ const MEDAL = ['🥇', '🥈', '🥉'], MEDAL_TXT = ['Primer lugar', 'Segundo lu
 const MEDALS = window.LGV.medals || {};
 const medalsOf = (user) => Object.entries(MEDALS).flatMap(([p, us]) => (us.indexOf(user) >= 0 ? [[us.indexOf(user), p]] : [])).sort((a, b) => a[0] - b[0]);
 // who to catch next: the runner just above; on equal comments, one more passes them
-const rivalOf = (r) => { if (r.pos === 1) return null; const a = RUN[r.pos - 2]; return { a, need: Math.max(1, Math.floor((a.km - r.km) / RUN_KM) + 1) }; };
-const rivalText = (r) => { const v = rivalOf(r); if (!v) return 'Récord mundial: nadie te alcanza… todavía.';
-  return `Te ${v.need === 1 ? 'falta' : 'faltan'} <b>${fmt(v.need)} ${v.need === 1 ? 'comentario' : 'comentarios'}</b> para pasar a <b>@${v.a.user}</b> (#${v.a.pos}).`; };
+const rivalOf = (r) => (r.pos === 1 ? null : { a: RUN[r.pos - 2], gap: RUN[r.pos - 2].km - r.km });
+const rivalText = (r) => { const v = rivalOf(r); if (!v) return 'Vas en primer lugar. ¡Que no se te vacíe el tanque!';
+  return `<b>@${v.a.user}</b> (#${v.a.pos}) va <b>${fmt(Math.max(1, Math.round(v.gap)))} km</b> adelante` +
+    (isRunning(v.a) ? ' y va corriendo.' : ' y va caminando: ¡alcánzalo!') + ' Cada comentario = 1 hora más corriendo.'; };
 
 const list = document.getElementById('list');
 let boardMode = 'top';
@@ -367,7 +391,7 @@ function renderBoard() {
   rows.forEach((r) => {
     const m = move(r), li = document.createElement('li'); li.dataset.user = r.user;
     li.innerHTML = `<span class="p">#${r.pos}</span><span class="u">@${r.user}</span>` +
-      (boardMode === 'top' ? `<span class="k">${fmt(r.km)} km</span>` : `<span class="k">+${fmt(r.last * 10)} km</span>`) +
+      (boardMode === 'top' ? `<span class="k">${fmt(r.km)} km</span>` : `<span class="k">+${fmt(r.last)} h</span>`) +
       `<span class="m ${m.cls}">${m.txt}</span>`;
     li.classList.toggle('sel', selected && selected.userData.r.user === r.user);
     li.onclick = () => select(r.user); list.appendChild(li);
@@ -392,8 +416,8 @@ function select(user) {
   document.getElementById('clap').textContent = 'Vuelta ' + lap;
   document.getElementById('cpct').textContent = pct.toFixed(1) + '% de 40.000 km';
   const st = document.getElementById('cstate');
-  st.textContent = g.userData.running ? 'CORRIENDO · 10 km/h' : 'CAMINANDO · 1 km/h';
-  st.style.background = g.userData.running ? '#7CFF6A' : '#C9D3E6';
+  st.textContent = isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 1 km/h';
+  st.style.background = isRunning(r) ? '#7CFF6A' : '#C9D3E6';
   const m = move(r), mv = document.getElementById('cmove');
   mv.textContent = m.txt === '=' ? '= IGUAL' : m.txt; mv.style.background = { upc: '#7CFF6A', dnc: '#FF8A8A', nwc: '#FFD23F', eqc: '#C9D3E6' }[m.cls];
   document.getElementById('crival').innerHTML = rivalText(r);
@@ -407,8 +431,21 @@ function select(user) {
   flyTo(g.position);
   return true;
 }
-setInterval(() => { RUN.forEach((r) => (r.km = kmNow(r)));
-  if (selected) document.getElementById('ckm').textContent = fmt(selected.userData.r.km) + ' km'; }, 60000);
+setInterval(() => {
+  rerank();
+  for (const g of runners) { const r = g.userData.r; placeRunner(g); g.userData.running = isRunning(r);
+    const lbl = g.userData.label;
+    if (lbl) lbl.element.textContent = '@' + r.user + ' · ' + fmt(r.km) + ' km';
+    if (r.pos <= 3 && !lbl) addLabel(g, r.pos === 1 ? 'lead' : '');
+    else if (lbl && r.pos > 3 && g !== selected) { g.remove(lbl); g.userData.label = null; }
+    else if (lbl && g !== selected) lbl.element.className = 'lbl ' + (r.pos === 1 ? 'lead' : ''); }
+  renderBoard();
+  if (selected) { const r = selected.userData.r, st = document.getElementById('cstate');
+    document.getElementById('ckm').textContent = fmt(r.km) + ' km';
+    document.getElementById('cpos').textContent = '#' + r.pos + (r.pos === 1 ? ' · primer lugar' : '');
+    st.textContent = isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 1 km/h';
+    document.getElementById('crival').innerHTML = rivalText(r); }
+}, 60000);
 document.getElementById('cx').onclick = () => { document.getElementById('card').style.display = 'none'; flyHome(); };
 document.getElementById('home').onclick = () => flyHome();
 
