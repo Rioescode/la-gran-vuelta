@@ -98,11 +98,14 @@ class Api:
     def media(self):
         return list(self.pages(f"{self.ig}/media", {"fields": "id,caption,timestamp,permalink,media_type,comments_count", "limit": 50}))
 
-    def comments(self, media_id):
-        # replies come nested in the same request; only a comment with many replies needs extra pages
+    def comments(self, media_id, stop_before=None):
+        """All comments + replies of a post, newest first. With stop_before (a timestamp) it stops
+        as soon as it reaches older comments: that is the quick incremental read."""
         F = "id,username,timestamp,text"
         out, shown = [], 0
         for c in self.pages(f"{media_id}/comments", {"fields": f"{F},replies.limit(50){{{F}}}", "limit": 100}):
+            if stop_before and c["timestamp"] < stop_before:
+                break
             reps = c.pop("replies", None) or {}
             out.append(c)
             out.extend(reps.get("data", []))
@@ -127,7 +130,7 @@ class Fixture:
 
     def me(self): return self.d["me"]
     def media(self): return self.d["media"]
-    def comments(self, media_id): return self.d["comments"].get(media_id, [])
+    def comments(self, media_id, stop_before=None): return self.d["comments"].get(media_id, [])
 
 
 def maybe_refresh(api, env):
@@ -151,22 +154,52 @@ def maybe_refresh(api, env):
     print(f"Token renovado (dura {state['expires_in_days']} días más).")
 
 
-def standings(src, since, exclude):
+TS = "%Y-%m-%dT%H:%M:%S%z"
+OVERLAP = 600  # re-read the last 10 minutes each time, so a comment that arrives late is not lost
+
+
+def minus(ts, secs):
+    t = datetime.datetime.strptime(ts, TS) - datetime.timedelta(seconds=secs)
+    return t.strftime("%Y-%m-%dT%H:%M:%S+0000")
+
+
+def standings(src, since, exclude, state, full):
+    """state["posts"][id] keeps, per post, how many comments each @ has, so an incremental run
+    only adds the new ones. A full run (every few hours) recounts everything and fixes replies
+    to old comments and deleted comments, which the incremental read cannot see."""
     me = src.me()
     exclude = {u.lower() for u in exclude} | {me.get("username", "").lower()}
     posts = sorted((m for m in src.media() if m["timestamp"][:10] >= since), key=lambda m: m["timestamp"])
     if not posts:
         raise SystemExit(f"No hay posts desde {since}.")
+    old = {} if full else state.get("posts", {})
+    state["posts"] = {}
     per = defaultdict(lambda: [0] * len(posts))   # comentarios de cada @ en cada video
     first = {}                                     # su primer comentario (desempata: quien llegó antes)
     for i, m in enumerate(posts):
-        print(f"  post {i + 1}/{len(posts)} ({m['timestamp'][:10]}, {m.get('comments_count', '?')} comentarios)", flush=True)
-        for c in src.comments(m["id"]):
+        ps = old.get(m["id"]) or {"counts": {}, "first": {}, "newest": "", "seen": []}
+        stop = minus(ps["newest"], OVERLAP) if ps["newest"] else None
+        seen = set(ps["seen"])
+        cs = src.comments(m["id"], stop)
+        added = 0
+        for c in cs:
+            if c["id"] in seen or (stop and c["timestamp"] < stop):
+                continue  # already counted last time
             u = (c.get("username") or "").strip()
             if not u or u.lower() in exclude:
                 continue
-            per[u][i] += 1
-            first[u] = min(first.get(u, c["timestamp"]), c["timestamp"])
+            ps["counts"][u] = ps["counts"].get(u, 0) + 1
+            ps["first"][u] = min(ps["first"].get(u, c["timestamp"]), c["timestamp"])
+            added += 1
+        newest = max([ps["newest"]] + [c["timestamp"] for c in cs])
+        ps["newest"] = newest
+        ps["seen"] = sorted(c["id"] for c in cs if newest and c["timestamp"] >= minus(newest, OVERLAP))
+        state["posts"][m["id"]] = ps
+        print(f"  post {i + 1}/{len(posts)} ({m['timestamp'][:10]}): {'completo' if not stop else 'nuevos'} +{added}"
+              f" (Instagram dice {m.get('comments_count', '?')} en total)", flush=True)
+        for u, n in ps["counts"].items():
+            per[u][i] = n
+            first[u] = min(first.get(u, ps["first"][u]), ps["first"][u])
     rows = sorted(per.items(), key=lambda kv: (-sum(kv[1]), first[kv[0]]))
     out = []
     for pos, (u, vs) in enumerate(rows, 1):
@@ -200,8 +233,24 @@ def main():
         src = Api(env["IG_TOKEN"], env.get("IG_GRAPH", "v23.0"), env.get("IG_USER_ID"))
         if not src.fb:  # only Instagram Login tokens expire in 60 days and refresh this way
             maybe_refresh(src, env)
-    me, posts, rows = standings(src, since, exclude)
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    state_f = HERE / "sync_state.json"
+    state = json.load(open(state_f, encoding="utf-8")) if state_f.exists() else {}
+    nowdt = datetime.datetime.now(datetime.timezone.utc)
+    now = nowdt.isoformat(timespec="seconds")
+    last_full = state.get("last_full")
+    full = ("--full" in args or "--fixture" in args or not last_full or not state.get("posts")
+            or nowdt - datetime.datetime.fromisoformat(last_full) > datetime.timedelta(hours=3))
+    print("Conteo completo." if full else f"Conteo rápido (solo comentarios nuevos; el completo fue {last_full}).")
+    me, posts, rows = standings(src, since, exclude, state, full)
+    if full:
+        state["last_full"] = now
+    if "--fixture" not in args:
+        state_f.write_text(json.dumps(state, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8")
+    live_f = HERE / "standings_live.json"
+    prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
+    if not full and prev.get("standings") == rows and len(prev.get("posts", [])) == len(posts):
+        print(f"Sin comentarios nuevos: el globo se queda como estaba ({len(rows)} corredores).")
+        return
     live = {"source": f"Instagram @{me.get('username')} ({len(posts)} posts desde {since})", "rule": "1 comentario = 1 hora corriendo; 10 km/h",
             "updated": now, "runners": len(rows), "posts": [{"n": i + 1, "id": m["id"], "date": m["timestamp"], "url": m.get("permalink")} for i, m in enumerate(posts)],
             "standings": rows}
