@@ -40,6 +40,8 @@
   #ghostcard .x { position:absolute; right:10px; top:6px; cursor:pointer; font-size:22px; }
   #gfollow { display:block; margin-top:10px; padding:10px; text-align:center; text-decoration:none; color:#fff; background:#E8407A; border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); font:900 16px "Arial Black", sans-serif; -webkit-text-stroke:4px var(--ink); paint-order:stroke; }
   .lbl.ghost { background:#C9D3E6; }
+  .lbl.packsign { background:var(--orange); color:#fff; font:900 14px "Arial Black", sans-serif; text-align:center; line-height:1.15; -webkit-text-stroke:3px var(--ink); paint-order:stroke; }
+  .lbl.packsign small { font-size:11px; }
   .lbl.mini { font-size:10px; padding:1px 5px; border-width:2px; transform:translateY(-18px); opacity:.92; }
   #views { position:fixed; z-index:10; top:clamp(146px,26vw,182px); left:50%; transform:translateX(-50%); display:flex; gap:6px; }
   #views button { font:900 13px "Arial Black", sans-serif; padding:6px 10px; cursor:pointer; white-space:nowrap; }
@@ -59,6 +61,7 @@
   .iam { display:block; width:100%; margin-top:8px; padding:9px; font:900 15px "Arial Black", sans-serif; color:var(--ink); background:var(--yellow); border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; }
   .mine { display:none; margin-top:8px; padding:6px 10px; text-align:center; font:bold 14px Verdana, sans-serif; background:#B9FFB0; border:3px solid var(--ink); border-radius:12px; }
   #meChip { display:none; background:#B9FFB0; }
+  #clock { position:fixed; z-index:30; left:50%; bottom:70px; transform:translateX(-50%); display:none; padding:8px 18px; font:900 22px "Arial Black", sans-serif; background:var(--yellow); }
   #toast { position:fixed; z-index:30; left:50%; top:22%; transform:translateX(-50%); display:none; padding:12px 18px; font:900 18px "Arial Black", sans-serif; text-align:center; }
   #modal { position:fixed; inset:0; z-index:20; display:none; place-items:center; background:rgba(10,5,30,.75); }
   #modal .box { width:min(380px,92vw); padding:12px; text-align:center; }
@@ -129,8 +132,9 @@
   <p class="small">Sin comentarios tu corredor camina, pero nunca se detiene.</p>
   <a id="gfollow" target="_blank" rel="noopener">SEGUIR A @lagranvuelta_</a>
   <button class="iam" id="giam">✋ ENTRAR A LA CARRERA</button></div>
-<div id="views"><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vNext">⏭ SIGUIENTE</button><button class="chip" id="meChip"></button></div>
+<div id="views"><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vNext">⏭ SIGUIENTE</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="meChip"></button></div>
 <div id="toast" class="chip"></div>
+<div id="clock" class="chip"></div>
 <div id="verify"><div class="box chip">
   <div class="vh">Comenta este código</div>
   <p>Coméntalo en el último video de <b>@lagranvuelta_</b> <b>desde @<span id="vuser"></span></b>. Así sabemos que el corredor es tuyo.</p>
@@ -172,8 +176,8 @@ const RUN = window.LGV.runners;
 // epoch minutes [[start, end], ...] (from ig_sync.py). Everything is computed live, so they keep moving.
 const RUN_KM = 10, WALK_KMH = 1;
 const nowMin = () => Date.now() / 60000;
-function kmNow(r) {
-  const t = nowMin();
+function kmNow(r) { return kmAt(r, nowMin()); }
+function kmAt(r, t) {
   if (!r.segs) return r.since ? Math.max(0, (t - Date.parse(r.since) / 60000) / 60 * WALK_KMH) : r.km;
   let km = 0, at = r.segs[0][0];
   for (const [s, e] of r.segs) {
@@ -203,7 +207,7 @@ const hash = (s, k = 0) => { let h = 2166136261 ^ k; for (const c of s) h = Math
 
 // ---------------------------------------------------------------- escena
 const R = 10;
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, logarithmicDepthBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
@@ -213,7 +217,7 @@ Object.assign(labels.domElement.style, { position: 'fixed', top: 0, left: 0, poi
 document.body.appendChild(labels.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.0005, 500);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.enablePan = false;
 controls.minDistance = 11.2; controls.maxDistance = 60;
@@ -284,11 +288,18 @@ for (const [km, n] of PLACES) {
 // ---------------------------------------------------------------- corredores chibi
 const SKIN = [0xF5C9A0, 0xE0A47A, 0xC0845A, 0x8E5B3C];
 // the pack at the start: give each one a slot in rows so they are not all on top of each other
-const ROWS = 15; // the pack spreads north-south in rows so runners at the same km don't pile up
-function placeRunner(g) {
+const ROWS = 27; // the pack spreads north-south in lanes so runners at the same km don't pile up
+const TRAIL_RUN = new THREE.LineBasicMaterial({ color: 0x3BFF6A }), TRAIL_WALK = new THREE.LineBasicMaterial({ color: 0xC9D3E6 });
+const laneOf = (r) => LAT + ((Math.floor(hash(r.user) * ROWS)) - (ROWS - 1) / 2) * 0.12 + (hash(r.user, 2) - .5) * 0.1;
+function placeRunner(g, km = g.userData.r.km, tMin = nowMin()) {
   const r = g.userData.r, ghost = g.userData.ghost;
-  const lat = ghost ? LAT + 7.6 : LAT + ((Math.floor(hash(r.user) * ROWS)) - (ROWS - 1) / 2) * 0.62 + (hash(r.user, 2) - .5) * 0.4;
-  const lon = ghost ? START_LON - 1 : lonOf(r.km);
+  const lat = ghost ? LAT + 7.6 : laneOf(r);
+  const lon = ghost ? START_LON - 1 : lonOf(km);
+  // trail = what they covered in the last hour: long and green running (10 km), short and gray walking (1 km)
+  const tr = g.userData.trail;
+  if (tr) { const back = Math.max(0, kmAt(r, tMin - 60)), run = km - back > 2;
+    const a = toVec(lat, lonOf(back), R * 1.0004), b = toVec(lat, lon, R * 1.0004);
+    tr.geometry.setFromPoints([a, b]); tr.material = run ? TRAIL_RUN : TRAIL_WALK; }
   const pos = toVec(lat, lon, R);
   g.position.copy(pos);
   const up = pos.clone().normalize();
@@ -315,17 +326,23 @@ function makeRunner(r, ghost = false) {
   g.scale.setScalar(s);
   // position on the route: longitude comes from the km; latitude is spread so they don't overlap
   g.userData = { r, legs, body, shirt, skin, base: s, cap: top ? 4 : 1.7, phase: hash(r.user, 11) * 6.28, running: !ghost && isRunning(r), ghost };
+  if (!ghost) { const tr = new THREE.Line(new THREE.BufferGeometry(), TRAIL_WALK); globe.add(tr); g.userData.trail = tr; }
   placeRunner(g);
   g.traverse((m) => (m.userData.runner = g));
   globe.add(g);
   if (ghost) return g;
   if (top) addLabel(g, lead ? 'lead' : '');
   // small name over the head, shown only when you zoom in close
-  const d = document.createElement('div'); d.className = 'lbl mini'; d.textContent = '@' + r.user;
+  const d = document.createElement('div'); d.className = 'lbl mini'; d.textContent = (isRunning(r) ? '🏃 @' : '🚶 @') + r.user;
   const mini = new CSS2DObject(d); mini.position.set(0, 3.0, 0); mini.userData.mini = true; g.add(mini); g.userData.mini = mini;
   return g;
 }
 const runners = RUN.map((r) => makeRunner(r));
+const packSign = (() => { const d = document.createElement('div'); d.className = 'lbl packsign';
+  const o = new CSS2DObject(d); o.position.copy(toVec(LAT + 2.6, START_LON + 0.9, R * 1.01)); globe.add(o); return o; })();
+function updatePackSign() { const n = RUN.filter((r) => r.km < 400).length;
+  packSign.element.innerHTML = `👥 ${n} corredores aquí<br><small>acércate para verlos</small>`; }
+updatePackSign();
 // someone verified who is not in the count yet: put them on the globe right away, at km 0 in CDMX
 function addNewRunner(user, since) {
   if (RUN.some((r) => r.user === user)) return;
@@ -354,7 +371,7 @@ function flyTo(target, near = 1.6) {
   const off = up.clone().multiplyScalar(0.5).addScaledVector(north, -0.6).addScaledVector(east, 0.75).normalize();
   const look = target.clone().addScaledVector(up, 0.25);
   flight = { from: camera.position.clone(), to: look.clone().addScaledVector(off, near), tFrom: controls.target.clone(), tTo: look, t: 0 };
-  controls.autoRotate = false; focused = true; controls.minDistance = 0.5;
+  controls.autoRotate = false; focused = true; controls.minDistance = 0.01;
 }
 function flyHome() {
   flight = { from: camera.position.clone(), to: camera.position.clone().normalize().multiplyScalar(homeDist()), tFrom: controls.target.clone(), tTo: new THREE.Vector3(), t: 0 };
@@ -433,25 +450,46 @@ function select(user) {
 }
 setInterval(() => {
   rerank();
+  for (const g of runners) if (g.userData.mini) g.userData.mini.element.textContent = (isRunning(g.userData.r) ? '🏃 @' : '🚶 @') + g.userData.r.user;
   for (const g of runners) { const r = g.userData.r; placeRunner(g); g.userData.running = isRunning(r);
     const lbl = g.userData.label;
     if (lbl) lbl.element.textContent = '@' + r.user + ' · ' + fmt(r.km) + ' km';
     if (r.pos <= 3 && !lbl) addLabel(g, r.pos === 1 ? 'lead' : '');
     else if (lbl && r.pos > 3 && g !== selected) { g.remove(lbl); g.userData.label = null; }
     else if (lbl && g !== selected) lbl.element.className = 'lbl ' + (r.pos === 1 ? 'lead' : ''); }
-  renderBoard();
+  renderBoard(); updatePackSign();
   if (selected) { const r = selected.userData.r, st = document.getElementById('cstate');
     document.getElementById('ckm').textContent = fmt(r.km) + ' km';
     document.getElementById('cpos').textContent = '#' + r.pos + (r.pos === 1 ? ' · primer lugar' : '');
     st.textContent = isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 1 km/h';
     document.getElementById('crival').innerHTML = rivalText(r); }
 }, 60000);
+setInterval(() => { if (replay) return; for (const g of runners) { g.userData.r.km = kmNow(g.userData.r); placeRunner(g); } }, 2000);
+
+// ⏩ replay the last 6 hours in 8 seconds: you see who shoots off running and who is walking
+let replay = null;
+document.getElementById('vReplay').onclick = () => {
+  if (replay) return;
+  if (!selected) flyTo(toVec(LAT - 0.3, START_LON + 0.9, R), 0.9);
+  replay = { t0: nowMin() - 360, start: performance.now() + (selected ? 0 : 1200), dur: 8000 };
+  document.getElementById('clock').style.display = 'block';
+};
+function stepReplay() {
+  const k = Math.min(1, Math.max(0, (performance.now() - replay.start) / replay.dur)), t = replay.t0 + 360 * k;
+  for (const g of runners) { const r = g.userData.r, km = kmAt(r, t); placeRunner(g, km, t);
+    g.userData.running = r.segs ? r.segs.some(([s, e]) => t >= s && t < e) : false;
+    g.visible = !r.segs || t >= r.segs[0][0]; }
+  const h = Math.round((360 - 360 * k) / 60);
+  document.getElementById('clock').textContent = h > 0 ? `⏩ hace ${h} h` : '⏩ ahora';
+  if (k >= 1) { replay = null; setTimeout(() => (document.getElementById('clock').style.display = 'none'), 1200);
+    for (const g of runners) { g.visible = true; g.userData.running = isRunning(g.userData.r); placeRunner(g); } }
+}
 document.getElementById('cx').onclick = () => { document.getElementById('card').style.display = 'none'; flyHome(); };
 document.getElementById('home').onclick = () => flyHome();
 
 // quick camera buttons
 document.getElementById('vLead').onclick = () => select(RUN[0].user);
-document.getElementById('vPack').onclick = () => flyTo(toVec(LAT, START_LON - 2.6, R), 4.2);
+document.getElementById('vPack').onclick = () => flyTo(toVec(LAT - 0.3, START_LON + 0.9, R), 0.9);
 document.getElementById('vNext').onclick = () => { // jump to the next runner down the ranking
   const i = selected ? RUN.findIndex((r) => r.user === selected.userData.r.user) : -1; select(RUN[(i + 1) % RUN.length].user); };
 
@@ -625,13 +663,17 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight); });
 
 // ---------------------------------------------------------------- loop
-const clock = new THREE.Clock();
+const clock = new THREE.Clock(), WP = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
   // from far away the runners grow so they can be seen; close up they go back to their real size
-  const alt = camera.position.length() - R, grow = THREE.MathUtils.clamp((alt - 2.5) / 3, 1, 4);
+  if (replay) stepReplay();
+  const alt = camera.position.length() - R;
+  // the size follows the camera: big enough to see from far away, small (real) when you zoom in,
+  // so you can see the gaps between them and how they move
   for (const g of [...runners, ghost]) { const u = g.userData, sp = u.running ? 12 : 5, a = Math.sin(t * sp + u.phase);
-    g.scale.setScalar(u.base * Math.min(grow, u.cap));
+    g.getWorldPosition(WP); const k = THREE.MathUtils.clamp(camera.position.distanceTo(WP) * 0.06, 0.004, u.cap);
+    g.scale.setScalar(u.base * k);
     u.legs[0].rotation.x = a * (u.running ? .9 : .45); u.legs[1].rotation.x = -a * (u.running ? .9 : .45);
     u.body.position.y = .75 + Math.abs(a) * (u.running ? .18 : .06); }
   if (flight) { flight.t = Math.min(1, flight.t + dt / 1.6); const k = flight.t < .5 ? 2 * flight.t * flight.t : 1 - (-2 * flight.t + 2) ** 2 / 2;
@@ -646,6 +688,7 @@ renderer.setAnimationLoop(() => {
     .sort((a, b) => a[1] - b[1]).slice(0, 24).forEach(([g]) => near.add(g));
   scene.traverse((o) => { if (!o.isCSS2DObject) return;
     const w = o.getWorldPosition(new THREE.Vector3()), front = w.normalize().dot(cam) > 0.25;
+    if (o === packSign) { o.element.style.visibility = front && alt > 4 ? 'visible' : 'hidden'; return; }
     const g = o.parent, show = front && g.visible && (!o.userData.mini || (near.has(g) && !g.userData.label));
     o.element.style.visibility = show ? 'visible' : 'hidden'; });
   controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
