@@ -20,7 +20,7 @@
   #search { position:fixed; top:clamp(92px,16vw,128px); left:50%; transform:translateX(-50%); width:min(420px,90vw); display:flex; gap:8px; }
   #search input { flex:1; font:bold 18px Verdana, sans-serif; padding:10px 14px; outline:none; }
   #search button { font:inherit; font-size:18px; padding:0 16px; background:var(--orange); color:#fff; cursor:pointer; }
-  #sugg { position:fixed; left:50%; transform:translateX(-50%); width:min(420px,90vw); max-height:40vh; overflow:auto; display:none; z-index:5; }
+  #sugg { position:fixed; left:50%; transform:translateX(-50%); width:min(420px,90vw); max-height:40vh; overflow:auto; display:none; z-index:40; box-shadow:0 8px 24px rgba(0,0,0,.35); }
   #sugg div { padding:8px 14px; font:bold 16px Verdana, sans-serif; cursor:pointer; border-bottom:2px solid #eee; }
   #sugg div:hover { background:var(--yellow); }
   #board { position:fixed; right:14px; top:50%; transform:translateY(-50%); width:300px; padding:0; overflow:hidden; background:var(--panel); color:#fff; }
@@ -549,6 +549,10 @@ document.getElementById('doShare').onclick = async () => {
 };
 document.getElementById('doClose').onclick = () => (document.getElementById('modal').style.display = 'none');
 const q = document.getElementById('q'), sugg = document.getElementById('sugg');
+// while the suggestions list is open, hide the camera buttons so they don't get in the way
+new MutationObserver(() => { document.getElementById('views').style.visibility = sugg.style.display === 'block' ? 'hidden' : 'visible'; })
+  .observe(sugg, { attributes: true, attributeFilter: ['style'] });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#sugg, #search')) sugg.style.display = 'none'; });
 const placeSugg = () => { const b = q.getBoundingClientRect(); sugg.style.top = b.bottom + 6 + 'px'; };
 q.addEventListener('input', () => {
   const s = q.value.trim().toLowerCase().replace(/^@/, '');
