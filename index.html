@@ -125,10 +125,10 @@
 <div id="ghostcard" class="chip"><span class="x" id="gx">✕</span>
   <div class="pos">¿Todavía no corres?</div><div class="who" id="gwho"></div>
   <p>Este corredor gris en CDMX <b>podrías ser tú</b>. Entrar es así:</p>
-  <ol><li><b>Sigue</b> la cuenta → entras a la carrera.</li><li><b>Comenta CORRO</b> en el último video → cada comentario es 1 hora corriendo (10 km).</li><li><b>Comparte</b> y menciona la cuenta → más energía.</li></ol>
-  <p class="small">Sin comentarios tu corredor camina, pero nunca se detiene. Aparecerás en la próxima clasificación.</p>
+  <ol><li><b>Sigue</b> la cuenta.</li><li>Toca <b>ENTRAR A LA CARRERA</b> y comenta tu código en el último video → apareces en el globo en un minuto.</li><li>Cada comentario = <b>1 hora corriendo (10 km)</b>. Comparte y menciona la cuenta → más energía.</li></ol>
+  <p class="small">Sin comentarios tu corredor camina, pero nunca se detiene.</p>
   <a id="gfollow" target="_blank" rel="noopener">SEGUIR A @lagranvuelta_</a>
-  <button class="iam" id="giam">✋ YA COMENTÉ · VERIFICARME</button></div>
+  <button class="iam" id="giam">✋ ENTRAR A LA CARRERA</button></div>
 <div id="views"><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vNext">⏭ SIGUIENTE</button><button class="chip" id="meChip"></button></div>
 <div id="toast" class="chip"></div>
 <div id="verify"><div class="box chip">
@@ -296,6 +296,13 @@ function makeRunner(r, ghost = false) {
   return g;
 }
 const runners = RUN.map((r) => makeRunner(r));
+// someone verified who is not in the count yet: put them on the globe right away, at km 0 in CDMX
+function addNewRunner(user) {
+  if (RUN.some((r) => r.user === user)) return;
+  const r = { pos: RUN.length + 1, user, comments: 0, km: 0, last: 0, prev: null, fresh: true };
+  RUN.push(r); runners.push(makeRunner(r));
+  document.getElementById('sub').textContent = subTxt();
+}
 // gray runner for someone who is not in the race yet
 const ghost = makeRunner({ user: '?', km: 0, pos: 0, last: 0 }, true); ghost.visible = false;
 { const d = document.createElement('div'); d.className = 'lbl ghost'; d.textContent = 'ESTE PODRÍAS SER TÚ';
@@ -452,8 +459,9 @@ function verified(user) {
   clearInterval(poller); localStorage.removeItem('lgv_claim'); localStorage.setItem('lgv_me', user); me = user; showMe();
   vstate('✅ ¡Listo, @' + user + '! Ya eres tú.', 'ok');
   setTimeout(() => { $('verify').style.display = 'none';
-    if (RUN.some((r) => r.user === user)) { select(user); toast('🏃 ¡Hola @' + user + '! Este es tu corredor'); }
-    else { showGhost(user); toast('¡Ya estás dentro! Tu corredor aparece en la próxima actualización', 5000); } }, 1400);
+    addNewRunner(user);
+    if (RUN.find((r) => r.user === user && !r.fresh)) { select(user); toast('🏃 ¡Hola @' + user + '! Este es tu corredor'); }
+    else { select(user); toast('🏁 ¡Ya estás en la carrera, @' + user + '! Tus km se suman en unos minutos', 5000); } }, 1400);
 }
 $('vcode').onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('vcode').textContent).then(() => ($('vtap').textContent = '¡Copiado! ✓')); };
 $('vsent').onclick = () => { vstate('🔎 Buscando tu comentario… puede tardar hasta un minuto'); const c = JSON.parse(localStorage.getItem('lgv_claim') || 'null'); if (c) poll(c); };
@@ -463,6 +471,10 @@ $('giam').onclick = () => startVerify($('gwho').textContent);
 $('meChip').onclick = () => (RUN.some((r) => r.user === me) ? select(me) : showGhost(me));
 if (!ONLINE) $('giam').style.display = 'none';
 showMe();
+// verified players who are not in the last count yet also appear on the globe
+if (ONLINE) fetch(`${CFG.supabaseUrl}/rest/v1/rpc/list_players`, { method: 'POST', body: '{}',
+  headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + CFG.supabaseKey, 'Content-Type': 'application/json' } })
+  .then((r) => r.json()).then((list) => { if (Array.isArray(list)) list.forEach((p) => addNewRunner(p.username)); }).catch(() => {});
 { const c = JSON.parse(localStorage.getItem('lgv_claim') || 'null'); // a code still waiting from before
   if (ONLINE && c && Date.now() - c.t < 2 * 3600e3) setTimeout(() => openVerify(c), 1200); }
 

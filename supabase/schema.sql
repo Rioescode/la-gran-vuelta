@@ -65,6 +65,15 @@ revoke all on function public.claim_status(uuid) from public;
 grant execute on function public.start_claim(text) to anon, authenticated;
 grant execute on function public.claim_status(uuid) to anon, authenticated;
 
+-- lista pública de jugadores verificados (el globo los dibuja aunque aún no estén en el conteo)
+create or replace function public.list_players()
+returns table (username text, verified_at timestamptz)
+language sql security definer set search_path = public as $$
+  select username, verified_at from players order by verified_at
+$$;
+revoke all on function public.list_players() from public, anon, authenticated;
+grant execute on function public.list_players() to anon, authenticated;
+
 -- secreto del cron: se genera dentro de la base de datos y nunca sale de ella
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
