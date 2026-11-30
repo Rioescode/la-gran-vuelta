@@ -1,0 +1,218 @@
+"""La Gran Vuelta: lee los comentarios de Instagram y actualiza el globo.
+
+Cuenta TODOS los comentarios (y respuestas) de cada @ en los videos de la cuenta
+desde IG_SINCE. Regla de la serie: 1 comentario = 1 hora corriendo = 10 km.
+
+Uso:
+  python ig_sync.py                          # lee Instagram y escribe data.js + standings_live.json
+  python ig_sync.py --compare ../ep04/standings.json   # además compara con tu conteo a mano
+  python ig_sync.py --fixture prueba.json    # sin internet, con datos de prueba
+
+Configuración en juego-web/.env (no se comparte nunca, ni se sube a internet):
+  IG_TOKEN=...            token de larga duración (Instagram API con inicio de sesión de Instagram)
+  IG_SINCE=2026-11-29     solo cuentan los posts desde esta fecha
+  IG_EXCLUDE=lagranvuelta_   cuentas que no corren (separadas por coma)
+  IG_GRAPH=v23.0          versión de la API (opcional)
+"""
+import json, os, sys, time, pathlib, datetime, urllib.request, urllib.parse, urllib.error
+from collections import defaultdict
+
+HERE = pathlib.Path(__file__).parent
+sys.path.insert(0, str(HERE))
+from make_data import build, ACCOUNT  # noqa: E402
+
+KM_PER_COMMENT = 10
+
+
+def load_env():
+    env = {}
+    f = HERE / ".env"
+    if f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if "=" in line and not line.strip().startswith("#"):
+                k, v = line.split("=", 1)
+                env[k.strip()] = v.strip()
+    env.update({k: v for k, v in os.environ.items() if k.startswith("IG_")})
+    return env
+
+
+class Api:
+    """Works with both kinds of token Meta hands out:
+    - Instagram Login (token starts with "IG"): graph.instagram.com, the account is "me".
+    - Facebook / unified login or system user (token starts with "EAA"): graph.facebook.com,
+      the Instagram account is found through the Facebook pages (or IG_USER_ID)."""
+    def __init__(self, token, version, ig_user_id=None):
+        self.token = token
+        self.fb = not token.startswith("IG")
+        self.base = f"https://graph.{'facebook' if self.fb else 'instagram'}.com/{version}"
+        self.ig = ig_user_id or "me"
+
+    def get(self, url, params=None):
+        if not url.startswith("http"):
+            url = f"{self.base}/{url}"
+        if params is not None:
+            url += ("&" if "?" in url else "?") + urllib.parse.urlencode({**params, "access_token": self.token})
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(url, timeout=30) as r:
+                    return json.load(r)
+            except urllib.error.HTTPError as e:
+                body = e.read().decode("utf-8", "replace")
+                try:
+                    msg = json.loads(body)["error"]["message"]
+                except Exception:
+                    msg = body[:200]
+                if e.code in (429, 500, 502, 503) and attempt < 3:
+                    time.sleep(5 * (attempt + 1)); continue
+                raise SystemExit(f"Instagram respondió {e.code}: {msg}")  # el token nunca se imprime
+            except urllib.error.URLError as e:
+                if attempt < 3:
+                    time.sleep(5); continue
+                raise SystemExit(f"Sin conexión con Instagram: {e.reason}")
+
+    def pages(self, path, params):
+        data = self.get(path, params)
+        while True:
+            yield from data.get("data", [])
+            nxt = data.get("paging", {}).get("next")
+            if not nxt:
+                return
+            data = self.get(nxt)  # el enlace "next" ya trae el token
+
+    # ---- lo que necesitamos de Instagram
+    def me(self):
+        if not self.fb:
+            return self.get("me", {"fields": "user_id,username"})
+        if self.ig != "me":
+            a = self.get(self.ig, {"fields": "id,username"})
+            return {"user_id": a["id"], "username": a.get("username")}
+        for p in self.pages("me/accounts", {"fields": "name,instagram_business_account{id,username}", "limit": 50}):
+            a = p.get("instagram_business_account")
+            if a:
+                self.ig = a["id"]
+                return {"user_id": a["id"], "username": a.get("username")}
+        raise SystemExit("El token no ve ninguna cuenta de Instagram. Revisa que @lagranvuelta_ esté conectada a tu página "
+                         "de Facebook y que el token tenga instagram_basic, instagram_manage_comments y pages_show_list "
+                         "(o pon IG_USER_ID en .env).")
+
+    def media(self):
+        return list(self.pages(f"{self.ig}/media", {"fields": "id,caption,timestamp,permalink,media_type,comments_count", "limit": 50}))
+
+    def comments(self, media_id):
+        # replies come nested in the same request; only a comment with many replies needs extra pages
+        F = "id,username,timestamp,text"
+        out, shown = [], 0
+        for c in self.pages(f"{media_id}/comments", {"fields": f"{F},replies.limit(50){{{F}}}", "limit": 100}):
+            reps = c.pop("replies", None) or {}
+            out.append(c)
+            out.extend(reps.get("data", []))
+            nxt = reps.get("paging", {}).get("next")
+            while nxt:
+                more = self.get(nxt); out.extend(more.get("data", [])); nxt = more.get("paging", {}).get("next")
+            if len(out) // 1000 > shown:
+                shown = len(out) // 1000; print(f"    {shown * 1000} comentarios leídos…", flush=True)
+        return out
+
+    def refresh_token(self):
+        # los tokens de larga duración duran 60 días; renovarlo cada semana lo mantiene vivo
+        url = "https://graph.instagram.com/refresh_access_token?" + urllib.parse.urlencode(
+            {"grant_type": "ig_refresh_token", "access_token": self.token})
+        return self.get(url)
+
+
+class Fixture:
+    """Datos de prueba con la misma forma que la API, para probar sin internet."""
+    def __init__(self, path):
+        self.d = json.load(open(path, encoding="utf-8"))
+
+    def me(self): return self.d["me"]
+    def media(self): return self.d["media"]
+    def comments(self, media_id): return self.d["comments"].get(media_id, [])
+
+
+def maybe_refresh(api, env):
+    state_f = HERE / ".ig_state.json"
+    state = json.load(open(state_f)) if state_f.exists() else {}
+    if time.time() - state.get("refreshed", 0) < 7 * 86400:
+        return
+    try:
+        new = api.refresh_token()
+    except SystemExit as e:
+        print("Aviso: no se pudo renovar el token:", e); return
+    if new.get("access_token") and new["access_token"] != api.token:
+        api.token = new["access_token"]
+        envf = HERE / ".env"
+        if envf.exists():
+            lines = [f"IG_TOKEN={api.token}" if l.startswith("IG_TOKEN=") else l for l in envf.read_text(encoding="utf-8").splitlines()]
+            envf.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    state["refreshed"] = time.time()
+    state["expires_in_days"] = round(new.get("expires_in", 0) / 86400)
+    state_f.write_text(json.dumps(state), encoding="utf-8")
+    print(f"Token renovado (dura {state['expires_in_days']} días más).")
+
+
+def standings(src, since, exclude):
+    me = src.me()
+    exclude = {u.lower() for u in exclude} | {me.get("username", "").lower()}
+    posts = sorted((m for m in src.media() if m["timestamp"][:10] >= since), key=lambda m: m["timestamp"])
+    if not posts:
+        raise SystemExit(f"No hay posts desde {since}.")
+    per = defaultdict(lambda: [0] * len(posts))   # comentarios de cada @ en cada video
+    first = {}                                     # su primer comentario (desempata: quien llegó antes)
+    for i, m in enumerate(posts):
+        print(f"  post {i + 1}/{len(posts)} ({m['timestamp'][:10]}, {m.get('comments_count', '?')} comentarios)", flush=True)
+        for c in src.comments(m["id"]):
+            u = (c.get("username") or "").strip()
+            if not u or u.lower() in exclude:
+                continue
+            per[u][i] += 1
+            first[u] = min(first.get(u, c["timestamp"]), c["timestamp"])
+    rows = sorted(per.items(), key=lambda kv: (-sum(kv[1]), first[kv[0]]))
+    out = []
+    for pos, (u, vs) in enumerate(rows, 1):
+        n = sum(vs)
+        row = {"pos": pos, "user": u, "comments": n, "hours": n, "km": n * KM_PER_COMMENT, "last": vs[-1]}
+        row.update({f"v{i + 1}": v for i, v in enumerate(vs)})
+        out.append(row)
+    return me, posts, out
+
+
+def compare(rows, path):
+    old = {r["user"]: r["comments"] for r in json.load(open(path, encoding="utf-8"))["standings"]}
+    new = {r["user"]: r["comments"] for r in rows}
+    diff = [(u, old.get(u, 0), new.get(u, 0)) for u in set(old) | set(new) if old.get(u, 0) != new.get(u, 0)]
+    diff.sort(key=lambda d: -abs(d[2] - d[1]))
+    print(f"\nComparado con {path}: {len(diff)} cuentas con número distinto (antes -> ahora)")
+    for u, a, b in diff[:20]:
+        print(f"  @{u}: {a} -> {b}")
+
+
+def main():
+    args = sys.argv[1:]
+    env = load_env()
+    since = env.get("IG_SINCE", "2026-11-29")
+    exclude = [u for u in env.get("IG_EXCLUDE", ACCOUNT).split(",") if u.strip()]
+    if "--fixture" in args:
+        src = Fixture(args[args.index("--fixture") + 1])
+    else:
+        if not env.get("IG_TOKEN"):
+            raise SystemExit("Falta IG_TOKEN en juego-web/.env (mira CONECTAR_INSTAGRAM.md).")
+        src = Api(env["IG_TOKEN"], env.get("IG_GRAPH", "v23.0"), env.get("IG_USER_ID"))
+        if not src.fb:  # only Instagram Login tokens expire in 60 days and refresh this way
+            maybe_refresh(src, env)
+    me, posts, rows = standings(src, since, exclude)
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    live = {"source": f"Instagram @{me.get('username')} ({len(posts)} posts desde {since})", "rule": "1 comentario = 1 hora corriendo; 10 km/h",
+            "updated": now, "runners": len(rows), "posts": [{"n": i + 1, "id": m["id"], "date": m["timestamp"], "url": m.get("permalink")} for i, m in enumerate(posts)],
+            "standings": rows}
+    (HERE / "standings_live.json").write_text(json.dumps(live, ensure_ascii=False, indent=1), encoding="utf-8")
+    build(rows, "instagram", now, posts[-1].get("permalink"))
+    print(f"@{me.get('username')}: {len(posts)} posts, {len(rows)} corredores, {sum(r['comments'] for r in rows)} comentarios.")
+    for r in rows[:5]:
+        print(f"  #{r['pos']} @{r['user']}: {r['comments']} {'comentario' if r['comments'] == 1 else 'comentarios'} = {r['km']:,} km")
+    if "--compare" in args:
+        compare(rows, args[args.index("--compare") + 1])
+
+
+if __name__ == "__main__":
+    main()

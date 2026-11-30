@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>La Gran Vuelta · Así va la carrera</title>
+<style>
+  :root { --ink:#1A0A10; --yellow:#FFD23F; --orange:#F2741E; --green:#7CFF6A; --panel:#1E2A66; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#1C1650; font-family:"Arial Black", Impact, system-ui, sans-serif; color:#fff; }
+  #bg { position:fixed; inset:0; z-index:-1; background:linear-gradient(#1C1650,#7B3FD1); }
+  canvas { display:block; }
+  .name { font-family:Verdana, sans-serif; font-weight:bold; }
+  .stroke { paint-order:stroke; -webkit-text-stroke:5px var(--ink); }
+  #top { position:fixed; top:14px; left:0; right:0; text-align:center; pointer-events:none; }
+  #top h1 { margin:0; font-size:clamp(28px,6vw,54px); letter-spacing:1px; color:#fff; -webkit-text-stroke:8px var(--ink); paint-order:stroke; }
+  #top p { margin:2px 0 0; font-size:clamp(15px,3vw,24px); color:var(--yellow); -webkit-text-stroke:5px var(--ink); paint-order:stroke; }
+  .chip { background:#fff; color:var(--ink); border:4px solid var(--ink); border-radius:16px; box-shadow:0 5px 0 var(--ink); }
+  #search, #board, #card, #cta, #sugg, #top { z-index:10; }
+  #search { position:fixed; top:clamp(92px,16vw,128px); left:50%; transform:translateX(-50%); width:min(420px,90vw); display:flex; gap:8px; }
+  #search input { flex:1; font:bold 18px Verdana, sans-serif; padding:10px 14px; outline:none; }
+  #search button { font:inherit; font-size:18px; padding:0 16px; background:var(--orange); color:#fff; cursor:pointer; }
+  #sugg { position:fixed; left:50%; transform:translateX(-50%); width:min(420px,90vw); max-height:40vh; overflow:auto; display:none; z-index:5; }
+  #sugg div { padding:8px 14px; font:bold 16px Verdana, sans-serif; cursor:pointer; border-bottom:2px solid #eee; }
+  #sugg div:hover { background:var(--yellow); }
+  #board { position:fixed; right:14px; top:50%; transform:translateY(-50%); width:300px; padding:0; overflow:hidden; background:var(--panel); color:#fff; }
+  #tabs { display:flex; background:var(--orange); border-bottom:4px solid var(--ink); }
+  #tabs button { flex:1; border:0; background:none; color:rgba(255,255,255,.55); font:inherit; font-size:17px; padding:10px 4px; cursor:pointer; -webkit-text-stroke:4px var(--ink); paint-order:stroke; }
+  #tabs button.on { color:#fff; background:rgba(0,0,0,.12); }
+  #board .m { width:48px; text-align:right; font-size:13px; }
+  .upc { color:var(--green); } .dnc { color:#FF6A6A; } .nwc { color:var(--yellow); } .eqc { color:#9AA6D8; }
+  #card .rival { margin-top:8px; padding:8px 10px; background:#FFF4C8; border:3px solid var(--ink); border-radius:12px; font:bold 14px Verdana, sans-serif; line-height:1.35; }
+  #share { display:block; width:100%; margin-top:10px; padding:10px; font:inherit; font-size:16px; color:#fff; background:#E8407A; border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; -webkit-text-stroke:4px var(--ink); paint-order:stroke; }
+  #card .medals { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; font:bold 12px Verdana, sans-serif; }
+  #card .medals span { padding:3px 7px; background:#FFF4C8; border:2px solid var(--ink); border-radius:9px; }
+  #card .medals em { font-weight:normal; color:#555; }
+  #ghostcard { position:fixed; left:14px; bottom:14px; width:min(360px,92vw); padding:14px 16px; display:none; z-index:10; font:bold 14px Verdana, sans-serif; }
+  #ghostcard .pos { font:900 26px "Arial Black", sans-serif; } #ghostcard .who { font-size:17px; color:#6A6094; margin:2px 0; word-break:break-all; }
+  #ghostcard p { margin:6px 0; } #ghostcard ol { margin:6px 0; padding-left:20px; } #ghostcard li { margin:3px 0; } #ghostcard .small { font-size:12px; color:#555; font-weight:normal; }
+  #ghostcard .x { position:absolute; right:10px; top:6px; cursor:pointer; font-size:22px; }
+  #gfollow { display:block; margin-top:10px; padding:10px; text-align:center; text-decoration:none; color:#fff; background:#E8407A; border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); font:900 16px "Arial Black", sans-serif; -webkit-text-stroke:4px var(--ink); paint-order:stroke; }
+  .lbl.ghost { background:#C9D3E6; }
+  .lbl.mini { font-size:10px; padding:1px 5px; border-width:2px; transform:translateY(-18px); opacity:.92; }
+  #views { position:fixed; z-index:10; top:clamp(146px,26vw,182px); left:50%; transform:translateX(-50%); display:flex; gap:6px; }
+  #views button { font:900 13px "Arial Black", sans-serif; padding:6px 10px; cursor:pointer; white-space:nowrap; }
+  #views button:hover { background:var(--yellow); }
+  #verify { position:fixed; inset:0; z-index:25; display:none; place-items:center; background:rgba(10,5,30,.75); }
+  #verify .box { width:min(380px,92vw); padding:18px 18px 14px; font:14px Verdana, sans-serif; color:var(--ink); }
+  #verify .vh { font:900 24px "Arial Black", sans-serif; margin-bottom:6px; }
+  #verify p { margin:6px 0; line-height:1.4; } #verify .small { font-size:12px; color:#555; }
+  #vcode { margin:12px 0 2px; padding:14px; text-align:center; font:900 38px "Arial Black", sans-serif; letter-spacing:4px; color:#0B6B3A; background:#E9FBF1; border:3px dashed #2FCB7A; border-radius:16px; cursor:pointer; }
+  #verify .tap { display:block; text-align:center; font-size:12px; color:#666; margin-bottom:10px; }
+  #vopen { display:block; padding:13px; text-align:center; text-decoration:none; color:#fff; font:900 16px "Arial Black", sans-serif; border:4px solid var(--ink); border-radius:16px; background:linear-gradient(90deg,#C13AE0,#F2417A,#FF8A1E); }
+  #vstate { margin:10px 0 4px; padding:8px 10px; text-align:center; font-weight:bold; background:#FFF4C8; border:3px solid var(--ink); border-radius:12px; }
+  #vstate.ok { background:#B9FFB0; } #vstate.bad { background:#FFC2C2; }
+  #verify .btns { display:flex; gap:8px; margin-top:8px; }
+  #verify .btns button { flex:1; padding:11px 6px; font:900 15px "Arial Black", sans-serif; border:4px solid var(--ink); border-radius:14px; cursor:pointer; }
+  #vsent { color:#fff; background:var(--ink); } #vnot { background:#eee; color:var(--ink); }
+  .iam { display:block; width:100%; margin-top:8px; padding:9px; font:900 15px "Arial Black", sans-serif; color:var(--ink); background:var(--yellow); border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; }
+  .mine { display:none; margin-top:8px; padding:6px 10px; text-align:center; font:bold 14px Verdana, sans-serif; background:#B9FFB0; border:3px solid var(--ink); border-radius:12px; }
+  #meChip { display:none; background:#B9FFB0; }
+  #toast { position:fixed; z-index:30; left:50%; top:22%; transform:translateX(-50%); display:none; padding:12px 18px; font:900 18px "Arial Black", sans-serif; text-align:center; }
+  #modal { position:fixed; inset:0; z-index:20; display:none; place-items:center; background:rgba(10,5,30,.75); }
+  #modal .box { width:min(380px,92vw); padding:12px; text-align:center; }
+  #modal img { width:100%; max-height:62vh; object-fit:contain; border:3px solid var(--ink); border-radius:12px; }
+  #modal .btns { display:flex; gap:8px; margin-top:10px; }
+  #modal .btns button { flex:1; padding:10px 6px; font:inherit; font-size:15px; color:#fff; background:var(--orange); border:4px solid var(--ink); border-radius:12px; cursor:pointer; }
+  #modal #doClose { flex:0 0 52px; background:#6A6094; }
+  #modal p { margin:8px 0 0; font:bold 13px Verdana, sans-serif; }
+  #board ol { list-style:none; margin:0; padding:6px 0; }
+  #board li { display:flex; align-items:center; gap:8px; padding:6px 12px; cursor:pointer; }
+  #board li:hover, #board li.sel { background:rgba(255,255,255,.12); }
+  #board .p { width:38px; font-size:20px; color:#C9D3E6; }
+  #board li:first-child .p { color:var(--yellow); }
+  #board .u { flex:1; font:bold 13px Verdana, sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #board .k { font-size:15px; color:#9AA6D8; }
+  #board li:first-child .k { color:var(--green); }
+  #card { position:fixed; left:14px; bottom:14px; width:min(340px,92vw); padding:14px 16px; display:none; }
+  #card .pos { font-size:42px; line-height:1; }
+  #card .who { font:bold 18px Verdana, sans-serif; margin:4px 0 8px; word-break:break-all; }
+  #card .row { display:flex; justify-content:space-between; font-size:16px; margin:3px 0; }
+  #card .bar { height:16px; border:3px solid var(--ink); border-radius:9px; overflow:hidden; background:#ddd; margin:6px 0 2px; }
+  #card .bar i { display:block; height:100%; background:var(--green); }
+  #card .state { display:inline-block; margin-top:8px; padding:4px 12px; border-radius:10px; border:3px solid var(--ink); font-size:15px; }
+  #card .x { position:absolute; right:10px; top:6px; cursor:pointer; font-size:22px; }
+  #cta { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); padding:10px 18px; background:var(--orange); color:#fff; font-size:clamp(14px,3.4vw,20px); white-space:nowrap; -webkit-text-stroke:4px var(--ink); paint-order:stroke; pointer-events:none; }
+  .lbl { padding:3px 9px; font:bold 13px Verdana, sans-serif; color:var(--ink); background:#fff; border:3px solid var(--ink); border-radius:10px; white-space:nowrap; pointer-events:none; transform:translateY(-26px); }
+  .lbl.lead { background:var(--yellow); }
+  .lbl.me { background:var(--green); font-size:15px; }
+  .place { font:900 12px "Arial Black", sans-serif; color:#fff; -webkit-text-stroke:4px var(--ink); paint-order:stroke; pointer-events:none; letter-spacing:.5px; }
+  #loading { position:fixed; inset:0; display:grid; place-items:center; font-size:28px; -webkit-text-stroke:6px var(--ink); paint-order:stroke; }
+  @media (max-width: 760px) {
+    #search { gap:5px; } #search input { font-size:15px; padding:8px 10px; min-width:0; } #search button { font-size:15px; padding:0 10px; }
+    #board { top:auto; bottom:64px; right:8px; width:46vw; transform:none; max-height:34vh; overflow:auto; }
+    #tabs button { font-size:12px; padding:6px 2px; } #board .m { width:34px; font-size:10px; }
+    #views { top:124px; } #views button { font-size:11px; padding:5px 7px; }
+    #ghostcard { bottom:64px; width:48vw; padding:10px; font-size:11px; } #ghostcard .pos { font-size:17px; } #gfollow { font-size:12px; padding:7px; }
+    #card .medals { font-size:10px; } .iam { font-size:12px; padding:6px; }
+    #card .rival { font-size:11px; padding:5px 7px; } #share { font-size:12px; padding:7px; }
+    #board li { padding:4px 8px; gap:4px; }
+    #board .p { width:28px; font-size:14px; } #board .u { font-size:11px; } #board .k { font-size:11px; }
+    #card { bottom:64px; width:48vw; padding:10px; }
+    #card .pos { font-size:28px; } #card .who { font-size:13px; } #card .row { font-size:12px; }
+    #cta { bottom:10px; }
+  }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="loading">Cargando el mundo…</div>
+<div id="top"><h1>LA GRAN VUELTA</h1><p id="sub">Así va la carrera</p></div>
+<div id="search"><input id="q" class="chip" placeholder="Busca tu @" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="chip" id="go">IR</button><button class="chip" id="home" title="Ver el mundo">🌍</button></div>
+<div id="sugg" class="chip"></div>
+<div id="board" class="chip"><div id="tabs"><button data-m="top" class="on">VAN PRIMERO</button><button data-m="up">ESTA SEMANA</button></div><ol id="list"></ol></div>
+<div id="card" class="chip"><span class="x" id="cx">✕</span><div class="pos" id="cpos"></div><div class="who" id="cwho"></div>
+  <div class="row"><span>Kilómetros</span><b id="ckm"></b></div>
+  <div class="row"><span>Comentarios</span><b id="ccom"></b></div>
+  <div class="row"><span>Va por</span><b id="cplace"></b></div>
+  <div class="bar"><i id="cbar"></i></div><div class="row"><span id="clap"></span><span id="cpct"></span></div>
+  <div class="rival" id="crival"></div>
+  <div class="medals" id="cmedals"></div>
+  <span class="state" id="cstate"></span> <span class="state" id="cmove"></span>
+  <button id="share">📸 COMPARTIR MI CORREDOR</button>
+  <div class="mine" id="cmine">✅ Este es tu corredor</div><button class="iam" id="iam">✋ SOY YO · VERIFICARME</button></div>
+<div id="ghostcard" class="chip"><span class="x" id="gx">✕</span>
+  <div class="pos">¿Todavía no corres?</div><div class="who" id="gwho"></div>
+  <p>Este corredor gris en CDMX <b>podrías ser tú</b>. Entrar es así:</p>
+  <ol><li><b>Sigue</b> la cuenta → entras a la carrera.</li><li><b>Comenta CORRO</b> en el último video → cada comentario es 1 hora corriendo (10 km).</li><li><b>Comparte</b> y menciona la cuenta → más energía.</li></ol>
+  <p class="small">Sin comentarios tu corredor camina, pero nunca se detiene. Aparecerás en la próxima clasificación.</p>
+  <a id="gfollow" target="_blank" rel="noopener">SEGUIR A @lagranvuelta_</a>
+  <button class="iam" id="giam">✋ YA COMENTÉ · VERIFICARME</button></div>
+<div id="views"><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vNext">⏭ SIGUIENTE</button><button class="chip" id="meChip"></button></div>
+<div id="toast" class="chip"></div>
+<div id="verify"><div class="box chip">
+  <div class="vh">Comenta este código</div>
+  <p>Coméntalo en el último video de <b>@lagranvuelta_</b> <b>desde @<span id="vuser"></span></b>. Así sabemos que el corredor es tuyo.</p>
+  <div id="vcode">GV-····</div><span class="tap" id="vtap">Toca para copiar</span>
+  <a id="vopen" target="_blank" rel="noopener">Abrir el último video →</a>
+  <p class="small">Revisamos los comentarios cada minuto y esta página se actualiza sola cuando te confirmamos. Ese comentario además cuenta como 1 hora corriendo 🏃</p>
+  <div id="vstate">⏳ Esperando tu comentario…</div>
+  <div class="btns"><button id="vsent">Ya lo comenté</button><button id="vnot">No soy yo</button></div>
+</div></div>
+<div id="modal"><div class="box chip"><img id="shot" alt="Tu corredor"><div class="btns"><button id="doShare">COMPARTIR</button><button id="doSave">DESCARGAR</button><button id="doClose">✕</button></div>
+  <p>Súbela a tu historia y menciona a <b>@lagranvuelta_</b>: compartir le da energía a tu corredor.</p></div></div>
+<div id="cta" class="chip">COMENTA = 1 HORA CORRIENDO</div>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// ---------------------------------------------------------------- reglas de la serie
+const LAP = 40000;                 // km por vuelta
+const START_LON = -99.1, LAT = 20; // CDMX, la ruta va al este por ~20°N
+const KM_PER_DEG = 104.6;          // igual que en los videos (ep04/shots/race.mjs)
+// km -> longitude. Up to Laos (21035 km) it is the same scale as the videos (104.6 km/°); the stretch
+// nobody has run yet (Laos -> Pacific -> CDMX) is a bit longer so that one lap is exactly 40,000 km.
+const BREAK_KM = 21035, BREAK_LON = 102.0, KM_PER_DEG2 = (LAP - BREAK_KM) / (START_LON + 360 - BREAK_LON);
+const lonOf = (km) => { const k = km % LAP; const l = k <= BREAK_KM ? START_LON + k / KM_PER_DEG : BREAK_LON + (k - BREAK_KM) / KM_PER_DEG2;
+  return ((l + 180) % 360 + 360) % 360 - 180; };
+const PLACES = [[0,'CDMX'],[314,'VERACRUZ'],[994,'MÉRIDA'],[1750,'LA HABANA'],[2300,'OCÉANO ATLÁNTICO'],[8700,'MAURITANIA'],[10050,'TOMBUCTÚ'],[13770,'JARTUM'],[14260,'MAR ROJO'],[14530,'ARABIA'],[16412,'OMÁN'],[16851,'MAR ARÁBIGO'],[17991,'MUMBAI'],[19466,'BAHÍA DE BENGALA'],[20146,'MYANMAR'],[21035,'LAOS'],[21751,'MAR DE CHINA'],[23303,'FILIPINAS'],[23899,'OCÉANO PACÍFICO'],[33269,'HAWÁI'],[39260,'PUERTO VALLARTA']];
+const placeAt = (km) => { let p = PLACES[0]; for (const q of PLACES) if ((km % LAP) >= q[0]) p = q; return p[1]; };
+const fmt = (n) => n.toLocaleString('es-MX');
+
+const RUN = window.LGV.runners;
+// "updated N min ago" (when the data comes from Instagram it updates on its own)
+const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
+const subTxt = () => `Así va la carrera · ${RUN.length} corredores` + (window.LGV.updated ? ` · actualizado ${ago(window.LGV.updated)}` : '');
+document.getElementById('sub').textContent = subTxt(); setInterval(() => (document.getElementById('sub').textContent = subTxt()), 60000);
+const hash = (s, k = 0) => { let h = 2166136261 ^ k; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
+
+// ---------------------------------------------------------------- escena
+const R = 10;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const labels = new CSS2DRenderer();
+labels.setSize(innerWidth, innerHeight);
+Object.assign(labels.domElement.style, { position: 'fixed', top: 0, left: 0, pointerEvents: 'none' });
+document.body.appendChild(labels.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.enablePan = false;
+controls.minDistance = 11.2; controls.maxDistance = 60;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
+controls.addEventListener('start', () => { controls.autoRotate = false; flight = null; });
+
+scene.add(new THREE.AmbientLight(0xffffff, 1.4));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(30, 20, 25); scene.add(sun);
+
+// estrellas
+{ const g = new THREE.BufferGeometry(), p = [];
+  for (let i = 0; i < 700; i++) { const v = new THREE.Vector3().randomDirection().multiplyScalar(150 + Math.random() * 80); p.push(v.x, v.y, v.z); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, transparent: true, opacity: 0.8 }))); }
+
+// rampa de toon (3 tonos, como el sombreado plano de la serie)
+const ramp = (() => { const d = new Uint8Array([90, 175, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: ramp, ...extra });
+const outline = (mesh, w = 1.08) => { const o = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0x1A0A10, side: THREE.BackSide })); o.scale.setScalar(w); mesh.add(o); return mesh; };
+
+// latitud/longitud -> punto en la esfera
+const toVec = (lat, lon, r = R) => { const phi = (90 - lat) * Math.PI / 180, th = (lon + 180) * Math.PI / 180;
+  return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th)); };
+
+// ---------------------------------------------------------------- textura del mundo (tinta gruesa)
+async function worldTexture() {
+  const W = 4096, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const sea = x.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, '#2F78D0'); sea.addColorStop(.5, '#4FA8E8'); sea.addColorStop(1, '#2F78D0');
+  x.fillStyle = sea; x.fillRect(0, 0, W, H);
+  // olitas
+  x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 4;
+  for (let i = 0; i < 420; i++) { const px = hash('w' + i) * W, py = hash('h' + i) * H; x.beginPath(); x.arc(px, py, 14, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); }
+  const P = (lon, lat) => [(lon + 180) / 360 * W, (90 - lat) / 180 * H];
+  try {
+    const topo = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json')).json();
+    const land = topojson.feature(topo, topo.objects.land);
+    const rings = [];
+    for (const f of (land.features || [land])) { const g = f.geometry || f; const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates; for (const poly of polys) rings.push(...poly); }
+    const path = new Path2D();
+    for (const ring of rings) { // desenvuelve el antimeridiano y dibuja en 3 copias
+      let prev = null, off = 0; const pts = ring.map(([lo, la]) => { if (prev !== null) { const d = lo - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; } prev = lo; return [lo + off, la]; });
+      for (const s of [-360, 0, 360]) { pts.forEach(([lo, la], i) => { const [px, py] = P(lo + s, la); i ? path.lineTo(px, py) : path.moveTo(px, py); }); path.closePath(); }
+    }
+    x.save(); x.translate(6, 8); x.fillStyle = 'rgba(26,10,16,.35)'; x.fill(path); x.restore(); // sombra desplazada
+    x.fillStyle = '#7CC86A'; x.fill(path);
+    x.lineJoin = 'round'; x.strokeStyle = '#1A0A10'; x.lineWidth = 7; x.stroke(path);
+  } catch (e) { console.warn('sin mapa', e); }
+  // ruta: línea punteada naranja por 20°N
+  x.setLineDash([36, 26]); x.lineWidth = 12; x.strokeStyle = '#1A0A10'; x.beginPath(); x.moveTo(0, P(0, LAT)[1]); x.lineTo(W, P(0, LAT)[1]); x.stroke();
+  x.lineWidth = 7; x.strokeStyle = '#F2741E'; x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+
+const globe = outline(new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), toon(0xffffff)), 1.012);
+scene.add(globe);
+// halo
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.06, 64, 32), new THREE.MeshBasicMaterial({ color: 0x9FD8FF, transparent: true, opacity: .12, side: THREE.BackSide })));
+
+// nombres de lugares
+for (const [km, n] of PLACES) {
+  const d = document.createElement('div'); d.className = 'place'; d.textContent = n;
+  const o = new CSS2DObject(d); o.position.copy(toVec(LAT - 2.6, lonOf(km), R * 1.002)); globe.add(o);
+  const dot = outline(new THREE.Mesh(new THREE.SphereGeometry(.035, 12, 8), toon(0xffffff)), 1.4); dot.position.copy(toVec(LAT, lonOf(km), R)); globe.add(dot);
+}
+
+// ---------------------------------------------------------------- corredores chibi
+const SKIN = [0xF5C9A0, 0xE0A47A, 0xC0845A, 0x8E5B3C];
+// the pack at the start: give each one a slot in rows so they are not all on top of each other
+const PACK = RUN.filter((r) => r.km < 300).map((r) => r.user), ROWS = 13;
+function makeRunner(r, ghost = false) {
+  const lead = r.pos === 1, top = r.pos <= 3;
+  const s = ghost ? 0.15 : lead ? 0.2 : top ? 0.15 : 0.1;
+  const g = new THREE.Group();
+  const shirt = ghost ? 0xBFC4D6 : lead ? 0xFFD23F : top ? 0xffffff : [0x7CFF6A, 0x3EC4B4, 0xF27A9A, 0xB48CE8, 0xF29A4A][Math.floor(hash(r.user, 3) * 5)];
+  const skin = ghost ? 0xD8DBE6 : SKIN[Math.floor(hash(r.user, 5) * 4)];
+  const body = outline(new THREE.Mesh(new THREE.CapsuleGeometry(.5, .5, 4, 12), toon(shirt)));
+  body.position.y = .75; g.add(body);
+  const head = outline(new THREE.Mesh(new THREE.SphereGeometry(.62, 20, 14), toon(skin)));
+  head.position.y = 1.95; g.add(head);
+  for (const dx of [-.22, .22]) { // big chibi eyes with a shine
+    const e = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 10), new THREE.MeshBasicMaterial({ color: 0x1A0A10 })); e.scale.set(.8, 1.15, .5); e.position.set(dx, 1.98, .56); g.add(e);
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); sh.position.set(dx + .04, 2.05, .62); g.add(sh); }
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(.65, 20, 10, 0, Math.PI * 2, 0, Math.PI * .45), toon(0x2A1A14)); hair.position.y = 1.98; g.add(hair);
+  const legs = [-.22, .22].map((dx) => { const l = outline(new THREE.Mesh(new THREE.CapsuleGeometry(.16, .3, 3, 8), toon(0x2A2F6A)), 1.15); l.position.set(dx, .05, 0); g.add(l); return l; });
+  g.scale.setScalar(s);
+  // position on the route: longitude comes from the km; latitude is spread so they don't overlap
+  const pi = PACK.indexOf(r.user);
+  const lat = ghost ? LAT + 7.6 : pi >= 0 ? LAT + ((pi % ROWS) - (ROWS - 1) / 2) * 0.95 + (Math.floor(pi / ROWS) % 2) * 0.47 : LAT + (hash(r.user) - .5) * 2.4;
+  const lon = ghost ? START_LON - 1 : lonOf(r.km) - (pi >= 0 ? Math.floor(pi / ROWS) * 0.85 : 0);
+  const pos = toVec(lat, lon, R);
+  g.position.copy(pos);
+  const up = pos.clone().normalize();
+  const east = new THREE.Vector3(0, 1, 0).cross(up).normalize();
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
+  const face = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1).applyQuaternion(g.quaternion), east);
+  g.quaternion.premultiply(face);
+  g.userData = { r, legs, body, shirt, skin, base: s, cap: pi >= 0 && !top ? 1.7 : 4, phase: hash(r.user, 11) * 6.28, running: !ghost && r.last > 0 };
+  g.traverse((m) => (m.userData.runner = g));
+  globe.add(g);
+  if (ghost) return g;
+  if (top) addLabel(g, lead ? 'lead' : '');
+  // small name over the head, shown only when you zoom in close
+  const d = document.createElement('div'); d.className = 'lbl mini'; d.textContent = '@' + r.user;
+  const mini = new CSS2DObject(d); mini.position.set(0, 3.0, 0); mini.userData.mini = true; g.add(mini); g.userData.mini = mini;
+  return g;
+}
+const runners = RUN.map((r) => makeRunner(r));
+// gray runner for someone who is not in the race yet
+const ghost = makeRunner({ user: '?', km: 0, pos: 0, last: 0 }, true); ghost.visible = false;
+{ const d = document.createElement('div'); d.className = 'lbl ghost'; d.textContent = 'ESTE PODRÍAS SER TÚ';
+  const o = new CSS2DObject(d); o.position.set(0, 3.2, 0); ghost.add(o); ghost.userData.label = o; }
+function addLabel(g, cls) {
+  if (g.userData.label) { g.userData.label.element.className = 'lbl ' + cls; return; }
+  const d = document.createElement('div'); d.className = 'lbl ' + cls; d.textContent = '@' + g.userData.r.user + ' · ' + fmt(g.userData.r.km) + ' km';
+  const o = new CSS2DObject(d); o.position.set(0, 3.2, 0); g.add(o); g.userData.label = o;
+}
+
+// ---------------------------------------------------------------- cámara: volar hacia un punto
+let flight = null;
+let focused = false;
+function flyTo(target, near = 1.6) {
+  // look at the runner from the south and at an angle, so it is seen from the side and not from above
+  const up = target.clone().normalize(), north = new THREE.Vector3(0, 1, 0).addScaledVector(up, -up.y).normalize();
+  const east = new THREE.Vector3(0, 1, 0).cross(up).normalize();
+  const off = up.clone().multiplyScalar(0.5).addScaledVector(north, -0.6).addScaledVector(east, 0.75).normalize();
+  const look = target.clone().addScaledVector(up, 0.25);
+  flight = { from: camera.position.clone(), to: look.clone().addScaledVector(off, near), tFrom: controls.target.clone(), tTo: look, t: 0 };
+  controls.autoRotate = false; focused = true; controls.minDistance = 0.5;
+}
+function flyHome() {
+  flight = { from: camera.position.clone(), to: camera.position.clone().normalize().multiplyScalar(homeDist()), tFrom: controls.target.clone(), tTo: new THREE.Vector3(), t: 0 };
+  focused = false; controls.minDistance = 11.2;
+}
+const startDir = toVec(LAT + 8, lonOf(RUN[0].km) - 25, 1).normalize();
+// distance at which the whole globe fits the screen (on a vertical phone the width is what limits it)
+const homeDist = () => { const hf = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect)); return Math.max(26, R * 1.25 / Math.sin(hf)); };
+controls.maxDistance = 120;
+camera.position.copy(startDir.multiplyScalar(homeDist()));
+
+// ---------------------------------------------------------------- UI
+// movement vs. before the latest video
+const move = (r) => r.prev == null ? { cls: 'nwc', txt: 'NUEVO', long: '¡Nuevo en la clasificación!' }
+  : r.prev > r.pos ? { cls: 'upc', txt: '▲' + (r.prev - r.pos), long: `▲ Subió ${r.prev - r.pos} (#${r.prev} → #${r.pos})` }
+  : r.prev < r.pos ? { cls: 'dnc', txt: '▼' + (r.pos - r.prev), long: `▼ Bajó ${r.pos - r.prev} (#${r.prev} → #${r.pos})` }
+  : { cls: 'eqc', txt: '=', long: `Se mantiene en #${r.pos}` };
+// medals: the first 3 to reach each place (computed and kept by make_data.py)
+const MEDAL = ['🥇', '🥈', '🥉'], MEDAL_TXT = ['Primer lugar', 'Segundo lugar', 'Tercer lugar'];
+const MEDALS = window.LGV.medals || {};
+const medalsOf = (user) => Object.entries(MEDALS).flatMap(([p, us]) => (us.indexOf(user) >= 0 ? [[us.indexOf(user), p]] : [])).sort((a, b) => a[0] - b[0]);
+// who to catch next: the runner just above; on equal comments, one more passes them
+const rivalOf = (r) => { if (r.pos === 1) return null; const a = RUN[r.pos - 2]; return { a, need: Math.max(1, a.comments - r.comments + 1) }; };
+const rivalText = (r) => { const v = rivalOf(r); if (!v) return 'Récord mundial: nadie te alcanza… todavía.';
+  return `Te ${v.need === 1 ? 'falta' : 'faltan'} <b>${fmt(v.need)} ${v.need === 1 ? 'comentario' : 'comentarios'}</b> para pasar a <b>@${v.a.user}</b> (#${v.a.pos}).`; };
+
+const list = document.getElementById('list');
+let boardMode = 'top';
+function renderBoard() {
+  list.innerHTML = '';
+  const rows = boardMode === 'top' ? RUN.slice(0, 10)
+    : [...RUN].sort((a, b) => b.last - a.last || a.pos - b.pos).slice(0, 10); // who ran the most with the latest video
+  rows.forEach((r) => {
+    const m = move(r), li = document.createElement('li'); li.dataset.user = r.user;
+    li.innerHTML = `<span class="p">#${r.pos}</span><span class="u">@${r.user}</span>` +
+      (boardMode === 'top' ? `<span class="k">${fmt(r.km)} km</span>` : `<span class="k">+${fmt(r.last * 10)} km</span>`) +
+      `<span class="m ${m.cls}">${m.txt}</span>`;
+    li.classList.toggle('sel', selected && selected.userData.r.user === r.user);
+    li.onclick = () => select(r.user); list.appendChild(li);
+  });
+}
+document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => {
+  boardMode = b.dataset.m; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b)); renderBoard(); }));
+let selected = null;
+renderBoard();
+function select(user) {
+  const g = runners.find((g) => g.userData.r.user.toLowerCase() === user.toLowerCase().replace(/^@/, ''));
+  if (!g) return false;
+  if (selected && selected !== g) { const r0 = selected.userData.r; if (r0.pos > 3) { selected.remove(selected.userData.label); selected.userData.label = null; } else addLabel(selected, r0.pos === 1 ? 'lead' : ''); }
+  selected = g; addLabel(g, 'me');
+  const r = g.userData.r, lap = Math.floor(r.km / LAP) + 1, pct = (r.km % LAP) / LAP * 100;
+  document.getElementById('cpos').textContent = '#' + r.pos + (r.pos === 1 ? ' · primer lugar' : '');
+  document.getElementById('cwho').textContent = '@' + r.user;
+  document.getElementById('ckm').textContent = fmt(r.km) + ' km';
+  document.getElementById('ccom').textContent = fmt(r.comments);
+  document.getElementById('cplace').textContent = placeAt(r.km);
+  document.getElementById('cbar').style.width = Math.max(1, pct) + '%';
+  document.getElementById('clap').textContent = 'Vuelta ' + lap;
+  document.getElementById('cpct').textContent = pct.toFixed(1) + '% de 40.000 km';
+  const st = document.getElementById('cstate');
+  st.textContent = g.userData.running ? 'CORRIENDO' : 'CAMINANDO';
+  st.style.background = g.userData.running ? '#7CFF6A' : '#C9D3E6';
+  const m = move(r), mv = document.getElementById('cmove');
+  mv.textContent = m.txt === '=' ? '= IGUAL' : m.txt; mv.style.background = { upc: '#7CFF6A', dnc: '#FF8A8A', nwc: '#FFD23F', eqc: '#C9D3E6' }[m.cls];
+  document.getElementById('crival').innerHTML = rivalText(r);
+  const md = medalsOf(r.user);
+  document.getElementById('cmedals').innerHTML = md.length ? md.map(([i, p]) => `<span title="${MEDAL_TXT[i]} en llegar a ${p}">${MEDAL[i]} ${p}</span>`).join('') : '<em>Llega primero a un lugar y gana tu medalla</em>';
+  hideGhost();
+  document.getElementById("cmine").style.display = me === r.user ? "block" : "none";
+  document.getElementById("iam").style.display = ONLINE && me !== r.user ? "block" : "none";
+  document.getElementById('card').style.display = 'block';
+  document.querySelectorAll('#board li').forEach((li) => li.classList.toggle('sel', li.dataset.user === r.user));
+  flyTo(g.position);
+  return true;
+}
+document.getElementById('cx').onclick = () => { document.getElementById('card').style.display = 'none'; flyHome(); };
+document.getElementById('home').onclick = () => flyHome();
+
+// quick camera buttons
+document.getElementById('vLead').onclick = () => select(RUN[0].user);
+document.getElementById('vPack').onclick = () => flyTo(toVec(LAT, START_LON - 2.6, R), 4.2);
+document.getElementById('vNext').onclick = () => { // jump to the next runner down the ranking
+  const i = selected ? RUN.findIndex((r) => r.user === selected.userData.r.user) : -1; select(RUN[(i + 1) % RUN.length].user); };
+
+// someone who is not in the race yet: gray runner at CDMX + how to enter
+const IG = `https://www.instagram.com/${window.LGV.account || 'lagranvuelta_'}/`;
+function showGhost(name) {
+  if (selected) { const r0 = selected.userData.r; if (r0.pos > 3) { selected.remove(selected.userData.label); selected.userData.label = null; } else addLabel(selected, r0.pos === 1 ? 'lead' : ''); selected = null; }
+  document.getElementById('card').style.display = 'none';
+  ghost.visible = true; ghost.userData.label.element.textContent = name ? '@' + name + ' · ¿TÚ?' : 'ESTE PODRÍAS SER TÚ';
+  document.getElementById('gwho').textContent = name ? '@' + name : '';
+  document.getElementById('ghostcard').style.display = 'block';
+  flyTo(ghost.position);
+}
+// ---------------------------------------------------------------- verify your @ with a code commented on Instagram
+const CFG = window.LGV_CONFIG || {}, ONLINE = !!(CFG.supabaseUrl && CFG.supabaseKey);
+let me = localStorage.getItem('lgv_me'), poller = null;
+const $ = (id) => document.getElementById(id);
+async function rpc(fn, args) {
+  const r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args),
+    headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + CFG.supabaseKey, 'Content-Type': 'application/json' } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.message || 'No se pudo conectar');
+  return Array.isArray(j) ? j[0] : j;
+}
+function toast(t, ms = 3500) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (el.style.display = 'none'), ms); }
+function showMe() { const c = $('meChip'); if (me) { c.textContent = '✅ @' + me; c.style.display = 'inline-block'; } else c.style.display = 'none'; }
+function vstate(txt, cls = '') { const s = $('vstate'); s.textContent = txt; s.className = cls; }
+function openVerify(claim) {
+  $('vuser').textContent = claim.user; $('vcode').textContent = claim.code;
+  $('vopen').href = window.LGV.latest || IG; $('verify').style.display = 'grid';
+  vstate('⏳ Esperando tu comentario…'); poll(claim);
+}
+async function startVerify(user) {
+  user = (user || '').trim().replace(/^@+/, '').toLowerCase(); if (!user) return;
+  $('vuser').textContent = user; $('vcode').textContent = 'GV-····'; $('verify').style.display = 'grid'; vstate('Creando tu código…');
+  try { const c = await rpc('start_claim', { p_username: user });
+    const claim = { id: c.claim_id, code: c.claim_code, user: c.claim_user, t: Date.now() };
+    localStorage.setItem('lgv_claim', JSON.stringify(claim)); openVerify(claim);
+  } catch (e) { vstate('⚠️ ' + e.message, 'bad'); }
+}
+function poll(claim) {
+  clearInterval(poller);
+  const check = async () => {
+    try { const s = await rpc('claim_status', { p_id: claim.id });
+      if (s && s.claim_status === 'verified') return verified(claim.user);
+      if (!s || s.claim_status === 'expired') { clearInterval(poller); localStorage.removeItem('lgv_claim'); vstate('⌛ El código caducó (2 horas). Pide uno nuevo.', 'bad'); }
+    } catch (e) { /* keep trying */ }
+  };
+  check(); poller = setInterval(check, 6000);
+}
+function verified(user) {
+  clearInterval(poller); localStorage.removeItem('lgv_claim'); localStorage.setItem('lgv_me', user); me = user; showMe();
+  vstate('✅ ¡Listo, @' + user + '! Ya eres tú.', 'ok');
+  setTimeout(() => { $('verify').style.display = 'none';
+    if (RUN.some((r) => r.user === user)) { select(user); toast('🏃 ¡Hola @' + user + '! Este es tu corredor'); }
+    else { showGhost(user); toast('¡Ya estás dentro! Tu corredor aparece en la próxima actualización', 5000); } }, 1400);
+}
+$('vcode').onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('vcode').textContent).then(() => ($('vtap').textContent = '¡Copiado! ✓')); };
+$('vsent').onclick = () => { vstate('🔎 Buscando tu comentario… puede tardar hasta un minuto'); const c = JSON.parse(localStorage.getItem('lgv_claim') || 'null'); if (c) poll(c); };
+$('vnot').onclick = () => { clearInterval(poller); localStorage.removeItem('lgv_claim'); $('verify').style.display = 'none'; };
+$('iam').onclick = () => selected && startVerify(selected.userData.r.user);
+$('giam').onclick = () => startVerify($('gwho').textContent);
+$('meChip').onclick = () => (RUN.some((r) => r.user === me) ? select(me) : showGhost(me));
+if (!ONLINE) $('giam').style.display = 'none';
+showMe();
+{ const c = JSON.parse(localStorage.getItem('lgv_claim') || 'null'); // a code still waiting from before
+  if (ONLINE && c && Date.now() - c.t < 2 * 3600e3) setTimeout(() => openVerify(c), 1200); }
+
+function hideGhost() { ghost.visible = false; document.getElementById('ghostcard').style.display = 'none'; }
+document.getElementById('gx').onclick = () => { hideGhost(); flyHome(); };
+document.getElementById('gfollow').href = IG;
+
+// ---------------------------------------------------------------- card for stories (1080x1920)
+const ACC = window.LGV.account || 'lagranvuelta_';
+const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+function storyCard(g) {
+  const r = g.userData.r, W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), INK = '#1A0A10';
+  const T = (s, px, py, size, fill, o = {}) => { x.font = `${o.w || 900} ${size}px ${o.f || '"Arial Black", Impact, sans-serif'}`; x.textAlign = o.a || 'center'; x.textBaseline = 'middle';
+    x.lineJoin = 'round'; if (o.stroke !== 0) { x.lineWidth = o.stroke || size * 0.2; x.strokeStyle = INK; x.strokeText(s, px, py); } x.fillStyle = fill; x.fillText(s, px, py); };
+  const fitT = (s, px, py, size, max, fill, o) => { x.font = `${o && o.w || 900} ${size}px ${o && o.f || '"Arial Black", sans-serif'}`; while (x.measureText(s).width > max && size > 20) { size -= 2; x.font = `${o && o.w || 900} ${size}px ${o && o.f || '"Arial Black", sans-serif'}`; } T(s, px, py, size, fill, o); };
+  const box = (bx, by, bw, bh, fill, rad = 34) => { x.fillStyle = INK; x.beginPath(); x.roundRect(bx, by + 10, bw, bh, rad); x.fill();
+    x.fillStyle = fill; x.lineWidth = 9; x.strokeStyle = INK; x.beginPath(); x.roundRect(bx, by, bw, bh, rad); x.fill(); x.stroke(); };
+  const circ = (cx, cy, rr, fill, lw = 10) => { x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.fillStyle = fill; x.fill(); x.lineWidth = lw; x.strokeStyle = INK; x.stroke(); };
+  // background + stars
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1C1650'); bg.addColorStop(1, '#7B3FD1'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 90; i++) { x.beginPath(); x.arc((i * 197) % W, (i * 263) % H, 2 + (i % 3), 0, 7); x.fillStyle = 'rgba(255,255,255,.6)'; x.fill(); }
+  // planet at the bottom with the dashed route
+  circ(540, 2350, 1050, '#4FA8E8', 14);
+  x.save(); x.beginPath(); x.arc(540, 2350, 1043, 0, 7); x.clip();
+  for (const [lx, ly, lr] of [[160, 1420, 260], [820, 1380, 300], [500, 1600, 200]]) { circ(lx, ly, lr, '#7CC86A', 10); }
+  x.setLineDash([46, 30]); x.lineWidth = 14; x.strokeStyle = '#F2741E'; x.beginPath(); x.arc(540, 2350, 830, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); x.restore();
+  // title
+  T('LA GRAN VUELTA', 540, 150, 104, '#FFFFFF', { stroke: 22 });
+  T('ASÍ VA MI CORREDOR', 540, 255, 52, '#FFD23F', { stroke: 13 });
+  const md = medalsOf(r.user), cnt = [0, 1, 2].map((i) => md.filter((m) => m[0] === i).length);
+  if (md.length) T(cnt.map((n, i) => (n ? `${MEDAL[i]} ${n}` : '')).filter(Boolean).join('    '), 540, 350, 64, '#FFFFFF', { stroke: 12 });
+  // big chibi runner (same colours as on the globe)
+  const cx = 540, by = 990, run = g.userData.running;
+  x.save(); x.translate(cx, by); x.rotate(run ? -0.06 : 0);
+  const leg = (dx, ang) => { x.save(); x.translate(dx, 150); x.rotate(ang); x.fillStyle = '#2A2F6A'; x.lineWidth = 10; x.strokeStyle = INK; x.beginPath(); x.roundRect(-34, 0, 68, 170, 34); x.fill(); x.stroke(); x.restore(); };
+  leg(-55, run ? 0.5 : 0.15); leg(55, run ? -0.55 : -0.15);
+  x.fillStyle = hex(g.userData.shirt); x.lineWidth = 12; x.strokeStyle = INK; x.beginPath(); x.roundRect(-130, -60, 260, 260, 120); x.fill(); x.stroke();
+  T('#' + r.pos, 0, 75, 92, INK, { stroke: 0 });
+  circ(0, -250, 200, hex(g.userData.skin), 12);
+  x.fillStyle = '#2A1A14'; x.beginPath(); x.arc(0, -262, 206, Math.PI * 1.02, Math.PI * 1.98); x.closePath(); x.fill(); x.lineWidth = 12; x.stroke();
+  for (const dx of [-72, 72]) { x.fillStyle = INK; x.beginPath(); x.ellipse(dx, -215, 30, 42, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(dx + 10, -232, 11, 0, 7); x.fill(); }
+  x.fillStyle = '#F27A9A'; for (const dx of [-120, 120]) { x.globalAlpha = .55; x.beginPath(); x.ellipse(dx, -160, 30, 18, 0, 0, 7); x.fill(); } x.globalAlpha = 1;
+  x.lineWidth = 9; x.strokeStyle = INK; x.beginPath(); x.arc(0, -165, 34, 0.15 * Math.PI, 0.85 * Math.PI); x.stroke();
+  x.restore();
+  if (run) for (const [lx, ly] of [[300, 900], [270, 1000], [310, 1100]]) { x.lineWidth = 12; x.strokeStyle = '#fff'; x.lineCap = 'round'; x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx - 90, ly); x.stroke(); }
+  // @handle
+  box(110, 1330, 860, 120, '#FFFFFF'); fitT('@' + r.user, 540, 1390, 64, 800, INK, { stroke: 0, w: 'bold', f: 'Verdana, sans-serif' });
+  // stats
+  box(80, 1490, 920, 300, '#1E2A66');
+  T(fmt(r.km) + ' KM', 540, 1555, 92, '#7CFF6A', { stroke: 16 });
+  T((r.pos === 1 ? 'PRIMER LUGAR · ' : `PUESTO #${r.pos} · `) + placeAt(r.km), 540, 1650, 44, '#FFFFFF', { stroke: 10 });
+  const pct = (r.km % LAP) / LAP; x.fillStyle = '#ddd'; x.lineWidth = 7; x.strokeStyle = INK; x.beginPath(); x.roundRect(170, 1715, 740, 40, 20); x.fill(); x.stroke();
+  x.fillStyle = '#7CFF6A'; x.beginPath(); x.roundRect(174, 1719, Math.max(40, 732 * pct), 32, 16); x.fill();
+  T(`VUELTA ${Math.floor(r.km / LAP) + 1} · ${(pct * 100).toFixed(1)}%`, 540, 1736, 26, INK, { stroke: 0 });
+  // call to action
+  box(60, 1815, 960, 90, '#F2741E', 26); fitT(`SIGUE A @${ACC} Y COMENTA CORRO`, 540, 1861, 46, 900, '#FFFFFF', { stroke: 10 });
+  return c;
+}
+let cardBlob = null;
+document.getElementById('share').onclick = () => {
+  if (!selected) return;
+  storyCard(selected).toBlob((b) => { cardBlob = b; document.getElementById('shot').src = URL.createObjectURL(b); document.getElementById('modal').style.display = 'grid'; }, 'image/png');
+};
+const fileName = () => `lagranvuelta-${selected.userData.r.user}.png`;
+const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(cardBlob); a.download = fileName(); a.click(); };
+document.getElementById('doSave').onclick = download;
+document.getElementById('doShare').onclick = async () => {
+  const file = new File([cardBlob], fileName(), { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: `Voy #${selected.userData.r.pos} en La Gran Vuelta 🏃 @${ACC}` }); } catch (e) {} }
+  else download(); // on a computer there is no share sheet: download it
+};
+document.getElementById('doClose').onclick = () => (document.getElementById('modal').style.display = 'none');
+const q = document.getElementById('q'), sugg = document.getElementById('sugg');
+const placeSugg = () => { const b = q.getBoundingClientRect(); sugg.style.top = b.bottom + 6 + 'px'; };
+q.addEventListener('input', () => {
+  const s = q.value.trim().toLowerCase().replace(/^@/, '');
+  sugg.innerHTML = ''; if (!s) { sugg.style.display = 'none'; return; }
+  const hits = RUN.filter((r) => r.user.toLowerCase().includes(s)).slice(0, 8);
+  if (!hits.length) { const d = document.createElement('div'); d.textContent = `@${s} todavía no corre · ver cómo entrar`; d.onclick = () => { sugg.style.display = 'none'; showGhost(s); }; sugg.appendChild(d); }
+  hits.forEach((r) => { const d = document.createElement('div'); d.textContent = `#${r.pos} @${r.user} · ${fmt(r.km)} km`; d.onclick = () => { q.value = '@' + r.user; sugg.style.display = 'none'; select(r.user); }; sugg.appendChild(d); });
+  placeSugg(); sugg.style.display = 'block';
+});
+const go = () => { const s = q.value.trim().toLowerCase().replace(/^@/, ''); const r = RUN.find((r) => r.user.toLowerCase() === s) || RUN.find((r) => r.user.toLowerCase().includes(s)); sugg.style.display = 'none'; if (s && r) select(r.user); else if (s) showGhost(s); };
+document.getElementById('go').onclick = go;
+q.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+
+// tocar un corredor en el globo
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(runners, true)[0]; if (hit) select(hit.object.userData.runner.userData.r.user);
+});
+
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight); });
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
+  // from far away the runners grow so they can be seen; close up they go back to their real size
+  const alt = camera.position.length() - R, grow = THREE.MathUtils.clamp((alt - 2.5) / 3, 1, 4);
+  for (const g of [...runners, ghost]) { const u = g.userData, sp = u.running ? 12 : 5, a = Math.sin(t * sp + u.phase);
+    g.scale.setScalar(u.base * Math.min(grow, u.cap));
+    u.legs[0].rotation.x = a * (u.running ? .9 : .45); u.legs[1].rotation.x = -a * (u.running ? .9 : .45);
+    u.body.position.y = .75 + Math.abs(a) * (u.running ? .18 : .06); }
+  if (flight) { flight.t = Math.min(1, flight.t + dt / 1.6); const k = flight.t < .5 ? 2 * flight.t * flight.t : 1 - (-2 * flight.t + 2) ** 2 / 2;
+    const len = THREE.MathUtils.lerp(flight.from.length(), flight.to.length(), k);
+    camera.position.copy(flight.from.clone().normalize().lerp(flight.to.clone().normalize(), k).normalize().multiplyScalar(len));
+    controls.target.lerpVectors(flight.tFrom, flight.tTo, k); if (flight.t >= 1) flight = null; }
+  else if (focused && camera.position.distanceTo(controls.target) > 8) flyHome(); // zoom out = back to the whole world
+  // hide labels on the far side of the globe; when close, a name over the nearest heads
+  const cam = camera.position.clone().normalize();
+  const near = new Set();
+  if (alt < 4.5) runners.map((g) => [g, g.getWorldPosition(new THREE.Vector3()).distanceToSquared(camera.position)])
+    .sort((a, b) => a[1] - b[1]).slice(0, 24).forEach(([g]) => near.add(g));
+  scene.traverse((o) => { if (!o.isCSS2DObject) return;
+    const w = o.getWorldPosition(new THREE.Vector3()), front = w.normalize().dot(cam) > 0.25;
+    const g = o.parent, show = front && g.visible && (!o.userData.mini || (near.has(g) && !g.userData.label));
+    o.element.style.visibility = show ? 'visible' : 'hidden'; });
+  controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
+});
+
+worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpdate = true; document.getElementById('loading').remove();
+  if (me && RUN.some((r) => r.user === me) && !localStorage.getItem('lgv_claim')) setTimeout(() => select(me), 1200); }); // go straight to your runner
+</script>
+</body>
+</html>
