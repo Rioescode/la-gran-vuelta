@@ -183,6 +183,10 @@ const fmt = (n) => Math.floor(n).toLocaleString('es-MX');
 // odometer: km with meters, so you can watch it go up (≈3 m/s running, ≈0.3 m/s walking)
 const fmtKm = (n) => n.toLocaleString('es-MX', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' km';
 
+// if the data file didn't arrive (bad connection), fetch it again before starting
+if (!window.LGV) { for (let i = 0; i < 4 && !window.LGV; i++) { try {
+  const t = await (await fetch('data.js?v=' + Date.now(), { cache: 'no-store' })).text(); (0, eval)(t); } catch (e) { await new Promise((r) => setTimeout(r, 1500)); } } }
+if (!window.LGV) { document.getElementById('loading').textContent = 'Sin conexión · recarga la página'; throw new Error('sin datos'); }
 const RUN = window.LGV.runners;
 // Real time: every comment puts 1 hour in the runner's tank. While there are hours left they RUN at
 // 10 km/h; when the tank is empty they WALK at 1 km/h, and never stop. segs = running stretches, in
@@ -1025,7 +1029,8 @@ setInterval(() => { if (replay || live) return; for (const g of runners) { g.use
 let replay = null;
 // 📺 EN VIVO: the camera rides with one runner and the last hour of the race plays sped up, in a loop,
 // so you can actually see everyone run, overtake and walk. Real speeds, only the clock goes faster.
-const LIVE_SPEED = 1800, LIVE_WINDOW = 360;          // ×1800: one real second = 30 minutes of race; loop = last 6 hours
+const LIVE_SPEED = 900, LIVE_WINDOW = 360;           // ×900: one real second = 15 minutes of race; loop = last 6 hours
+const SHOT = 0.016, SHOT_NEAR = 0.03;               // a static side shot covers ~10 km of track; cut when the runner reaches the edge
 let live = null;
 function startLive() {
   if (replay) return;
@@ -1034,7 +1039,7 @@ function startLive() {
   select(target.userData.r.user);
   live = { g: target, t0: nowMin() - LIVE_WINDOW, start: performance.now() };
   LANE_SCALE = 0.06;                                   // pack squeezed into the middle of the track
-  flyTo(target.position, 0.03, 0.2);
+  live.cut = true;
   document.getElementById('vLive').textContent = '⏹ SALIR'; document.getElementById('clock').style.display = 'block';
 }
 function stopLive() {
@@ -1047,9 +1052,15 @@ function stepLive() {
   if (t > nowMin()) { live.start = performance.now(); live.t0 = nowMin() - LIVE_WINDOW; t = live.t0; }   // loop
   for (const g of runners) { const r = g.userData.r; placeRunner(g, kmAt(r, t), t);
     g.userData.running = r.segs ? r.segs.some(([a, b]) => t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; }
-  if (!flight) { // camera rides along: move target and camera by the runner's step, keep your angle
-    const up = live.g.position.clone().normalize(), want = live.g.position.clone().addScaledVector(up, 0.002), d = want.clone().sub(controls.target);
-    camera.position.add(d); controls.target.copy(want); setCamUp(up); }
+  // TV-style static camera: the ground stays still and the runners cross the screen; when yours reaches the edge, cut ahead
+  const P = live.g.position, up = P.clone().normalize(), east = Y.clone().cross(up).normalize(), north = Y.clone().addScaledVector(up, -up.y).normalize();
+  const ahead = P.clone().sub(controls.target).dot(east);
+  if (live.cut || ahead > SHOT * 0.55 || ahead < -SHOT * 0.9 || P.distanceTo(controls.target) > SHOT * 2) {
+    live.cut = false; flight = null;
+    const look = P.clone().addScaledVector(east, SHOT * 0.45).addScaledVector(up, 0.002);
+    const off = up.clone().multiplyScalar(0.38).addScaledVector(north, -0.92).normalize();
+    controls.target.copy(look); camera.position.copy(look).addScaledVector(off, SHOT_NEAR); setCamUp(up);
+    controls.minDistance = 0.005; focused = true; }
   const ago = Math.max(0, Math.round(nowMin() - t)), h = Math.floor(ago / 60);
   document.getElementById('clock').textContent = `📺 EN VIVO ×${LIVE_SPEED} · ` + (ago <= 0 ? 'ahora' : h ? `hace ${h} h ${ago % 60} min` : `hace ${ago} min`);
 }
@@ -1323,7 +1334,6 @@ renderer.setAnimationLoop(() => {
       document.querySelectorAll('#board li[data-live="1"]').forEach((li) => { const r = RUN.find((x) => x.user === li.dataset.user);
         if (r) li.querySelector('.k').textContent = kmNow(r).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' km'; });
     } }
-  if (focused && selected && !replay && !live && !flight) road.material.map.offset.x += dt * (isRunning(selected.userData.r) ? 0.9 : 0.1);
   if (flight) { flight.t = Math.min(1, flight.t + dt / 1.6); const k = flight.t < .5 ? 2 * flight.t * flight.t : 1 - (-2 * flight.t + 2) ** 2 / 2;
     const len = THREE.MathUtils.lerp(flight.from.length(), flight.to.length(), k);
     camera.position.copy(flight.from.clone().normalize().lerp(flight.to.clone().normalize(), k).normalize().multiplyScalar(len));
