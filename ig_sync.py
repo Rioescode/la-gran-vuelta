@@ -197,7 +197,16 @@ def standings(src, since, exclude, state, full):
         ps = old.get(m["id"]) or {"counts": {}, "first": {}, "newest": "", "seen": []}
         stop = minus(ps["newest"], OVERLAP) if ps["newest"] else None
         seen = set(ps["seen"])
+        expected = m.get("comments_count") or 0
         cs = src.comments(m["id"], stop)
+        if not stop:  # full read: Instagram sometimes stops sending pages early on big posts; retry and keep the best read
+            for _ in range(2):
+                if len({c["id"] for c in cs}) >= expected * 0.97:
+                    break
+                print(f"    Instagram cortó la lectura ({len(cs)} de {expected}); leyendo otra vez…", flush=True)
+                again = src.comments(m["id"], None)
+                if len(again) > len(cs):
+                    cs = again
         uniq = {}
         for c in cs:  # Instagram can repeat a comment between pages while new ones arrive
             uniq.setdefault(c["id"], c)
@@ -217,6 +226,8 @@ def standings(src, since, exclude, state, full):
         ps["newest"] = newest
         ps["seen"] = sorted(c["id"] for c in cs if newest and c["timestamp"] >= minus(newest, OVERLAP))
         state["posts"][m["id"]] = ps
+        if expected and sum(ps["counts"].values()) < expected * 0.93:
+            state.setdefault("_short", []).append(m["id"])
         print(f"  post {i + 1}/{len(posts)} ({m['timestamp'][:10]}): {'completo' if not stop else 'nuevos'} +{added}"
               f" (Instagram dice {m.get('comments_count', '?')} en total)", flush=True)
         for u, n in ps["counts"].items():
@@ -273,6 +284,12 @@ def main():
             or nowdt - datetime.datetime.fromisoformat(last_full) > datetime.timedelta(hours=3))
     print("Conteo completo." if full else f"Conteo rápido (solo comentarios nuevos; el completo fue {last_full}).")
     me, posts, rows = standings(src, since, exclude, state, full)
+    if state.pop("_short", None) and not full and "--fixture" not in args:
+        # a post doesn't add up against Instagram's own total (a read was cut short before): recount everything now
+        print("Algún post no cuadra con el total de Instagram: conteo completo para corregirlo.", flush=True)
+        full = True
+        me, posts, rows = standings(src, since, exclude, state, full)
+    state.pop("_short", None)
     if full:
         state["last_full"] = now
     if "--fixture" not in args:
