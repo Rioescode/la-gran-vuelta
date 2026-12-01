@@ -67,6 +67,25 @@
   .iam { display:block; width:100%; margin-top:8px; padding:9px; font:900 15px "Arial Black", sans-serif; color:var(--ink); background:var(--yellow); border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; }
   .mine { display:none; margin-top:8px; padding:6px 10px; text-align:center; font:bold 14px Verdana, sans-serif; background:#B9FFB0; border:3px solid var(--ink); border-radius:12px; }
   #meChip { display:none; background:#B9FFB0; }
+  #vEnergy { background:#B9FFB0; }
+  #vEnergy.ready { background:var(--yellow); animation:pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform:scale(1.08); box-shadow:0 5px 0 var(--ink), 0 0 0 6px rgba(255,210,63,.45); } }
+  #energy { position:fixed; inset:0; z-index:26; display:none; place-items:center; background:rgba(10,5,30,.75); }
+  #energy .box { position:relative; width:min(420px,94vw); max-height:88vh; overflow:auto; padding:16px; font:14px Verdana, sans-serif; color:var(--ink); }
+  #energy h2 { margin:0 0 8px; font:900 24px "Arial Black", sans-serif; }
+  #ex { position:absolute; right:10px; top:8px; border:0; background:none; font-size:24px; cursor:pointer; }
+  .esec { margin-top:10px; padding:10px 12px; background:#FFF4C8; border:3px solid var(--ink); border-radius:14px; }
+  .esec > b { font:900 16px "Arial Black", sans-serif; } .esec p { margin:5px 0; line-height:1.35; } .esec .small { font-size:12px; }
+  .esec .q { font-weight:bold; font-size:15px; }
+  .erow { display:flex; gap:6px; margin-top:6px; } .erow input { flex:1; min-width:0; padding:8px; font:bold 13px Verdana, sans-serif; border:3px solid var(--ink); border-radius:10px; }
+  .ebtn { padding:8px 12px; font:900 14px "Arial Black", sans-serif; color:var(--ink); background:var(--yellow); border:3px solid var(--ink); border-radius:12px; box-shadow:0 3px 0 var(--ink); cursor:pointer; }
+  .ebtn.big { display:block; width:100%; margin-top:8px; padding:12px; font-size:16px; background:var(--green); }
+  .ebtn:disabled { background:#ddd; cursor:default; }
+  .dots { display:flex; gap:5px; margin:6px 0; } .dots span { flex:1; padding:5px 0; text-align:center; font:900 13px "Arial Black", sans-serif; background:#fff; border:3px solid var(--ink); border-radius:9px; }
+  .dots span.on { background:var(--orange); color:#fff; }
+  .opt { position:relative; display:flex; width:100%; margin-top:6px; padding:10px 12px; overflow:hidden; font:900 15px "Arial Black", sans-serif; color:var(--ink); text-align:left; background:#fff; border:3px solid var(--ink); border-radius:12px; cursor:pointer; }
+  .opt:disabled { cursor:default; } .opt.mine { outline:4px solid var(--orange); }
+  .opt i { position:absolute; left:0; top:0; bottom:0; background:#FFD23F99; } .opt span, .opt em { position:relative; } .opt em { margin-left:auto; font-style:normal; }
   #fresh { position:fixed; z-index:30; left:50%; top:30%; transform:translateX(-50%); display:none; padding:10px 18px; font:900 16px "Arial Black", sans-serif; background:var(--yellow); cursor:pointer; }
   #clock { position:fixed; z-index:30; left:50%; bottom:70px; transform:translateX(-50%); display:none; padding:8px 18px; font:900 22px "Arial Black", sans-serif; background:var(--yellow); }
   #vFollow { position:fixed; z-index:30; left:50%; bottom:122px; transform:translateX(-50%); display:none; padding:8px 16px; font:900 16px "Arial Black", sans-serif; background:#fff; cursor:pointer; }
@@ -143,7 +162,7 @@
   <p class="small">Sin comentarios tu corredor camina, pero nunca se detiene.</p>
   <a id="gfollow" target="_blank" rel="noopener">SEGUIR A @lagranvuelta_</a>
   <button class="iam" id="giam">✋ ENTRAR A LA CARRERA</button></div>
-<div id="views"><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vLive">📺 EN VIVO</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="vDream">👻 ¿DÓNDE IRÍA YO?</button><button class="chip" id="meChip"></button></div>
+<div id="views"><button class="chip" id="vEnergy">⚡ ENERGÍA</button><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vLive">📺 EN VIVO</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="vDream">👻 ¿DÓNDE IRÍA YO?</button><button class="chip" id="meChip"></button></div>
 <div id="toast" class="chip"></div>
 <button id="fresh" class="chip">🔄 Hay datos nuevos · toca para actualizar</button>
 <div id="clock" class="chip"></div><button id="vFollow" class="chip"></button>
@@ -158,6 +177,7 @@
 </div></div>
 <div id="modal"><div class="box chip"><img id="shot" alt="Tu corredor"><div class="btns"><button id="doShare">COMPARTIR</button><button id="doSave">DESCARGAR</button><button id="doClose">✕</button></div>
   <p>Súbela a tu historia y menciona a <b>@lagranvuelta_</b>: compartir le da energía a tu corredor.</p></div></div>
+<div id="energy"><div class="box chip"><button id="ex">✕</button><h2>⚡ GANA ENERGÍA</h2><div id="ebody"></div></div></div>
 <div id="cta" class="chip">COMENTA = 1 HORA CORRIENDO</div>
 
 <script src="config.js"></script>
@@ -306,7 +326,7 @@ function paintLand(x, P, ppd, box, path) {
   for (const lat of [-90, 90]) { const [, py] = P(0, lat * 0.78); x.fillStyle = '#FFFFFF'; // polar caps
     if (lat > 0) x.fillRect(ax, P(0, 90)[1], bx - ax, py - P(0, 90)[1]); else x.fillRect(ax, py, bx - ax, P(0, -90)[1] - py); }
   // mountains: little ink peaks with snow along each chain (only on the world view; up close there are 3D mountains)
-  if (ppd > 60) { x.restore(); return; }
+  if (ppd > 200) { x.restore(); return; }
   const pk = Math.max(5, ppd * 0.55), step = 1.4;
   x.lineJoin = 'round'; x.lineWidth = Math.max(1.5, pk * 0.16);
   for (const chain of RANGES) for (let i = 0; i < chain.length - 1; i++) {
@@ -586,12 +606,14 @@ async function loadLand50() {
 }
 const seaAt = (lat) => { const k = Math.abs(lat) / 90; const c1 = [0x4F, 0xA8, 0xE8], c2 = [0x2F, 0x78, 0xD0];
   return `rgb(${c1.map((v, i) => Math.round(v + (c2[i] - v) * k)).join(',')})`; };
-async function buildPatch(lat0, lon0) {
+async function buildPatch(lat0, lon0, HL = 4) {
   patchBusy = true;
+  lat0 = Math.max(-89 + HL, Math.min(89 - HL, lat0));   // big patches must not run past the poles
   try {
     const rings = await loadLand50();
-    const HL = 4, WL = 4 / Math.max(0.3, Math.cos(lat0 * Math.PI / 180));   // half size in degrees
-    const S = 2048, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    // half size in degrees: it grows with the altitude, so the land is always sharp (the world image alone is blurry up close)
+    const WL = Math.min(80, HL / Math.max(0.3, Math.cos(lat0 * Math.PI / 180)));
+    const S = HL > 4 ? 3072 : 2048, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
     const P = (lo, la) => [(lo - (lon0 - WL)) / (2 * WL) * S, ((lat0 + HL) - la) / (2 * HL) * S];
     const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, seaAt(lat0 + HL)); g.addColorStop(1, seaAt(lat0 - HL));
     x.fillStyle = g; x.fillRect(0, 0, S, S);
@@ -607,11 +629,11 @@ async function buildPatch(lat0, lon0) {
     x.globalCompositeOperation = 'destination-in';
     const r = x.createRadialGradient(S / 2, S / 2, S * 0.36, S / 2, S / 2, S * 0.5); r.addColorStop(0, '#000'); r.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = r; x.fillRect(0, 0, S, S);
-    const MS = 1024, mc = document.createElement('canvas'); mc.width = mc.height = MS; const mx = mc.getContext('2d');
+    const MS = HL > 4 ? 2048 : 1024, mc = document.createElement('canvas'); mc.width = mc.height = MS; const mx = mc.getContext('2d');
     mx.scale(MS / S, MS / S);
     const fc = document.createElement('canvas'); fc.width = fc.height = MS; const fx = fc.getContext('2d');
     fx.fillStyle = '#000'; fx.fillRect(0, 0, MS, MS); fx.filter = 'blur(14px)'; fx.scale(MS / S, MS / S);
-    fx.strokeStyle = '#fff'; fx.lineWidth = 70; fx.stroke(path); fx.fillStyle = '#000'; fx.filter = 'none'; fx.fill(path);
+    fx.strokeStyle = '#fff'; fx.lineWidth = 70 * Math.sqrt(4 / HL) * S / 2048; fx.stroke(path); fx.fillStyle = '#000'; fx.filter = 'none'; fx.fill(path);
     mx.fillStyle = '#fff'; mx.fillRect(0, 0, S, S); mx.fillStyle = '#000'; mx.fill(path); mx.lineWidth = 8; mx.strokeStyle = '#000'; mx.stroke(path);
     const md = mx.getImageData(0, 0, MS, MS), fd = fx.getImageData(0, 0, MS, MS).data;
     for (let i = 0; i < md.data.length; i += 4) { md.data[i + 1] = fd[i]; md.data[i + 2] = 0; md.data[i + 3] = 255; }
@@ -620,7 +642,7 @@ async function buildPatch(lat0, lon0) {
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const geo = new THREE.SphereGeometry(R * 1.00008, 96, 96, (lon0 - WL + 180) * Math.PI / 180, 2 * WL * Math.PI / 180, (90 - lat0 - HL) * Math.PI / 180, 2 * HL * Math.PI / 180);
     const mesh = new THREE.Mesh(geo, toon(0xffffff, { map: tex, transparent: true, depthWrite: false }));
-    const wmat = waterMat.clone(); wmat.uniforms.uMask.value = maskTex;
+    const wmat = waterMat.clone(); wmat.uniforms.uMask.value = maskTex; wmat.uniforms.uK.value = new THREE.Vector2(Math.round(14 * WL / 4), Math.round(14 * HL / 4));
     const water = new THREE.Mesh(new THREE.SphereGeometry(R * 1.00014, 96, 96, (lon0 - WL + 180) * Math.PI / 180, 2 * WL * Math.PI / 180, (90 - lat0 - HL) * Math.PI / 180, 2 * HL * Math.PI / 180), wmat);
     if (patch) { globe.remove(patch.mesh, patch.water); patch.mesh.geometry.dispose(); patch.mesh.material.map.dispose(); patch.mesh.material.dispose();
       patch.water.geometry.dispose(); patch.water.material.uniforms.uMask.value.dispose(); patch.water.material.dispose(); }
@@ -630,11 +652,12 @@ async function buildPatch(lat0, lon0) {
   patchBusy = false;
 }
 function updatePatch(alt) {
-  if (patch) patch.mesh.visible = patch.water.visible = alt < 3;
-  if (alt >= 3 || patchBusy) return;
+  if (patch) patch.mesh.visible = patch.water.visible = alt < 5;
+  if (alt >= 5 || patchBusy) return;
   const d = controls.target.lengthSq() > 1 ? controls.target.clone().normalize() : camera.position.clone().normalize();
   const lat = 90 - Math.acos(d.y) * 180 / Math.PI, lon = ((Math.atan2(d.z, -d.x) * 180 / Math.PI) + 360) % 360 - 180;
-  if (!patch || Math.abs(lat - patch.lat0) > patch.HL * 0.45 || Math.abs(((lon - patch.lon0 + 540) % 360) - 180) > patch.WL * 0.45) buildPatch(lat, lon);
+  const HL = alt < 0.5 ? 4 : alt < 1.4 ? 9 : alt < 2.6 ? 16 : 26;
+  if (!patch || patch.HL !== HL || Math.abs(lat - patch.lat0) > patch.HL * 0.45 || Math.abs(((lon - patch.lon0 + 540) % 360) - 180) > patch.WL * 0.45) buildPatch(lat, lon, HL);
 }
 
 // nombres de lugares
@@ -1184,14 +1207,19 @@ function poll(claim) {
   clearInterval(poller);
   const check = async () => {
     try { const s = await rpc('claim_status', { p_id: claim.id });
-      if (s && s.claim_status === 'verified') return verified(claim.user);
+      if (s && s.claim_status === 'verified') return verified(claim.user, claim.id);
       if (!s || s.claim_status === 'expired') { clearInterval(poller); localStorage.removeItem('lgv_claim'); vstate('⌛ El código caducó (2 horas). Pide uno nuevo.', 'bad'); }
     } catch (e) { /* keep trying */ }
   };
   check(); poller = setInterval(check, 6000);
 }
-function verified(user) {
+function verified(user, id) {
   clearInterval(poller); localStorage.removeItem('lgv_claim'); localStorage.setItem('lgv_me', user); me = user; showMe();
+  if (id) { token = id; localStorage.setItem('lgv_token', id);
+    const ref = localStorage.getItem('lgv_ref');
+    if (ref) rpc('lgv_invite', { p_token: id, p_ref: ref }).then((r) => { localStorage.removeItem('lgv_ref');
+      if (r && r.ok) { addHours(user, r.hours); toast(`🤝 ¡Llegaste invitado por @${r.friend}! +2 h para los dos`, 5000); } }).catch(() => {});
+    setTimeout(loadEnergy, 1500); }
   vstate('✅ ¡Listo, @' + user + '! Ya eres tú.', 'ok');
   setTimeout(() => { $('verify').style.display = 'none';
     addNewRunner(user);
@@ -1206,6 +1234,92 @@ $('giam').onclick = () => startVerify($('gwho').textContent);
 $('meChip').onclick = () => (RUN.some((r) => r.user === me) ? select(me) : showGhost(me));
 if (!ONLINE) $('giam').style.display = 'none';
 showMe();
+
+// ---------------------------------------------------------------- ⚡ ENERGÍA: daily check-in with streak, invite a friend, vote
+// The token is the id of the code this browser verified with: only this browser ever saw it.
+let token = localStorage.getItem('lgv_token');
+{ const ref = new URLSearchParams(location.search).get('r');   // arrived through a friend's link
+  if (ref && ref.toLowerCase() !== (me || '').toLowerCase()) localStorage.setItem('lgv_ref', ref.toLowerCase()); }
+const REWARD = (day) => (day >= 7 ? 3 : day >= 3 ? 2 : 1);
+const hTxt = (h) => (h >= 1 ? `+${h} h` : `+${Math.round(h * 60)} min`);
+// show the new hours on the globe right away (the official count adds them within 10 minutes)
+function addHours(user, h) {
+  const r = RUN.find((x) => x.user.toLowerCase() === user.toLowerCase()); if (!r) return;
+  const t = nowMin(), add = h * 60;
+  if (!r.segs) r.segs = [[t, t + add]];
+  else { const last = r.segs[r.segs.length - 1]; if (last[1] >= t) last[1] += add; else r.segs.push([t, t + add]); }
+  const g = runners.find((x) => x.userData.r === r); if (g) { g.userData.running = isRunning(r); placeRunner(g); }
+  if (selected && selected.userData.r === r) select(r.user);
+}
+let meState = null, pollData = null;
+async function loadEnergy() {
+  if (!ONLINE) return;
+  try { meState = token ? await rpc('lgv_me', { p_token: token }) : null; } catch (e) { meState = null; }
+  if (meState && !meState.ok) { meState = null; }
+  try { pollData = await rpc('lgv_poll', { p_token: token || null }); } catch (e) { pollData = null; }
+  const ready = meState && !meState.today, b = $('vEnergy');
+  b.classList.toggle('ready', !!ready || !!(pollData && pollData.id && (pollData.mine === null || pollData.mine === undefined) && meState));
+  b.textContent = ready ? '⚡ ¡RECARGA LISTA!' : '⚡ ENERGÍA';
+  if ($('energy').style.display === 'grid') renderEnergy();
+}
+function renderEnergy() {
+  const box = $('ebody'), who = me || '';
+  let h = '';
+  if (!meState) {
+    h += `<div class="esec"><b>Primero verifica tu @</b><p>Es gratis y toma un minuto: comentas un código en el último video y listo.</p>
+      <div class="erow"><input id="euser" placeholder="tu @ de Instagram" value="${who}"><button id="ever" class="ebtn">✅ VERIFICAR</button></div></div>`;
+  }
+  // 1) daily check-in
+  const st = meState ? meState.streak : 0, today = meState && meState.today, next = today ? st + 1 : st + 1;
+  let dots = ''; for (let d = 1; d <= 7; d++) dots += `<span class="${d <= st ? 'on' : ''}">${d === 7 ? '🔥' : d}</span>`;
+  h += `<div class="esec"><b>⚡ Recarga diaria</b><p>Entra cada día y recarga tu tanque. Días seguidos valen más:
+      +1 h · desde el día 3 +2 h · desde el día 7 +3 h.</p><div class="dots">${dots}</div>
+      <button id="echeck" class="ebtn big" ${!meState || today ? 'disabled' : ''}>${!meState ? '🔒 Verifícate para recargar'
+        : today ? `✅ Ya recargaste hoy · mañana ${hTxt(REWARD(st + 1))}` : `⚡ ¡RECARGAR ENERGÍA! ${hTxt(REWARD(next))}`}</button>
+      ${meState ? `<p class="small">Racha: <b>${st} ${st === 1 ? 'día' : 'días'}</b> · energía ganada en la web: <b>${Math.round(meState.bonus_h * 10) / 10} h</b></p>` : ''}</div>`;
+  // 2) invite
+  const link = `https://lagranvuelta.com/?r=${encodeURIComponent(who || 'tu_usuario')}`;
+  h += `<div class="esec"><b>🤝 Invita a un amigo</b><p>Cuando un amigo entra con tu link y se verifica, <b>ganan +2 h los dos</b>.</p>
+      ${meState ? `<div class="erow"><input readonly value="${link}"><button id="ecopy" class="ebtn">📋 COPIAR</button></div>
+      <p class="small">Amigos que ya entraron: <b>${meState.invites}</b></p>` : '<p class="small">🔒 Verifícate para tener tu link.</p>'}</div>`;
+  // 3) vote
+  if (pollData && pollData.id) {
+    const tot = pollData.options.reduce((a, _, i) => a + (pollData.counts[i] || 0), 0), voted = pollData.mine !== null && pollData.mine !== undefined;
+    h += `<div class="esec"><b>🗳️ Votación · ${voted ? 'ya votaste' : '+30 min por votar'}</b><p class="q">${pollData.question}</p>` +
+      pollData.options.map((o, i) => { const n = pollData.counts[i] || 0, pc = tot ? Math.round(n * 100 / tot) : 0;
+        return `<button class="opt ${pollData.mine === i ? 'mine' : ''}" data-i="${i}" ${voted || !meState ? 'disabled' : ''}>
+          <i style="width:${voted ? pc : 0}%"></i><span>${o}</span>${voted ? `<em>${pc}%</em>` : ''}</button>`; }).join('') +
+      `${!meState ? '<p class="small">🔒 Verifícate para votar.</p>' : `<p class="small">${tot} ${tot === 1 ? 'voto' : 'votos'}</p>`}</div>`;
+  }
+  box.innerHTML = h;
+  if ($('ever')) $('ever').onclick = () => { $('energy').style.display = 'none'; startVerify($('euser').value); };
+  if ($('echeck')) $('echeck').onclick = async () => {
+    const b = $('echeck'); b.disabled = true; b.textContent = '⏳ Recargando…';
+    try { const r = await rpc('lgv_checkin', { p_token: token });
+      if (!r.already) { addHours(me, r.hours); toast(`⚡ ¡${hTxt(r.hours)} en tu tanque, @${me}! Racha: ${r.streak} ${r.streak === 1 ? 'día' : 'días'}`, 5000); }
+    } catch (e) { toast('⚠️ ' + e.message); }
+    loadEnergy();
+  };
+  if ($('ecopy')) $('ecopy').onclick = () => {
+    if (navigator.share) navigator.share({ title: 'La Gran Vuelta', text: '¡Corre conmigo en La Gran Vuelta! 🏃', url: link }).catch(() => {});
+    else navigator.clipboard && navigator.clipboard.writeText(link).then(() => ($('ecopy').textContent = '¡COPIADO! ✓'));
+  };
+  box.querySelectorAll('.opt').forEach((b) => (b.onclick = async () => {
+    box.querySelectorAll('.opt').forEach((x) => (x.disabled = true));
+    try { const r = await rpc('lgv_vote', { p_token: token, p_poll: pollData.id, p_option: +b.dataset.i });
+      if (!r.already) { addHours(me, r.hours); toast(`🗳️ ¡Voto contado! ${hTxt(r.hours)} en tu tanque`, 4000); }
+    } catch (e) { toast('⚠️ ' + e.message); }
+    loadEnergy();
+  }));
+}
+$('vEnergy').onclick = () => { $('energy').style.display = 'grid'; renderEnergy(); loadEnergy(); };
+$('ex').onclick = () => ($('energy').style.display = 'none');
+$('energy').onclick = (e) => { if (e.target.id === 'energy') $('energy').style.display = 'none'; };
+if (!ONLINE) $('vEnergy').style.display = 'none';
+// verified before tokens existed: ask once to verify again so the energy works
+loadEnergy().then(() => { if (me && !token) toast('⚡ Vuelve a verificar tu @ para ganar energía en la web', 5000);
+  else if (meState && !meState.today) setTimeout(() => toast('⚡ ¡Tu recarga diaria está lista! Toca ⚡ arriba', 5000), 4000); });
+setInterval(loadEnergy, 5 * 60e3);
 // verified players who are not in the last count yet also appear on the globe
 if (ONLINE) fetch(`${CFG.supabaseUrl}/rest/v1/rpc/list_players`, { method: 'POST', body: '{}',
   headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + CFG.supabaseKey, 'Content-Type': 'application/json' } })
@@ -1382,7 +1496,7 @@ renderer.setAnimationLoop(() => {
   if (alt < 4.5) runners.map((g) => [g, g.getWorldPosition(new THREE.Vector3()).distanceToSquared(camera.position)])
     .sort((a, b) => a[1] - b[1]).slice(0, 24).forEach(([g]) => near.add(g));
   scene.traverse((o) => { if (!o.isCSS2DObject) return;
-    const w = o.getWorldPosition(new THREE.Vector3()), front = w.normalize().dot(cam) > 0.25;
+    const w = o.getWorldPosition(new THREE.Vector3()), front = w.normalize().dot(cam) > Math.max(0.25, R / camera.position.length());
     if (o.userData.kmTag) { o.element.style.visibility = front && o.userData.on ? 'visible' : 'hidden'; return; }
     if (o === packSign) { o.element.style.visibility = front && alt > 4 ? 'visible' : 'hidden'; return; }
     const g = o.parent, show = front && g.visible && (!o.userData.mini || (near.has(g) && !g.userData.label));
@@ -1405,7 +1519,8 @@ worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpd
     m.uniforms.uMask.value = mt; m.uniforms.uK.value = new THREE.Vector2(90, 45); m.uniforms.uNoise.value = 0; m.uniforms.uVig.value = 0;
     globalWater = new THREE.Mesh(new THREE.SphereGeometry(R * 1.00003, 192, 96), m); globalWater.renderOrder = 0.5; globe.add(globalWater); }
   try { buildRoadside(); } catch (e) { console.warn('paisaje', e); }
-  if (me && RUN.some((r) => r.user === me) && !localStorage.getItem('lgv_claim')) setTimeout(() => select(me), 1200); }); // go straight to your runner
+  // open the page = straight into 📺 EN VIVO, on your runner if you are verified (otherwise the leader)
+  setTimeout(() => { if (!live && !replay && !flight && !focused) startLive(); }, 1200); });
 </script>
 </body>
 </html>

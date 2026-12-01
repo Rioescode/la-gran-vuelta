@@ -32,11 +32,11 @@ def epoch(ts):
 def fill_tank(segs, stamps):
     """Mete 1 hora por comentario, en orden de llegada. Si el corredor ya va corriendo, la hora se
     suma al final de su tramo; si iba caminando, empieza un tramo nuevo desde ese comentario."""
-    for t in sorted(stamps):
+    for t, dur in sorted((x if isinstance(x, tuple) else (x, HOUR)) for x in stamps):   # a stamp: time, or (time, seconds)
         if segs and t <= segs[-1][1]:
-            segs[-1][1] += HOUR
+            segs[-1][1] += dur
         else:
-            segs.append([t, t + HOUR])
+            segs.append([t, t + dur])
     return segs
 
 
@@ -288,20 +288,31 @@ def standings(src, since, exclude, store, full=False):
     idx = {m["id"]: i for i, m in enumerate(posts)}
     per = defaultdict(lambda: [0] * len(posts))   # comentarios de cada @ en cada video
     stamps = defaultdict(list)
-    for u, pid, t in store.export()["rows"]:
+    ex2 = store.export()
+    for u, pid, t in ex2["rows"]:
         if pid not in idx or not u or u.lower() in exclude:
             continue
         per[u][idx[pid]] += 1
         stamps[u].append(t)
+    # energy earned on the website (daily check-in, invites, votes): extra hours in the tank from that moment
+    bonus_h = defaultdict(float)
+    for u, t, h in ex2.get("bonus", []):
+        u = next((k for k in per if k.lower() == u.lower()), u)
+        if u.lower() in exclude:
+            continue
+        per[u]  # a verified player with energy but no comments yet also runs
+        stamps[u].append((int(t), int(float(h) * HOUR)))
+        bonus_h[u] += float(h)
     now = time.time()
     out = []
     for u, vs in per.items():
         n, segs = sum(vs), fill_tank([], stamps[u])
         km = km_at(segs, now)
         ran = sum(max(0, min(e, now) - s) for s, e in segs) / HOUR
-        row = {"user": u, "comments": n, "hours": n, "km": int(km), "run_km": int(ran * RUN_KMH),
+        row = {"user": u, "comments": n, "hours": n + bonus_h.get(u, 0), "km": int(km), "run_km": int(ran * RUN_KMH),
                "walk_km": int(km - ran * RUN_KMH), "tank_h": round(max(0, segs[-1][1] - now) / HOUR, 1),
-               "since": iso(min(stamps[u])), "last": vs[-1], "segs": segs}
+               "since": iso(min(x if isinstance(x, int) else x[0] for x in stamps[u])), "last": vs[-1], "segs": segs,
+               "bonus_h": bonus_h.get(u, 0)}
         row.update({f"v{i + 1}": v for i, v in enumerate(vs)})
         out.append(row)
     out.sort(key=lambda r: (-r["km"], r["since"]))  # empate: quien entró antes

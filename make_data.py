@@ -62,6 +62,8 @@ def build(rows, source, updated=None, latest=None, latest_time=None):
              "last": r.get("last", r.get("v2", r["comments"]))}
         if r.get("segs"):  # en minutos para que pese menos; el globo los corre en vivo
             x["segs"] = [[int(s // 60), int(e // 60)] for s, e in r["segs"]]
+        if r.get("bonus_h"):  # hours of energy earned on the website
+            x["bonus"] = r["bonus_h"]
         runners.append(x)
 
     # posición antes del último video: quién iba dónde cuando se publicó

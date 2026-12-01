@@ -106,3 +106,11 @@ $cron$);
 --   lgv_ingest(s, rows jsonb)        insert ... on conflict (id) do nothing
 --   lgv_prune(s, p_post, keep jsonb)  after a complete read, delete what Instagram no longer has
 --   lgv_export(s)                     {rows: [[username, post_id, epoch]], newest: {post_id: ts}}
+
+-- ---------------------------------------------------------------- ⚡ energy on the website (migration energy_checkin_invites_polls)
+-- bonuses(username, kind checkin|invite|invited|vote, ref, hours, ts) unique(username, kind, ref) -> exported by lgv_export as 'bonus'
+-- polls(id, question, options jsonb, open), votes(poll_id, username, option)
+-- token = id of the verified claim (kept in the browser as lgv_token)
+--   lgv_me(token)  lgv_checkin(token) (+1 h, day 3+ +2 h, day 7+ +3 h, one per day in Mexico City time)
+--   lgv_invite(token, ref) (+2 h each, friend verified < 1 day ago, once)   lgv_poll(token)   lgv_vote(token, poll, option) (+30 min)
+-- open a poll:  insert into polls (id, question, options, open) values ('ep05', '¿...?', '["A","B","C"]', true);
