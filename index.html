@@ -282,17 +282,20 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.06, 64, 32), new THREE.M
 const ROAD_W = 0.32, ROAD_H = 1.0003;           // half width in degrees, top of the asphalt (x radius)
 const road = (() => {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
-  x.fillStyle = '#3E4350'; x.fillRect(0, 0, 512, 128);
-  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.06})`; x.fillRect(Math.random() * 512, Math.random() * 128, 2, 2); }
-  x.fillStyle = '#F4F1E8'; x.fillRect(0, 10, 512, 7); x.fillRect(0, 111, 512, 7);   // white edges
-  x.fillStyle = '#1A0A10'; x.fillRect(0, 0, 512, 5); x.fillRect(0, 123, 512, 5);    // ink border
-  x.fillStyle = '#F2741E'; x.fillRect(40, 58, 220, 12);                              // orange center dash
+  x.fillStyle = '#565C6B'; x.fillRect(0, 0, 512, 128);
+  for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.07})`; x.fillRect(Math.random() * 512, Math.random() * 128, 2, 2); }
+  x.fillStyle = '#7FC86A'; x.fillRect(0, 0, 512, 6); x.fillRect(0, 122, 512, 6);    // grass shoulder
+  x.fillStyle = '#1A0A10'; x.fillRect(0, 6, 512, 3); x.fillRect(0, 119, 512, 3);    // ink border
+  x.fillStyle = '#F4F1E8'; x.fillRect(0, 13, 512, 4); x.fillRect(0, 111, 512, 4);   // white edges
+  x.fillStyle = 'rgba(255,255,255,.45)';                                             // lane lines
+  for (const y of [38, 88]) for (let i = 0; i < 4; i++) x.fillRect(i * 128 + 10, y, 60, 2);
+  x.fillStyle = '#F2741E'; for (let i = 0; i < 2; i++) x.fillRect(i * 256 + 20, 61, 150, 6);  // orange center dashes
   const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const N = 3600, pos = [], uv = [], idx = [];
   const rows = [[LAT + ROAD_W, R], [LAT + ROAD_W, R * ROAD_H], [LAT - ROAD_W, R * ROAD_H], [LAT - ROAD_W, R]];
   for (let i = 0; i <= N; i++) { const lon = -180 + 360 * i / N;
-    rows.forEach(([la, rr], j) => { const v = toVec(la, lon, rr); pos.push(v.x, v.y, v.z); uv.push(i / N * 1700, [0, 0.03, 0.97, 1][j]); }); }
+    rows.forEach(([la, rr], j) => { const v = toVec(la, lon, rr); pos.push(v.x, v.y, v.z); uv.push(i / N * 2600, [0, 0.03, 0.97, 1][j]); }); }
   for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { const a = i * 4 + j, b = a + 4; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
@@ -363,17 +366,12 @@ for (const [km, n] of PLACES) {
 const SKIN = [0xF5C9A0, 0xE0A47A, 0xC0845A, 0x8E5B3C];
 // the pack at the start: give each one a slot in rows so they are not all on top of each other
 const ROWS = 27; // the pack spreads north-south in lanes so runners at the same km don't pile up
-const TRAIL_RUN = new THREE.LineBasicMaterial({ color: 0x3BFF6A }), TRAIL_WALK = new THREE.LineBasicMaterial({ color: 0xC9D3E6 });
+const PUFF_GEO = new THREE.SphereGeometry(0.28, 8, 6), PUFF_MAT = new THREE.MeshBasicMaterial({ color: 0xF6EAD0, transparent: true, opacity: 0.8 });
 const laneOf = (r) => LAT + ((Math.floor(hash(r.user) * ROWS)) - (ROWS - 1) / 2) * (ROAD_W * 1.7 / ROWS) + (hash(r.user, 2) - .5) * 0.01;
 function placeRunner(g, km = g.userData.r.km, tMin = nowMin()) {
   const r = g.userData.r, ghost = g.userData.ghost;
   const lat = ghost ? LAT + 7.6 : laneOf(r);
   const lon = ghost ? START_LON - 1 : lonOf(km);
-  // trail = what they covered in the last hour: long and green running (10 km), short and gray walking (1 km)
-  const tr = g.userData.trail;
-  if (tr) { const back = Math.max(0, kmAt(r, tMin - 60)), run = km - back > 2;
-    const a = toVec(lat, lonOf(back), R * (ROAD_H + 0.00004)), b = toVec(lat, lon, R * (ROAD_H + 0.00004));
-    tr.geometry.setFromPoints([a, b]); tr.material = run ? TRAIL_RUN : TRAIL_WALK; }
   const pos = toVec(lat, lon, ghost ? R : R * ROAD_H);
   g.position.copy(pos);
   const up = pos.clone().normalize();
@@ -400,7 +398,8 @@ function makeRunner(r, ghost = false) {
   g.scale.setScalar(s);
   // position on the route: longitude comes from the km; latitude is spread so they don't overlap
   g.userData = { r, legs, body, shirt, skin, base: s, cap: top ? 4 : 1.7, phase: hash(r.user, 11) * 6.28, running: !ghost && isRunning(r), ghost };
-  if (!ghost) { const tr = new THREE.Line(new THREE.BufferGeometry(), TRAIL_WALK); globe.add(tr); g.userData.trail = tr; }
+  if (!ghost) { // dust kicked up behind the feet, only while running
+    const puffs = [0, 1, 2].map(() => { const m = new THREE.Mesh(PUFF_GEO, PUFF_MAT); g.add(m); return m; }); g.userData.puffs = puffs; }
   placeRunner(g);
   g.traverse((m) => (m.userData.runner = g));
   globe.add(g);
@@ -768,10 +767,16 @@ renderer.setAnimationLoop(() => {
   // the size follows the camera: big enough to see from far away, small (real) when you zoom in,
   // so you can see the gaps between them and how they move
   for (const g of [...runners, ghost]) { const u = g.userData, sp = u.running ? 12 : 5, a = Math.sin(t * sp + u.phase);
-    g.getWorldPosition(WP); const k = THREE.MathUtils.clamp(camera.position.distanceTo(WP) * 0.11, 0.004, u.cap);
+    g.getWorldPosition(WP); const k = THREE.MathUtils.clamp(camera.position.distanceTo(WP) * 0.2, 0.004, u.cap);
     g.scale.setScalar(u.base * k);
-    u.legs[0].rotation.x = a * (u.running ? .9 : .45); u.legs[1].rotation.x = -a * (u.running ? .9 : .45);
-    u.body.position.y = .75 + Math.abs(a) * (u.running ? .18 : .06); }
+    u.legs[0].rotation.x = a * (u.running ? 1.1 : .4); u.legs[1].rotation.x = -a * (u.running ? 1.1 : .4);
+    u.body.position.y = .75 + Math.abs(a) * (u.running ? .22 : .05);
+    u.body.rotation.x = u.running ? 0.28 : 0;                     // leaning forward when running
+    if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay;
+      if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
+      m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); }); }
+  // following a runner: the road slides under them at their pace (fast running, slow walking)
+  if (focused && selected && !replay && !flight) road.material.map.offset.x += dt * (isRunning(selected.userData.r) ? 0.9 : 0.1);
   if (flight) { flight.t = Math.min(1, flight.t + dt / 1.6); const k = flight.t < .5 ? 2 * flight.t * flight.t : 1 - (-2 * flight.t + 2) ** 2 / 2;
     const len = THREE.MathUtils.lerp(flight.from.length(), flight.to.length(), k);
     camera.position.copy(flight.from.clone().normalize().lerp(flight.to.clone().normalize(), k).normalize().multiplyScalar(len));
