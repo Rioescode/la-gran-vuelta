@@ -258,6 +258,54 @@ const toVec = (lat, lon, r = R) => { const phi = (90 - lat) * Math.PI / 180, th 
   return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th)); };
 
 // ---------------------------------------------------------------- textura del mundo (tinta gruesa)
+// ---------------------------------------------------------------- land colours: climates, deserts, mountains, texture
+// Drawn in lon/lat so the same painting works for the whole world image and for the detailed close-up patch.
+// P(lon, lat) -> canvas pixel, ppd = pixels per degree, box = [lonMin, lonMax, latMin, latMax] being drawn.
+const CLIMATE = [[90, '#EEF6FB'], [70, '#EEF6FB'], [64, '#BFD3B0'], [57, '#5C9B5E'], [47, '#6DB35F'], [36, '#84C565'],
+  [26, '#A7C46B'], [16, '#86BC5C'], [8, '#3F9D4F'], [0, '#37944A'], [-8, '#3F9D4F'], [-16, '#86BC5C'], [-26, '#A7C46B'],
+  [-38, '#84C565'], [-52, '#6DB35F'], [-60, '#EEF6FB'], [-90, '#EEF6FB']];
+const DESERTS = [ // [lon, lat, radius lon, radius lat] soft sand blobs
+  [8, 23, 20, 7], [-6, 25, 9, 5], [24, 25, 10, 6], [30, 20, 6, 5], [47, 23, 9, 6], [56, 22, 5, 4], [62, 30, 6, 3], [71, 27, 4, 3],
+  [104, 43, 13, 4], [82, 39, 7, 3], [132, -25, 14, 7], [121, -23, 5, 5], [20, -23, 6, 5], [15, -20, 3, 6],
+  [-110, 31, 6, 4], [-103, 28, 4, 4], [-70, -23, 2, 7], [-68, -42, 3, 5], [44, 9, 4, 3]];
+const ICE = [[-41, 73, 13, 9], [-58, 80, 20, 4], [80, 78, 40, 3]];     // Greenland, Ellesmere, Arctic islands
+const RANGES = [ // mountain chains drawn as little ink peaks with snow
+  [[-123, 55], [-116, 47], [-110, 41], [-106, 35]], [[-106, 28], [-102, 23], [-99, 19.3], [-97, 17]], [[-90, 15], [-85, 13]],
+  [[-77, 8], [-78, -3], [-75, -12], [-69, -18], [-70, -30], [-71, -40], [-73, -48]], [[6, 45], [10, 46.5], [14, 47]],
+  [[-8, 31], [-2, 33], [6, 35.5]], [[42, 43], [47, 42]], [[60, 50], [59, 58], [63, 66]], [[45, 35], [51, 31], [57, 27]],
+  [[70, 36], [76, 34], [81, 30], [87, 28], [93, 28]], [[95, 33], [100, 31], [103, 27]], [[146, -37], [150, -31], [148, -22]],
+  [[36, -3], [37, 4], [39, 9]], [[-75, 44], [-80, 38], [-83, 35]], [[23, 46], [26, 45.5]], [[140, 36], [137, 36]]];
+function paintLand(x, P, ppd, box, path) {
+  x.save(); x.clip(path);
+  const [lo0, lo1, la0, la1] = box, y0 = P(0, 90)[1], y1 = P(0, -90)[1], [ax] = P(lo0, 0), [bx] = P(lo1, 0);
+  const g = x.createLinearGradient(0, y0, 0, y1);
+  CLIMATE.forEach(([lat, c]) => g.addColorStop((90 - lat) / 180, c));
+  x.fillStyle = g; x.fillRect(ax, P(0, la1)[1], bx - ax, P(0, la0)[1] - P(0, la1)[1]);
+  const blob = (lon, lat, rl, rb, inner, color) => { if (lon + rl < lo0 - 2 || lon - rl > lo1 + 2 || lat + rb < la0 - 2 || lat - rb > la1 + 2) return;
+    const [cx, cy] = P(lon, lat); x.save(); x.translate(cx, cy); x.scale(rl * ppd, rb * ppd);
+    const r = x.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, color); r.addColorStop(inner, color); r.addColorStop(1, color.replace(/[\d.]+\)$/, '0)'));
+    x.fillStyle = r; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); };
+  for (const [lon, lat, rl, rb] of DESERTS) blob(lon, lat, rl, rb, 0.55, 'rgba(233,196,128,1)');
+  for (const [lon, lat, rl, rb] of ICE) blob(lon, lat, rl, rb, 0.7, 'rgba(238,246,251,1)');
+  // texture: soft darker and lighter specks
+  const n = Math.min(6000, Math.max(800, ((lo1 - lo0) * (la1 - la0)) * 0.12 * (ppd > 100 ? 40 : 1)));
+  for (let i = 0; i < n; i++) { const lon = lo0 + hash('sx' + i) * (lo1 - lo0), lat = la0 + hash('sy' + i) * (la1 - la0), [px, py] = P(lon, lat);
+    x.fillStyle = hash('sc' + i) < 0.5 ? 'rgba(20,60,20,.10)' : 'rgba(255,255,220,.10)'; x.beginPath(); x.arc(px, py, Math.max(1.5, ppd * 0.12) * (0.6 + hash('sr' + i)), 0, 7); x.fill(); }
+  // mountains: little ink peaks with snow along each chain (only on the world view; up close there are 3D mountains)
+  if (ppd > 60) { x.restore(); return; }
+  const pk = Math.max(5, ppd * 0.55), step = 1.4;
+  x.lineJoin = 'round'; x.lineWidth = Math.max(1.5, pk * 0.16);
+  for (const chain of RANGES) for (let i = 0; i < chain.length - 1; i++) {
+    const [a, b] = [chain[i], chain[i + 1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(len / step));
+    for (let j = 0; j < k; j++) { const t = (j + 0.5) / k, lon = a[0] + (b[0] - a[0]) * t + (hash('mx' + i + j + a[0]) - .5) * 0.6, lat = a[1] + (b[1] - a[1]) * t + (hash('my' + i + j + a[1]) - .5) * 0.6;
+      if (lon < lo0 - 1 || lon > lo1 + 1 || lat < la0 - 1 || lat > la1 + 1) continue;
+      const [px, py] = P(lon, lat), h = pk * (0.8 + hash('mh' + i + j) * 0.5);
+      x.fillStyle = '#9C8A73'; x.strokeStyle = '#1A0A10';
+      x.beginPath(); x.moveTo(px - h * 0.6, py + h * 0.35); x.lineTo(px, py - h * 0.65); x.lineTo(px + h * 0.6, py + h * 0.35); x.closePath(); x.fill(); x.stroke();
+      x.fillStyle = '#FFFFFF'; x.beginPath(); x.moveTo(px - h * 0.2, py - h * 0.3); x.lineTo(px, py - h * 0.65); x.lineTo(px + h * 0.2, py - h * 0.3); x.closePath(); x.fill(); } }
+  x.restore();
+}
+
 async function worldTexture() {
   const W = 4096, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
@@ -278,14 +326,14 @@ async function worldTexture() {
       for (const s of [-360, 0, 360]) { pts.forEach(([lo, la], i) => { const [px, py] = P(lo + s, la); i ? path.lineTo(px, py) : path.moveTo(px, py); }); path.closePath(); }
     }
     x.save(); x.translate(6, 8); x.fillStyle = 'rgba(26,10,16,.35)'; x.fill(path); x.restore(); // sombra desplazada
-    x.fillStyle = '#7CC86A'; x.fill(path);
+    x.fillStyle = '#7CC86A'; x.fill(path); paintLand(x, P, W / 360, [-180, 180, -90, 90], path);
     x.lineJoin = 'round'; x.strokeStyle = '#1A0A10'; x.lineWidth = 7; x.stroke(path);
     const MW = 2048, MH = 1024, k = MW / W;
     const mc = document.createElement('canvas'); mc.width = MW; mc.height = MH; const mx = mc.getContext('2d');
-    mx.scale(k, k); mx.fillStyle = '#fff'; mx.fillRect(0, 0, W, H); mx.fillStyle = '#000'; mx.fill(path); mx.lineWidth = 6; mx.strokeStyle = '#000'; mx.stroke(path);
+    mx.scale(k, k); mx.fillStyle = '#fff'; mx.fillRect(0, 0, W, H); mx.fillStyle = '#000'; mx.fill(path); mx.lineWidth = 14; mx.strokeStyle = '#000'; mx.stroke(path); // land a bit bigger in the mask so small islands stay visible
     const fc = document.createElement('canvas'); fc.width = MW; fc.height = MH; const fx = fc.getContext('2d');
     fx.fillStyle = '#000'; fx.fillRect(0, 0, MW, MH); fx.filter = 'blur(5px)'; fx.scale(k, k);
-    fx.strokeStyle = '#fff'; fx.lineWidth = 26; fx.stroke(path); fx.filter = 'none'; fx.fillStyle = '#000'; fx.fill(path);
+    fx.strokeStyle = '#fff'; fx.lineWidth = 18; fx.stroke(path); fx.filter = 'none'; fx.fillStyle = '#000'; fx.fill(path); fx.lineWidth = 14; fx.strokeStyle = '#000'; fx.stroke(path);
     const md = mx.getImageData(0, 0, MW, MH), fd = fx.getImageData(0, 0, MW, MH).data;
     for (let i = 0; i < md.data.length; i += 4) { md.data[i + 1] = fd[i]; md.data[i + 2] = 0; md.data[i + 3] = 255; }
     mx.setTransform(1, 0, 0, 1, 0, 0); mx.putImageData(md, 0, 0); WORLD_MASK = mc;
@@ -539,7 +587,8 @@ async function buildPatch(lat0, lon0) {
       if (box[1] + sh < lon0 - WL - 1 || box[0] + sh > lon0 + WL + 1 || box[3] < lat0 - HL - 1 || box[2] > lat0 + HL + 1) continue;
       pts.forEach(([lo, la], i) => { const [px, py] = P(lo + sh, la); i ? path.lineTo(px, py) : path.moveTo(px, py); }); path.closePath(); }
     x.save(); x.translate(5, 7); x.fillStyle = 'rgba(26,10,16,.35)'; x.fill(path); x.restore();
-    x.fillStyle = '#7CC86A'; x.fill(path); x.lineJoin = 'round'; x.strokeStyle = '#1A0A10'; x.lineWidth = 6; x.stroke(path);
+    x.fillStyle = '#7CC86A'; x.fill(path); paintLand(x, P, S / (2 * HL), [lon0 - WL, lon0 + WL, lat0 - HL, lat0 + HL], path);
+    x.lineJoin = 'round'; x.strokeStyle = '#1A0A10'; x.lineWidth = 6; x.stroke(path);
     // soft edges so it blends into the world map
     x.globalCompositeOperation = 'destination-in';
     const r = x.createRadialGradient(S / 2, S / 2, S * 0.36, S / 2, S / 2, S * 0.5); r.addColorStop(0, '#000'); r.addColorStop(1, 'rgba(0,0,0,0)');
