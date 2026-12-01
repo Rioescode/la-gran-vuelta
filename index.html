@@ -280,6 +280,15 @@ async function worldTexture() {
     x.save(); x.translate(6, 8); x.fillStyle = 'rgba(26,10,16,.35)'; x.fill(path); x.restore(); // sombra desplazada
     x.fillStyle = '#7CC86A'; x.fill(path);
     x.lineJoin = 'round'; x.strokeStyle = '#1A0A10'; x.lineWidth = 7; x.stroke(path);
+    const MW = 2048, MH = 1024, k = MW / W;
+    const mc = document.createElement('canvas'); mc.width = MW; mc.height = MH; const mx = mc.getContext('2d');
+    mx.scale(k, k); mx.fillStyle = '#fff'; mx.fillRect(0, 0, W, H); mx.fillStyle = '#000'; mx.fill(path); mx.lineWidth = 6; mx.strokeStyle = '#000'; mx.stroke(path);
+    const fc = document.createElement('canvas'); fc.width = MW; fc.height = MH; const fx = fc.getContext('2d');
+    fx.fillStyle = '#000'; fx.fillRect(0, 0, MW, MH); fx.filter = 'blur(5px)'; fx.scale(k, k);
+    fx.strokeStyle = '#fff'; fx.lineWidth = 26; fx.stroke(path); fx.filter = 'none'; fx.fillStyle = '#000'; fx.fill(path);
+    const md = mx.getImageData(0, 0, MW, MH), fd = fx.getImageData(0, 0, MW, MH).data;
+    for (let i = 0; i < md.data.length; i += 4) { md.data[i + 1] = fd[i]; md.data[i + 2] = 0; md.data[i + 3] = 255; }
+    mx.setTransform(1, 0, 0, 1, 0, 0); mx.putImageData(md, 0, 0); WORLD_MASK = mc;
   } catch (e) { console.warn('sin mapa', e); }
   // ruta: línea punteada naranja por 20°N
   x.setLineDash([36, 26]); x.lineWidth = 12; x.strokeStyle = '#1A0A10'; x.beginPath(); x.moveTo(0, P(0, LAT)[1]); x.lineTo(W, P(0, LAT)[1]); x.stroke();
@@ -296,7 +305,7 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.06, 64, 32), new THREE.M
 
 // ---------------------------------------------------------------- 3D road all around the world (the route, ~20°N)
 const ROAD_W = 0.32, ROAD_H = 1.0003;           // half width in degrees, top of the asphalt (x radius)
-let WORLD_CANVAS = null, LIFT = null;           // LIFT: how much the road is a bridge, every 0.05° of longitude
+let WORLD_CANVAS = null, WORLD_MASK = null, LIFT = null;           // LIFT: how much the road is a bridge, every 0.05° of longitude
 const BRIDGE = 0.0008, LSTEP = 0.05, LN = 7200;
 const liftAt = (lon) => (LIFT ? LIFT[Math.floor((((lon + 180) % 360 + 360) % 360) / LSTEP) % LN] : 0);
 const roadTop = (lon) => R * (ROAD_H + BRIDGE * liftAt(lon));
@@ -473,7 +482,7 @@ void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist =
 #include <logdepthbuf_vertex>
 }`;
 const WATER_FS = `#include <logdepthbuf_pars_fragment>
-uniform sampler2D uMask; uniform float uTime; uniform float uScale; uniform float uNight;
+uniform sampler2D uMask; uniform float uTime; uniform vec2 uK; uniform float uNoise; uniform float uVig; uniform float uNight;
 uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying vec2 vUv; varying float vDist;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -481,25 +490,26 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 void main() {
 #include <logdepthbuf_fragment>
   vec4 m = texture2D(uMask, vUv);                  // r = sea, g = coast band (for the foam)
-  float edge = 1.0 - smoothstep(0.36, 0.5, distance(vUv, vec2(0.5)));
+  float edge = mix(1.0, 1.0 - smoothstep(0.36, 0.5, distance(vUv, vec2(0.5))), uVig);
   float a = m.r * edge; if (a < 0.01) discard;
-  vec2 p = vUv * uScale;
-  float n = noise(p * 0.7 + uTime * 0.05) * 3.0;
-  float w1 = sin(p.x * 3.1 + p.y * 1.3 + uTime * 1.2 + n) * 0.5 + 0.5;
-  float w2 = sin(p.y * 2.7 - p.x * 0.9 - uTime * 0.9 + n * 1.3) * 0.5 + 0.5;
-  float h = w1 * 0.55 + w2 * 0.45;
+  vec2 p = vUv * uK;                                   // uK = how many waves across (whole numbers on the globe)
+  float n = noise(p * 1.4 + uTime * 0.05) * 3.0 * uNoise;
+  float w1 = sin(6.2831 * (p.x + 0.4 * p.y) + uTime * 1.2 + n) * 0.5 + 0.5;
+  float w2 = sin(6.2831 * (0.9 * p.y - 0.3 * p.x) - uTime * 0.9 + n * 1.3) * 0.5 + 0.5;
+  float far = smoothstep(1.2, 5.0, vDist);              // from far away the sea calms down (no busy pattern from space)
+  float h = mix(w1 * 0.55 + w2 * 0.45, 0.6, far * 0.9);
   vec3 deep = vec3(0.17, 0.45, 0.80), mid = vec3(0.30, 0.63, 0.91), lite = vec3(0.55, 0.82, 0.98);
   vec3 col = h < 0.42 ? deep : (h < 0.78 ? mid : lite);                       // toon bands
-  col = mix(col, vec3(1.0), smoothstep(0.93, 0.975, h) * 0.85);               // wave crests
+  col = mix(col, vec3(1.0), smoothstep(0.93, 0.975, h) * 0.85 * (1.0 - far));  // wave crests
   float fb = m.g;                                                              // foam on the coast, pulsing outwards
-  float ring = step(0.55, fract(fb * 3.0 - uTime * 0.35)) * smoothstep(0.05, 0.4, fb);
+  float ring = step(0.55, fract(fb * 3.0 - uTime * 0.35)) * smoothstep(0.05, 0.4, fb) * (1.0 - far * 0.75);
   col = mix(col, vec3(1.0), clamp(ring * 0.75 + smoothstep(0.82, 0.97, fb), 0.0, 1.0));
   col *= mix(1.0, 0.72, uNight);
   col = mix(col, fogColor, smoothstep(fogNear, fogFar, vDist));
   gl_FragColor = vec4(col, a);
 }`;
 const waterMat = new THREE.ShaderMaterial({ vertexShader: WATER_VS, fragmentShader: WATER_FS, transparent: true, depthWrite: false,
-  uniforms: { uMask: { value: null }, uTime: { value: 0 }, uScale: { value: 28 }, uNight: { value: 0 },
+  uniforms: { uMask: { value: null }, uTime: { value: 0 }, uK: { value: new THREE.Vector2(14, 14) }, uNoise: { value: 1 }, uVig: { value: 1 }, uNight: { value: 0 },
     fogColor: { value: new THREE.Color(0xD6EEFF) }, fogNear: { value: 1e4 }, fogFar: { value: 2e4 } } });
 async function loadLand50() {
   if (land50) return land50;
@@ -1086,6 +1096,8 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
   // from far away the runners grow so they can be seen; close up they go back to their real size
   if (replay) stepReplay();
+  if (globalWater) { const u = globalWater.material.uniforms; u.uTime.value = t; u.fogNear.value = scene.fog.near; u.fogFar.value = scene.fog.far;
+    u.uNight.value += (((nightNow && camera.position.length() - R < 3) ? 1 : 0) - u.uNight.value) * 0.05; }
   if (patch && patch.water.visible) { const u = patch.water.material.uniforms; u.uTime.value = t;
     u.fogNear.value = scene.fog.near; u.fogFar.value = scene.fog.far; u.uNight.value += ((nightNow ? 1 : 0) - u.uNight.value) * 0.05; }
   updatePatch(camera.position.length() - R);
@@ -1145,7 +1157,12 @@ renderer.setAnimationLoop(() => {
   controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
 });
 
+let globalWater = null;
 worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpdate = true; document.getElementById('loading').remove();
+  if (WORLD_MASK) { // animated sea on every ocean: big swells you can see from space; the detailed patch adds finer waves up close
+    const m = waterMat.clone(); const mt = new THREE.CanvasTexture(WORLD_MASK); mt.wrapS = THREE.RepeatWrapping;
+    m.uniforms.uMask.value = mt; m.uniforms.uK.value = new THREE.Vector2(90, 45); m.uniforms.uNoise.value = 0; m.uniforms.uVig.value = 0;
+    globalWater = new THREE.Mesh(new THREE.SphereGeometry(R * 1.00003, 192, 96), m); globalWater.renderOrder = 0.5; globe.add(globalWater); }
   try { buildRoadside(); } catch (e) { console.warn('paisaje', e); }
   if (me && RUN.some((r) => r.user === me) && !localStorage.getItem('lgv_claim')) setTimeout(() => select(me), 1200); }); // go straight to your runner
 </script>
