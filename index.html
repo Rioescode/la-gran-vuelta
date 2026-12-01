@@ -239,8 +239,8 @@ controls.minDistance = 11.2; controls.maxDistance = 60;
 controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
 controls.addEventListener('start', () => { controls.autoRotate = false; if (flight && flight.upTo) setCamUp(flight.upTo); flight = null; });
 
-const ambient = new THREE.AmbientLight(0x9DB0E6, 0.75); scene.add(ambient);    // night side: soft blue moonlight
-const sun = new THREE.DirectionalLight(0xFFF4E0, 2.6); scene.add(sun);
+const ambient = new THREE.AmbientLight(0xD9CCFF, 2.0); scene.add(ambient);    // night side: just a soft purple tint, still colourful
+const sun = new THREE.DirectionalLight(0xFFF6E8, 1.1); scene.add(sun);
 // where the sun is right now (real UTC time and date): the lit half of the planet is the real daytime half
 function sunDirNow() {
   const d = new Date(), doy = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;
@@ -287,19 +287,17 @@ const RANGES = [ // mountain chains drawn as little ink peaks with snow
 function paintLand(x, P, ppd, box, path) {
   x.save(); x.clip(path);
   const [lo0, lo1, la0, la1] = box, y0 = P(0, 90)[1], y1 = P(0, -90)[1], [ax] = P(lo0, 0), [bx] = P(lo1, 0);
-  const g = x.createLinearGradient(0, y0, 0, y1);
-  CLIMATE.forEach(([lat, c]) => g.addColorStop((90 - lat) / 180, c));
-  x.fillStyle = g; x.fillRect(ax, P(0, la1)[1], bx - ax, P(0, la0)[1] - P(0, la1)[1]);
-  const blob = (lon, lat, rl, rb, inner, color) => { if (lon + rl < lo0 - 2 || lon - rl > lo1 + 2 || lat + rb < la0 - 2 || lat - rb > la1 + 2) return;
-    const [cx, cy] = P(lon, lat); x.save(); x.translate(cx, cy); x.scale(rl * ppd, rb * ppd);
-    const r = x.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, color); r.addColorStop(inner, color); r.addColorStop(1, color.replace(/[\d.]+\)$/, '0)'));
-    x.fillStyle = r; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); };
-  for (const [lon, lat, rl, rb] of DESERTS) blob(lon, lat, rl, rb, 0.55, 'rgba(233,196,128,1)');
-  for (const [lon, lat, rl, rb] of ICE) blob(lon, lat, rl, rb, 0.7, 'rgba(238,246,251,1)');
-  // texture: soft darker and lighter specks
-  const n = Math.min(6000, Math.max(800, ((lo1 - lo0) * (la1 - la0)) * 0.12 * (ppd > 100 ? 40 : 1)));
-  for (let i = 0; i < n; i++) { const lon = lo0 + hash('sx' + i) * (lo1 - lo0), lat = la0 + hash('sy' + i) * (la1 - la0), [px, py] = P(lon, lat);
-    x.fillStyle = hash('sc' + i) < 0.5 ? 'rgba(20,60,20,.10)' : 'rgba(255,255,220,.10)'; x.beginPath(); x.arc(px, py, Math.max(1.5, ppd * 0.12) * (0.6 + hash('sr' + i)), 0, 7); x.fill(); }
+  // cartoon style: one bright flat green, plus flat sand and snow patches with an ink edge (no gradients, no specks)
+  x.fillStyle = '#7CC86A'; x.fillRect(ax, P(0, la1)[1], bx - ax, P(0, la0)[1] - P(0, la1)[1]);
+  const patchy = (lon, lat, rl, rb, color) => { if (lon + rl < lo0 - 2 || lon - rl > lo1 + 2 || lat + rb < la0 - 2 || lat - rb > la1 + 2) return;
+    const [cx, cy] = P(lon, lat); x.beginPath();
+    for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2, w = 0.82 + 0.18 * Math.sin(a * 3 + lon) * Math.cos(a * 2 + lat);
+      const px = cx + Math.cos(a) * rl * ppd * w, py = cy + Math.sin(a) * rb * ppd * w; i ? x.lineTo(px, py) : x.moveTo(px, py); }
+    x.closePath(); x.fillStyle = color; x.fill(); x.lineWidth = Math.max(2, ppd * 0.18); x.strokeStyle = 'rgba(26,10,16,.55)'; x.stroke(); };
+  for (const [lon, lat, rl, rb] of DESERTS) patchy(lon, lat, rl * 0.85, rb * 0.85, '#F2CF7A');
+  for (const [lon, lat, rl, rb] of ICE) patchy(lon, lat, rl, rb, '#FFFFFF');
+  for (const lat of [-90, 90]) { const [, py] = P(0, lat * 0.78); x.fillStyle = '#FFFFFF'; // polar caps
+    if (lat > 0) x.fillRect(ax, P(0, 90)[1], bx - ax, py - P(0, 90)[1]); else x.fillRect(ax, py, bx - ax, P(0, -90)[1] - py); }
   // mountains: little ink peaks with snow along each chain (only on the world view; up close there are 3D mountains)
   if (ppd > 60) { x.restore(); return; }
   const pk = Math.max(5, ppd * 0.55), step = 1.4;
@@ -561,7 +559,7 @@ void main() {
   float fb = m.g;                                                              // foam on the coast, pulsing outwards
   float ring = step(0.55, fract(fb * 3.0 - uTime * 0.35)) * smoothstep(0.05, 0.4, fb) * (1.0 - far * 0.75);
   col = mix(col, vec3(1.0), clamp(ring * 0.75 + smoothstep(0.82, 0.97, fb), 0.0, 1.0));
-  col *= mix(0.30, 1.0, smoothstep(-0.12, 0.25, dot(normalize(vN), uSun)));   // night side of the planet
+  col = mix(col * vec3(0.78, 0.74, 0.95), col, smoothstep(-0.12, 0.25, dot(normalize(vN), uSun)));   // night side: soft purple tint
   col = mix(col, fogColor, smoothstep(fogNear, fogFar, vDist));
   gl_FragColor = vec4(col, a);
 }`;
