@@ -1010,7 +1010,7 @@ function select(user) {
 setInterval(() => {
   rerank();
   for (const g of runners) if (g.userData.mini) g.userData.mini.element.textContent = (isRunning(g.userData.r) ? '🏃 @' : '🚶 @') + g.userData.r.user;
-  for (const g of runners) { const r = g.userData.r; placeRunner(g); g.userData.running = isRunning(r);
+  for (const g of runners) { const r = g.userData.r; if (!live && !replay) { placeRunner(g); g.userData.running = isRunning(r); }
     const lbl = g.userData.label;
     if (lbl) lbl.element.textContent = '@' + r.user + ' · ' + fmt(r.km) + ' km';
     if (r.pos <= 3 && !lbl) addLabel(g, r.pos === 1 ? 'lead' : '');
@@ -1029,40 +1029,51 @@ setInterval(() => { if (replay || live) return; for (const g of runners) { g.use
 let replay = null;
 // 📺 EN VIVO: the camera rides with one runner and the last hour of the race plays sped up, in a loop,
 // so you can actually see everyone run, overtake and walk. Real speeds, only the clock goes faster.
-const LIVE_SPEED = 900, LIVE_WINDOW = 360;           // ×900: one real second = 15 minutes of race; loop = last 6 hours
-const SHOT = 0.016, SHOT_NEAR = 0.03;               // a static side shot covers ~10 km of track; cut when the runner reaches the edge
+const LIVE_SPEED = 600, LIVE_START = 30;              // ×600: one real second = 10 minutes of race; starts 30 min ago
+const SHOT = 0.016, SHOT_NEAR = 0.03;                // a side shot covers ~10 km of track
 let live = null;
 function startLive() {
   if (replay) return;
   stopTour();
   const target = (me && runners.find((g) => g.userData.r.user === me)) || selected || runners[0];
   select(target.userData.r.user);
-  live = { g: target, t0: nowMin() - LIVE_WINDOW, start: performance.now() };
+  // time always moves forward: from 30 min ago to now, and then on as a forecast (what is left in their tanks)
+  live = { g: target, tSim: nowMin() - LIVE_START, last: performance.now(), glide: null, near: [], nearAt: 0, cut: true };
   LANE_SCALE = 0.06;                                   // pack squeezed into the middle of the track
-  live.cut = true;
   document.getElementById('vLive').textContent = '⏹ SALIR'; document.getElementById('clock').style.display = 'block';
 }
 function stopLive() {
   if (!live) return; live = null; LANE_SCALE = 1;
-  for (const g of runners) { g.userData.r.km = kmNow(g.userData.r); g.userData.running = isRunning(g.userData.r); placeRunner(g); }
+  for (const g of runners) { g.visible = true; g.userData.r.km = kmNow(g.userData.r); g.userData.running = isRunning(g.userData.r); placeRunner(g); }
   document.getElementById('vLive').textContent = '📺 EN VIVO'; document.getElementById('clock').style.display = 'none';
 }
+const easeIO = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 function stepLive() {
-  let el = (performance.now() - live.start) / 1000, t = live.t0 + el * LIVE_SPEED / 60;
-  if (t > nowMin()) { live.start = performance.now(); live.t0 = nowMin() - LIVE_WINDOW; t = live.t0; }   // loop
-  for (const g of runners) { const r = g.userData.r; placeRunner(g, kmAt(r, t), t);
+  const nowP = performance.now(), dts = Math.min(0.1, (nowP - live.last) / 1000); live.last = nowP;
+  const t = (live.tSim += dts * LIVE_SPEED / 60);
+  const kmAtT = (g) => kmAt(g.userData.r, t), myKm = kmAtT(live.g);
+  // smooth and light: every frame move the runners near the camera; the rest once a second
+  if (nowP - live.nearAt > 1000) { live.nearAt = nowP;
+    live.near = runners.filter((g) => Math.abs(kmAtT(g) - myKm) < 60);
+    for (const g of runners) { const r = g.userData.r; placeRunner(g, kmAtT(g), t);
+      g.userData.running = r.segs ? r.segs.some(([a, b]) => t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; } }
+  for (const g of live.near) { const r = g.userData.r; placeRunner(g, kmAtT(g), t);
     g.userData.running = r.segs ? r.segs.some(([a, b]) => t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; }
-  // TV-style static camera: the ground stays still and the runners cross the screen; when yours reaches the edge, cut ahead
+  // camera: holds still while your runner crosses the screen, then glides forward smoothly (no cuts, never backwards)
   const P = live.g.position, up = P.clone().normalize(), east = Y.clone().cross(up).normalize(), north = Y.clone().addScaledVector(up, -up.y).normalize();
-  const ahead = P.clone().sub(controls.target).dot(east);
-  if (live.cut || ahead > SHOT * 0.55 || ahead < -SHOT * 0.9 || P.distanceTo(controls.target) > SHOT * 2) {
-    live.cut = false; flight = null;
-    const look = P.clone().addScaledVector(east, SHOT * 0.45).addScaledVector(up, 0.002);
-    const off = up.clone().multiplyScalar(0.38).addScaledVector(north, -0.92).normalize();
-    controls.target.copy(look); camera.position.copy(look).addScaledVector(off, SHOT_NEAR); setCamUp(up);
-    controls.minDistance = 0.005; focused = true; }
-  const ago = Math.max(0, Math.round(nowMin() - t)), h = Math.floor(ago / 60);
-  document.getElementById('clock').textContent = `📺 EN VIVO ×${LIVE_SPEED} · ` + (ago <= 0 ? 'ahora' : h ? `hace ${h} h ${ago % 60} min` : `hace ${ago} min`);
+  const off = up.clone().multiplyScalar(0.38).addScaledVector(north, -0.92).normalize();
+  const lookFor = () => P.clone().addScaledVector(east, SHOT * 0.3).addScaledVector(up, 0.002);
+  if (live.cut || P.distanceTo(controls.target) > SHOT * 3) {       // first shot (or another runner chosen)
+    live.cut = false; live.glide = null; flight = null; const look = lookFor();
+    controls.target.copy(look); camera.position.copy(look).addScaledVector(off, SHOT_NEAR); setCamUp(up); controls.minDistance = 0.005; focused = true;
+  } else if (!live.glide && P.clone().sub(controls.target).dot(east) > SHOT * 0.35) {
+    live.glide = { from: controls.target.clone(), camFrom: camera.position.clone().sub(controls.target), start: nowP };
+  }
+  if (live.glide) { const k = Math.min(1, (nowP - live.glide.start) / 1400), e = easeIO(k), look = lookFor();
+    controls.target.lerpVectors(live.glide.from, look, e); camera.position.copy(controls.target).add(live.glide.camFrom); setCamUp(up);
+    if (k >= 1) live.glide = null; }
+  const d = Math.round(t - nowMin()), h = Math.floor(Math.abs(d) / 60), m = Math.abs(d) % 60, span = h ? `${h} h ${m} min` : `${m} min`;
+  document.getElementById('clock').textContent = `📺 EN VIVO ×${LIVE_SPEED} · ` + (d < 0 ? `hace ${span}` : d === 0 ? 'ahora' : `pronóstico +${span}`);
 }
 document.getElementById('vLive').onclick = () => (live ? stopLive() : startLive());
 // new data while the page is open: check every 3 minutes and offer a reload
