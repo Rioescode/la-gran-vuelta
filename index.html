@@ -378,17 +378,18 @@ const kmOfLon = (lon) => { const d = ((lon - START_LON) % 360 + 360) % 360, b = 
   return d <= b ? d * KM_PER_DEG : BREAK_KM + (d - b) * KM_PER_DEG2; };
 const road = (() => {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
-  // athletics track: red tartan, a white kerb on each side and 8 lanes
-  x.fillStyle = '#C4463A'; x.fillRect(0, 0, 512, 128);
-  for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,210,190' : '90,20,15'},${Math.random() * 0.12})`; x.fillRect(Math.random() * 512, Math.random() * 128, 2, 2); }
-  x.fillStyle = '#4FA65A'; x.fillRect(0, 0, 512, 7); x.fillRect(0, 121, 512, 7);    // grass outside
-  x.fillStyle = '#1A0A10'; x.fillRect(0, 7, 512, 2); x.fillRect(0, 119, 512, 2);    // ink border
-  x.fillStyle = '#F4F1E8'; x.fillRect(0, 9, 512, 7); x.fillRect(0, 112, 512, 7);    // white kerb
-  x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, 16, 512, 2); x.fillRect(0, 110, 512, 2); // kerb shadow
-  x.fillStyle = '#FFFFFF'; for (let l = 0; l <= 8; l++) x.fillRect(0, 18 + l * 11.5, 512, 2);  // lane lines
+  // cartoon athletics track: flat bright tartan, thick ink outline, chunky white kerb, bold lane lines
+  x.fillStyle = '#1A0A10'; x.fillRect(0, 0, 512, 128);                                // ink (also colours the sides of the track)
+  x.fillStyle = '#F2654A'; x.fillRect(0, 16, 512, 96);                               // bright tartan
+  x.fillStyle = '#FF8A6B'; x.fillRect(0, 16, 512, 5); x.fillRect(0, 107, 512, 5);      // cartoon light edge
+  x.fillStyle = '#FFFFFF'; x.fillRect(0, 6, 512, 9); x.fillRect(0, 113, 512, 9);       // chunky white kerb
+  x.fillStyle = '#D9E2F2'; for (let i = 0; i < 8; i++) { x.fillRect(i * 64 + 56, 6, 8, 9); x.fillRect(i * 64 + 56, 113, 8, 9); } // kerb joints
+  for (let l = 1; l < 6; l++) { const y = 16 + l * 16;                                // 6 lanes: thick white lines with an ink edge
+    x.fillStyle = '#1A0A10'; x.fillRect(0, y - 3, 512, 6); x.fillStyle = '#FFFFFF'; x.fillRect(0, y - 2, 512, 4); }
   const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const m = new THREE.Mesh(roadGeometry(), toon(0xffffff, { map: tex, side: THREE.DoubleSide })); globe.add(m); return m;
+  // flat, unlit colours: the track always looks like a bright cartoon, day or night
+  const m = new THREE.Mesh(roadGeometry(), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); globe.add(m); return m;
 })();
 // over the sea the road rises into a bridge: LIFT[i] goes 0 (land) .. 1 (sea), smoothed so the ramps are gentle
 function roadGeometry() {
@@ -479,12 +480,14 @@ const lampPole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 
 const bulbMat = new THREE.MeshBasicMaterial({ color: 0x9AA0AA });
 const lampBulb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 8, 6), bulbMat, LAMPS); ROADSIDE.add(lampBulb);
 const logoTex = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d');
-  x.font = '900 112px "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText('LA GRAN VUELTA', 512, 132, 980);
+  x.font = '900 112px "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  x.lineWidth = 18; x.strokeStyle = '#1A0A10'; x.strokeText('LA GRAN VUELTA', 512, 132, 980); x.fillStyle = '#FFFFFF'; x.fillText('LA GRAN VUELTA', 512, 132, 980);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const logoMat = new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, depthWrite: false });
 const lanesTex = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const x = c.getContext('2d');
-  x.font = '900 100px "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(255,255,255,.9)';
-  for (let l = 0; l < 8; l++) x.fillText(String(l + 1), 64 + l * 128, 84);
+  x.font = '900 100px "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#FFFFFF';
+  x.lineJoin = 'round'; x.lineWidth = 14; x.strokeStyle = '#1A0A10';
+  for (let l = 0; l < 6; l++) { const cx = 512 / 6 * (l + 0.5) * 2 - 0; x.strokeText(String(l + 1), 85 + l * 171, 84); x.fillText(String(l + 1), 85 + l * 171, 84); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const lanesMat = new THREE.MeshBasicMaterial({ map: lanesTex, transparent: true, depthWrite: false });
 const logos = Array.from({ length: LOGOS }, (_, j) => { if (j % 2) { // lane numbers across the track
