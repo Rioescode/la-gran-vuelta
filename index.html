@@ -1039,7 +1039,7 @@ function startLive() {
   select(target.userData.r.user);
   // time always moves forward: from 30 min ago to now, and then on as a forecast (what is left in their tanks)
   live = { g: target, tSim: nowMin() - LIVE_START, last: performance.now(), glide: null, near: [], nearAt: 0, cut: true };
-  LANE_SCALE = 0.06;                                   // pack squeezed into the middle of the track
+  LANE_SCALE = 0.12;                                   // pack closer to the middle of the track (still in lanes)
   document.getElementById('vLive').textContent = '⏹ SALIR'; document.getElementById('clock').style.display = 'block';
 }
 function stopLive() {
@@ -1314,7 +1314,7 @@ renderer.setAnimationLoop(() => {
   // so you can see the gaps between them and how they move
   if (dream) { dream.userData.ring.scale.setScalar(1 + 0.25 * Math.sin(t * 4)); dream.userData.body.position.y = .75 + 0.2 + 0.15 * Math.sin(t * 2); }
   for (const g of [...runners, ghost, ...(dream ? [dream] : [])]) { const u = g.userData, sp = u.running ? 12 : 5, a = Math.sin(t * sp + u.phase);
-    g.getWorldPosition(WP); const k = THREE.MathUtils.clamp(camera.position.distanceTo(WP) * (live ? 0.45 : 0.2), live ? 0.0015 : 0.004, u.cap);
+    g.getWorldPosition(WP); const k = THREE.MathUtils.clamp(camera.position.distanceTo(WP) * (live ? 0.3 : 0.2), live ? 0.0015 : 0.004, live ? 0.12 : u.cap); // EN VIVO: capped so they don't turn into giants when you zoom out
     g.scale.setScalar(u.base * k);
     u.legs[0].rotation.x = a * (u.running ? 1.1 : .4); u.legs[1].rotation.x = -a * (u.running ? 1.1 : .4);
     if (!u.dream) u.body.position.y = .75 + Math.abs(a) * (u.running ? .22 : .05);
