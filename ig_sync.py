@@ -355,7 +355,7 @@ def main():
     me, posts, rows = standings(src, since, exclude, store, "--full" in args or daily)
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
-    same = lambda rs: sorted((r["user"], r["comments"]) for r in rs)
+    same = lambda rs: sorted((r["user"], r["comments"], r.get("bonus_h", 0)) for r in rs)   # energy from the website also counts as a change
     if same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts):
         print(f"Sin comentarios nuevos: el globo se queda como estaba ({len(rows)} corredores).")
         return
