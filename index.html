@@ -82,6 +82,9 @@
   #card .pos { font-size:42px; line-height:1; }
   #card .who { font:bold 18px Verdana, sans-serif; margin:4px 0 8px; word-break:break-all; }
   #card .row { display:flex; justify-content:space-between; font-size:16px; margin:3px 0; }
+  #ckm { font-variant-numeric:tabular-nums; font-size:19px; color:#0B6B3A; }
+  .lbl, #board .k { font-variant-numeric:tabular-nums; }
+  #ckm.run::after { content:' ▲'; color:#2FCB7A; font-size:12px; }
   #card .bar { height:16px; border:3px solid var(--ink); border-radius:9px; overflow:hidden; background:#ddd; margin:6px 0 2px; }
   #card .bar i { display:block; height:100%; background:var(--green); }
   #card .state { display:inline-block; margin-top:8px; padding:4px 12px; border-radius:10px; border:3px solid var(--ink); font-size:15px; }
@@ -169,6 +172,8 @@ const lonOf = (km) => { const k = km % LAP; const l = k <= BREAK_KM ? START_LON 
 const PLACES = [[0,'CDMX'],[314,'VERACRUZ'],[994,'MÉRIDA'],[1750,'LA HABANA'],[2300,'OCÉANO ATLÁNTICO'],[8700,'MAURITANIA'],[10050,'TOMBUCTÚ'],[13770,'JARTUM'],[14260,'MAR ROJO'],[14530,'ARABIA'],[16412,'OMÁN'],[16851,'MAR ARÁBIGO'],[17991,'MUMBAI'],[19466,'BAHÍA DE BENGALA'],[20146,'MYANMAR'],[21035,'LAOS'],[21751,'MAR DE CHINA'],[23303,'FILIPINAS'],[23899,'OCÉANO PACÍFICO'],[33269,'HAWÁI'],[39260,'PUERTO VALLARTA']];
 const placeAt = (km) => { let p = PLACES[0]; for (const q of PLACES) if ((km % LAP) >= q[0]) p = q; return p[1]; };
 const fmt = (n) => Math.floor(n).toLocaleString('es-MX');
+// odometer: km with meters, so you can watch it go up (≈3 m/s running, ≈0.3 m/s walking)
+const fmtKm = (n) => n.toLocaleString('es-MX', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' km';
 
 const RUN = window.LGV.runners;
 // Real time: every comment puts 1 hour in the runner's tank. While there are hours left they RUN at
@@ -430,7 +435,7 @@ const ghost = makeRunner({ user: '?', km: 0, pos: 0, last: 0 }, true); ghost.vis
   const o = new CSS2DObject(d); o.position.set(0, 3.2, 0); ghost.add(o); ghost.userData.label = o; }
 function addLabel(g, cls) {
   if (g.userData.label) { g.userData.label.element.className = 'lbl ' + cls; return; }
-  const d = document.createElement('div'); d.className = 'lbl ' + cls; d.textContent = '@' + g.userData.r.user + ' · ' + fmt(g.userData.r.km) + ' km';
+  const d = document.createElement('div'); d.className = 'lbl ' + cls; d.textContent = '@' + g.userData.r.user + ' · ' + fmtKm(kmNow(g.userData.r));
   const o = new CSS2DObject(d); o.position.set(0, 3.2, 0); g.add(o); g.userData.label = o;
 }
 
@@ -486,6 +491,7 @@ function renderBoard() {
     : [...RUN].sort((a, b) => b.last - a.last || a.pos - b.pos).slice(0, 10); // who ran the most with the latest video
   rows.forEach((r) => {
     const m = move(r), li = document.createElement('li'); li.dataset.user = r.user;
+    li.dataset.live = boardMode === 'top' ? '1' : '';
     li.innerHTML = `<span class="p">#${r.pos}</span><span class="u">@${r.user}</span>` +
       (boardMode === 'top' ? `<span class="k">${fmt(r.km)} km</span>` : `<span class="k">+${fmt(r.last)} h</span>`) +
       `<span class="m ${m.cls}">${m.txt}</span>`;
@@ -756,7 +762,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight); });
 
 // ---------------------------------------------------------------- loop
-const clock = new THREE.Clock(), WP = new THREE.Vector3();
+const clock = new THREE.Clock(), WP = new THREE.Vector3(); let odoT = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
   // from far away the runners grow so they can be seen; close up they go back to their real size
@@ -776,6 +782,17 @@ renderer.setAnimationLoop(() => {
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); }); }
   // following a runner: the road slides under them at their pace (fast running, slow walking)
+  // live odometer: card (every frame), labels over heads and the board (every half second)
+  if (!replay) {
+    if (selected && document.getElementById('card').style.display === 'block') {
+      const r = selected.userData.r, el = document.getElementById('ckm');
+      el.textContent = fmtKm(kmNow(r)); el.classList.toggle('run', isRunning(r)); }
+    if (t - (odoT || 0) > 0.5) { odoT = t;
+      for (const g of runners) { const lbl = g.userData.label;
+        if (lbl && lbl.element.style.visibility !== 'hidden') lbl.element.textContent = '@' + g.userData.r.user + ' · ' + fmtKm(kmNow(g.userData.r)); }
+      document.querySelectorAll('#board li[data-live="1"]').forEach((li) => { const r = RUN.find((x) => x.user === li.dataset.user);
+        if (r) li.querySelector('.k').textContent = kmNow(r).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' km'; });
+    } }
   if (focused && selected && !replay && !flight) road.material.map.offset.x += dt * (isRunning(selected.userData.r) ? 0.9 : 0.1);
   if (flight) { flight.t = Math.min(1, flight.t + dt / 1.6); const k = flight.t < .5 ? 2 * flight.t * flight.t : 1 - (-2 * flight.t + 2) ** 2 / 2;
     const len = THREE.MathUtils.lerp(flight.from.length(), flight.to.length(), k);
