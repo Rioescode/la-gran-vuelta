@@ -340,7 +340,7 @@ def main():
         store = Store(env["LGV_INGEST_SECRET"])
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     hour = datetime.datetime.now(datetime.timezone.utc)
-    daily = hour.hour == 9 and hour.minute < 15   # once a day a complete read also removes comments deleted on Instagram
+    daily = hour.hour == 9 and hour.minute < 10   # once a day a complete read also removes comments deleted on Instagram
     me, posts, rows = standings(src, since, exclude, store, "--full" in args or daily)
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
