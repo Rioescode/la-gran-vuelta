@@ -1066,7 +1066,9 @@ function stepLive() {
   const kmAtT = (g) => kmAt(g.userData.r, t), myKm = kmAtT(live.g);
   // smooth and light: every frame move the runners near the camera; the rest once a second
   if (nowP - live.nearAt > 1000) { live.nearAt = nowP;
-    live.near = runners.filter((g) => Math.abs(kmAtT(g) - myKm) < 60);
+    // everyone the camera can see moves every frame (not only those near your runner), so from any angle nobody jumps
+    const camD = camera.position.distanceTo(controls.target), reach = Math.max(0.35, camD * 12);
+    live.near = runners.filter((g) => Math.abs(kmAtT(g) - myKm) < 60 || g.position.distanceTo(camera.position) < reach);
     for (const g of runners) { const r = g.userData.r; placeRunner(g, kmAtT(g), t);
       g.userData.running = r.segs ? r.segs.some(([a, b]) => t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; } }
   for (const g of live.near) { const r = g.userData.r; placeRunner(g, kmAtT(g), t);
