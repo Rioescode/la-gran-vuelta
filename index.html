@@ -332,9 +332,8 @@ async function worldTexture() {
       let prev = null, off = 0; const pts = ring.map(([lo, la]) => { if (prev !== null) { const d = lo - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; } prev = lo; return [lo + off, la]; });
       for (const s of [-360, 0, 360]) { pts.forEach(([lo, la], i) => { const [px, py] = P(lo + s, la); i ? path.lineTo(px, py) : path.moveTo(px, py); }); path.closePath(); }
     }
-    x.save(); x.translate(6, 8); x.fillStyle = 'rgba(26,10,16,.35)'; x.fill(path); x.restore(); // sombra desplazada
     x.fillStyle = '#7CC86A'; x.fill(path); paintLand(x, P, W / 360, [-180, 180, -90, 90], path);
-    x.lineJoin = 'round'; x.strokeStyle = '#1A0A10'; x.lineWidth = 7; x.stroke(path);
+    x.lineJoin = 'round'; x.strokeStyle = '#1D3B6E'; x.lineWidth = 3; x.stroke(path);  // thin navy ink coast
     const MW = 2048, MH = 1024, k = MW / W;
     const mc = document.createElement('canvas'); mc.width = MW; mc.height = MH; const mx = mc.getContext('2d');
     mx.scale(k, k); mx.fillStyle = '#fff'; mx.fillRect(0, 0, W, H); mx.fillStyle = '#000'; mx.fill(path); mx.lineWidth = 14; mx.strokeStyle = '#000'; mx.stroke(path); // land a bit bigger in the mask so small islands stay visible
@@ -596,9 +595,8 @@ async function buildPatch(lat0, lon0) {
     for (const { pts, box } of rings) for (const sh of [-360, 0, 360]) {
       if (box[1] + sh < lon0 - WL - 1 || box[0] + sh > lon0 + WL + 1 || box[3] < lat0 - HL - 1 || box[2] > lat0 + HL + 1) continue;
       pts.forEach(([lo, la], i) => { const [px, py] = P(lo + sh, la); i ? path.lineTo(px, py) : path.moveTo(px, py); }); path.closePath(); }
-    x.save(); x.translate(5, 7); x.fillStyle = 'rgba(26,10,16,.35)'; x.fill(path); x.restore();
     x.fillStyle = '#7CC86A'; x.fill(path); paintLand(x, P, S / (2 * HL), [lon0 - WL, lon0 + WL, lat0 - HL, lat0 + HL], path);
-    x.lineJoin = 'round'; x.strokeStyle = '#1A0A10'; x.lineWidth = 6; x.stroke(path);
+    x.lineJoin = 'round'; x.strokeStyle = '#1D3B6E'; x.lineWidth = 7; x.stroke(path);  // thin navy ink coast (close-up)
     // soft edges so it blends into the world map
     x.globalCompositeOperation = 'destination-in';
     const r = x.createRadialGradient(S / 2, S / 2, S * 0.36, S / 2, S / 2, S * 0.5); r.addColorStop(0, '#000'); r.addColorStop(1, 'rgba(0,0,0,0)');
