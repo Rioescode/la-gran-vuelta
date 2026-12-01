@@ -26,7 +26,7 @@ Escribe `data.js` (lo que lee el globo) y `standings_live.json` (la misma forma 
 
 ## Reglas que aplica
 
-- 1 comentario (o respuesta) = 1 hora corriendo = 10 km.
+- 1 comentario (o respuesta) = 1 hora corriendo = 40 km.
 - Cuentan los posts desde `IG_SINCE` (29/11/2026). Tus propios comentarios no cuentan (`IG_EXCLUDE`).
 - Empate: va delante quien comentó primero.
 - El token dura 60 días; el script lo renueva solo una vez por semana mientras se use.

@@ -1,7 +1,7 @@
 """La Gran Vuelta: lee los comentarios de Instagram y actualiza el globo.
 
 Cuenta TODOS los comentarios (y respuestas) de cada @ en los videos de la cuenta
-desde IG_SINCE. Regla de la serie: 1 comentario = 1 hora corriendo = 10 km.
+desde IG_SINCE. Regla de la serie: 1 comentario = 1 hora corriendo = 40 km.
 
 Uso:
   python ig_sync.py                          # lee Instagram y escribe data.js + standings_live.json
@@ -283,7 +283,7 @@ def main():
     if not full and same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts):
         print(f"Sin comentarios nuevos: el globo se queda como estaba ({len(rows)} corredores).")
         return
-    live = {"source": f"Instagram @{me.get('username')} ({len(posts)} posts desde {since})", "rule": "1 comentario = 1 hora corriendo; 10 km/h",
+    live = {"source": f"Instagram @{me.get('username')} ({len(posts)} posts desde {since})", "rule": "1 comentario = 1 hora corriendo; 40 km/h",
             "updated": now, "runners": len(rows), "posts": [{"n": i + 1, "id": m["id"], "date": m["timestamp"], "url": m.get("permalink")} for i, m in enumerate(posts)],
             "standings": rows}
     (HERE / "standings_live.json").write_text(json.dumps(live, ensure_ascii=False, indent=1), encoding="utf-8")

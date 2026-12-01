@@ -3,7 +3,7 @@ Uso a mano:      python make_data.py ../ep04/standings.json
 Uso automático:  ig_sync.py llama a build() con la clasificación que sale de Instagram.
 
 Reglas de tiempo real (desde el 30/11/2026):
-- Cada comentario mete 1 hora en el "tanque" del corredor. Mientras le queden horas corre a 10 km/h,
+- Cada comentario mete 1 hora en el "tanque" del corredor. Mientras le queden horas corre a 40 km/h,
   en tiempo real. Cuando se le acaban camina a 1 km/h, y nunca se detiene.
 - Un corredor existe desde su primer comentario.
 "segs" = los tramos en que corre, en segundos epoch: [[inicio, fin], ...]. Entre tramos y después, camina.
@@ -12,7 +12,7 @@ import json, sys, time, pathlib
 
 HERE = pathlib.Path(__file__).parent
 ACCOUNT = "lagranvuelta_"
-RUN_KMH, WALK_KMH = 10, 1
+RUN_KMH, WALK_KMH = 40, 1
 # Mismos km que PLACES en index.html.
 MEDAL_PLACES = [(314, "VERACRUZ"), (994, "MÉRIDA"), (1750, "LA HABANA"), (8700, "MAURITANIA"),
                 (10050, "TOMBUCTÚ"), (13770, "JARTUM"), (14260, "MAR ROJO"), (14530, "ARABIA"),

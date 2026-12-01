@@ -138,7 +138,7 @@
 <div id="ghostcard" class="chip"><span class="x" id="gx">✕</span>
   <div class="pos">¿Todavía no corres?</div><div class="who" id="gwho"></div>
   <p>Este corredor gris en CDMX <b>podrías ser tú</b>. Entrar es así:</p>
-  <ol><li><b>Sigue</b> la cuenta.</li><li>Toca <b>ENTRAR A LA CARRERA</b> y comenta tu código en el último video → apareces en el globo en un minuto.</li><li>Cada comentario = <b>1 hora corriendo (10 km)</b>. Comparte y menciona la cuenta → más energía.</li></ol>
+  <ol><li><b>Sigue</b> la cuenta.</li><li>Toca <b>ENTRAR A LA CARRERA</b> y comenta tu código en el último video → apareces en el globo en un minuto.</li><li>Cada comentario = <b>1 hora corriendo (40 km)</b>. Comparte y menciona la cuenta → más energía.</li></ol>
   <p class="small">Sin comentarios tu corredor camina, pero nunca se detiene.</p>
   <a id="gfollow" target="_blank" rel="noopener">SEGUIR A @lagranvuelta_</a>
   <button class="iam" id="giam">✋ ENTRAR A LA CARRERA</button></div>
@@ -189,9 +189,9 @@ if (!window.LGV) { for (let i = 0; i < 4 && !window.LGV; i++) { try {
 if (!window.LGV) { document.getElementById('loading').textContent = 'Sin conexión · recarga la página'; throw new Error('sin datos'); }
 const RUN = window.LGV.runners;
 // Real time: every comment puts 1 hour in the runner's tank. While there are hours left they RUN at
-// 10 km/h; when the tank is empty they WALK at 1 km/h, and never stop. segs = running stretches, in
+// 40 km/h; when the tank is empty they WALK at 1 km/h, and never stop. segs = running stretches, in
 // epoch minutes [[start, end], ...] (from ig_sync.py). Everything is computed live, so they keep moving.
-const RUN_KM = 10, WALK_KMH = 1;
+const RUN_KM = 40, WALK_KMH = 1;   // series rule (2026-12-01): running = 40 km/h
 const nowMin = () => Date.now() / 60000;
 function kmNow(r) { return kmAt(r, nowMin()); }
 function kmAt(r, t) {
