@@ -87,6 +87,24 @@
   .opt:disabled { cursor:default; } .opt.mine { outline:4px solid var(--orange); }
   .opt i { position:absolute; left:0; top:0; bottom:0; background:#FFD23F99; } .opt span, .opt em { position:relative; } .opt em { margin-left:auto; font-style:normal; }
   #fresh { position:fixed; z-index:30; left:50%; top:30%; transform:translateX(-50%); display:none; padding:10px 18px; font:900 16px "Arial Black", sans-serif; background:var(--yellow); cursor:pointer; }
+  #angles { position:fixed; z-index:11; left:50%; bottom:122px; transform:translateX(-50%); display:flex; align-items:center; gap:6px; max-width:96vw; overflow-x:auto; padding:4px 2px 8px; }
+  #angles button { font:900 13px "Arial Black", sans-serif; padding:6px 10px; cursor:pointer; white-space:nowrap; }
+  #near { position:fixed; z-index:11; left:50%; bottom:170px; transform:translateX(-50%); display:none; padding:6px 12px; font:bold 13px Verdana, sans-serif; white-space:nowrap; max-width:94vw; overflow:hidden; text-overflow:ellipsis; }
+  #aList { display:none; gap:6px; } #angles.open #aList { display:flex; } #aMenu { background:var(--yellow); }
+  .lbl.nextstop { background:var(--yellow); font:900 13px "Arial Black", sans-serif; text-align:center; line-height:1.2; }
+  .lbl.nextstop small { font:bold 11px Verdana, sans-serif; }
+  #intro { position:fixed; inset:0; z-index:28; display:none; place-items:center; pointer-events:none; }
+  #intro span { font:900 clamp(30px,7vw,72px) "Arial Black", sans-serif; color:#fff; text-align:center; padding:0 16px; -webkit-text-stroke:10px var(--ink); paint-order:stroke; animation:introIn 1.9s ease-out both; }
+  @keyframes introIn { 0% { opacity:0; transform:scale(.8); } 15% { opacity:1; transform:scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:scale(1.05); } }
+  #welcome { position:fixed; z-index:27; left:50%; top:50%; transform:translate(-50%,-50%); width:min(380px,92vw); display:none; padding:16px; font:14px Verdana, sans-serif; color:var(--ink); }
+  #welcome .wh { font:900 20px "Arial Black", sans-serif; margin:0 20px 6px 0; } #welcome p { margin:6px 0; line-height:1.4; }
+  #welcome .wb { display:flex; gap:8px; margin-top:10px; } #welcome button, #wvideo { flex:1; padding:10px; font:900 15px "Arial Black", sans-serif; color:#fff; border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; -webkit-text-stroke:3px var(--ink); paint-order:stroke; }
+  #wfind { background:var(--orange); } #wrun { background:#E8407A; }
+  #whow { display:none; } #wvideo { display:block; margin-top:8px; text-align:center; text-decoration:none; background:#E8407A; }
+  #wx { position:absolute; right:12px; top:8px; font-size:22px; cursor:pointer; }
+  #board.mini #list li:nth-child(n+4) { display:none; }
+  #board.mini #list::after { content:"▾ ver top 10"; display:block; padding:6px; text-align:center; font:900 12px "Arial Black", sans-serif; color:var(--yellow); cursor:pointer; }
+  #angles button:hover { background:var(--yellow); } #angles button.on { background:var(--orange); color:#fff; }
   #clock { position:fixed; z-index:30; left:50%; bottom:70px; transform:translateX(-50%); display:none; padding:8px 18px; font:900 22px "Arial Black", sans-serif; background:var(--yellow); }
   #vFollow { position:fixed; z-index:30; left:50%; bottom:122px; transform:translateX(-50%); display:none; padding:8px 16px; font:900 16px "Arial Black", sans-serif; background:#fff; cursor:pointer; }
   #toast { position:fixed; z-index:30; left:50%; top:22%; transform:translateX(-50%); display:none; padding:12px 18px; font:900 18px "Arial Black", sans-serif; text-align:center; }
@@ -135,6 +153,10 @@
     #card { bottom:64px; width:48vw; padding:10px; }
     #card .pos { font-size:28px; } #card .who { font-size:13px; } #card .row { font-size:12px; }
     #cta { bottom:10px; }
+    #clock { left:8px; bottom:64px; transform:none; max-width:48vw; padding:6px 10px; font-size:12px; line-height:1.25; }
+    #angles { left:8px; bottom:112px; transform:none; max-width:calc(100vw - 16px); justify-content:flex-start; }
+    #angles button { font-size:11px; padding:5px 7px; }
+    #near { left:8px; bottom:150px; transform:none; font-size:11px; max-width:calc(100vw - 16px); }
   }
 </style>
 </head>
@@ -148,7 +170,8 @@
 <div id="card" class="chip"><span class="x" id="cx">✕</span><div class="pos" id="cpos"></div><div class="who" id="cwho"></div>
   <div class="row"><span>Kilómetros</span><b id="ckm"></b></div>
   <div class="row"><span>Comentarios</span><b id="ccom"></b></div>
-  <div class="row"><span>Va por</span><b id="cplace"></b></div>
+  <div class="row"><span>Ya pasó</span><b id="cplace"></b></div>
+  <div class="row"><span>Próxima</span><b id="cnext"></b></div>
   <div class="bar"><i id="cbar"></i></div><div class="row"><span id="clap"></span><span id="cpct"></span></div>
   <div class="rival" id="crival"></div>
   <div class="medals" id="cmedals"></div>
@@ -166,6 +189,13 @@
 <div id="toast" class="chip"></div>
 <button id="fresh" class="chip">🔄 Hay datos nuevos · toca para actualizar</button>
 <div id="clock" class="chip"></div><button id="vFollow" class="chip"></button>
+<div id="angles"><button class="chip" id="aMenu">🎬 CÁMARAS</button><span id="aList"><button class="chip" data-a="0">LADO</button><button class="chip" data-a="1">FRENTE</button><button class="chip" data-a="3">DETRÁS</button><button class="chip" data-a="2">ARRIBA</button><button class="chip" data-a="4">RAS DEL SUELO</button><button class="chip" data-a="5">👟 A PIE DE PISTA</button></span></div>
+<div id="intro"></div><div id="near" class="chip"></div>
+<div id="welcome" class="chip"><span id="wx">✕</span><div class="wh">👋 ¡Bienvenido a La Gran Vuelta!</div>
+  <p>Una carrera de verdad alrededor del mundo: <b>cada comentario en @lagranvuelta_ = 1 hora corriendo</b> a 40 km/h.</p>
+  <div class="wb"><button id="wfind">🔍 BÚSCATE</button><button id="wrun">🏃 ¿CÓMO ENTRO?</button></div>
+  <div id="whow"><p>Comenta lo que quieras en el último video. En unos minutos apareces aquí corriendo, y cada comentario más es 1 hora más en tu tanque.</p>
+    <a id="wvideo" target="_blank" rel="noopener">ABRIR EL ÚLTIMO VIDEO →</a></div></div>
 <div id="verify"><div class="box chip">
   <div class="vh">Comenta este código</div>
   <p>Coméntalo en el último video de <b>@lagranvuelta_</b> <b>desde @<span id="vuser"></span></b>. Así sabemos que el corredor es tuyo.</p>
@@ -264,6 +294,27 @@ controls.enableDamping = true; controls.dampingFactor = 0.14;
 controls.enablePan = false; controls.screenSpacePanning = true; // panning is switched on once you are down near the map controls.zoomToCursor = true; controls.zoomSpeed = 1.3;
 controls.minDistance = 11.2; controls.maxDistance = 60;
 controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
+// 🌍 world view: spin the globe freely in any direction, over the poles too (OrbitControls stops at them).
+// One finger / left button spins it, with a bit of inertia; two fingers still zoom. Down on the road OrbitControls takes over.
+const spin = { id: null, x: 0, y: 0, vx: 0, vy: 0, n: 0 };
+function spinBy(dx, dy) {
+  const alt = camera.position.length() - R, k = Math.PI / innerHeight * THREE.MathUtils.clamp(alt / (R * 2.2), 0.08, 1.2);
+  const fwd = camera.position.clone().negate().normalize(), right = fwd.clone().cross(camera.up).normalize();
+  const q = new THREE.Quaternion().setFromAxisAngle(camera.up, -dx * k).multiply(new THREE.Quaternion().setFromAxisAngle(right, -dy * k));   // like grabbing the globe: drag down = north comes into view
+  camera.position.applyQuaternion(q); setCamUp(camera.up.clone().applyQuaternion(q).normalize());
+}
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  spin.n++;
+  if (focused || spin.n > 1 || (e.pointerType === 'mouse' && e.button !== 0)) { spin.id = null; return; }
+  spin.id = e.pointerId; spin.x = e.clientX; spin.y = e.clientY; spin.vx = spin.vy = 0; controls.autoRotate = false; flight = null;
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== spin.id || focused) return;
+  const dx = e.clientX - spin.x, dy = e.clientY - spin.y; spin.x = e.clientX; spin.y = e.clientY;
+  spinBy(dx, dy); spin.vx = dx; spin.vy = dy;
+});
+const spinEnd = (e) => { spin.n = Math.max(0, spin.n - 1); if (e.pointerId === spin.id) spin.id = null; };
+addEventListener('pointerup', spinEnd); addEventListener('pointercancel', spinEnd);
 controls.addEventListener('start', () => { controls.autoRotate = false; if (flight && flight.upTo) setCamUp(flight.upTo); flight = null; });
 
 const ambient = new THREE.AmbientLight(0xD9CCFF, 2.0); scene.add(ambient);    // night side: just a soft purple tint, still colourful
@@ -674,11 +725,19 @@ const Y_AXIS = new THREE.Vector3(0, 1, 0), CITY_ARCHES = [];
 // the pack at the start: give each one a slot in rows so they are not all on top of each other
 const ROWS = 27; // the pack spreads north-south in lanes so runners at the same km don't pile up
 const PUFF_GEO = new THREE.SphereGeometry(0.28, 8, 6), PUFF_MAT = new THREE.MeshBasicMaterial({ color: 0xF6EAD0, transparent: true, opacity: 0.8 });
+// a soft round shadow under each runner, so they stand on the track instead of floating
+const FEET = 0.37;                                         // lowest point of a shoe below the runner's origin
+const SHADOW_GEO = new THREE.CircleGeometry(0.75, 20), SHADOW_MAT = new THREE.MeshBasicMaterial({ color: 0x1A0A10, transparent: true, opacity: 0.28, depthWrite: false });
 const laneOf = (r) => LAT + ((Math.floor(hash(r.user) * ROWS)) - (ROWS - 1) / 2) * (ROAD_W * 1.7 / ROWS) + (hash(r.user, 2) - .5) * 0.01;
 let LANE_SCALE = 1;
+// 👟 at human scale the runners near the camera are spread over the 5 real lanes (about ±10 m around the track's
+// centre line streetBase) instead of over the 71 km wide track, so those who run together are seen together
+let streetBase = null;
+const LANE_SPAN = (ROWS - 1) / 2 * (ROAD_W * 1.7 / ROWS) + 0.006, STREET_HALF = 10 / 111195;   // degrees: lane spread, 10 m
+const streetLat = (r) => streetBase + (laneOf(r) - LAT) / LANE_SPAN * STREET_HALF;
 function placeRunner(g, km = g.userData.r.km, tMin = nowMin()) {
   const r = g.userData.r, ghost = g.userData.ghost;
-  const lat = ghost ? LAT + 7.6 : LAT + (laneOf(r) - LAT) * LANE_SCALE;
+  const lat = ghost ? LAT + 7.6 : streetBase !== null ? streetLat(r) : LAT + (laneOf(r) - LAT) * LANE_SCALE;
   const lon = ghost ? START_LON - 1 : lonOf(km);
   const pos = toVec(lat, lon, ghost ? R : roadTop(lon));
   g.position.copy(pos);
@@ -701,13 +760,17 @@ function makeRunner(r, ghost = false) {
   for (const dx of [-.22, .22]) { // big chibi eyes with a shine
     const e = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 10), new THREE.MeshBasicMaterial({ color: 0x1A0A10 })); e.scale.set(.8, 1.15, .5); e.position.set(dx, 1.98, .56); g.add(e);
     const sh = new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); sh.position.set(dx + .04, 2.05, .62); g.add(sh); }
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(.65, 20, 10, 0, Math.PI * 2, 0, Math.PI * .45), toon(0x2A1A14)); hair.position.y = 1.98; g.add(hair);
+  // hair a bit bigger than the head's ink outline (0.67), so the outline never shows through it as specks
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(.7, 20, 10, 0, Math.PI * 2, 0, Math.PI * .42), toon(0x2A1A14)); hair.position.y = 1.97; g.add(hair);
   const legs = [-.22, .22].map((dx) => { const l = outline(new THREE.Mesh(new THREE.CapsuleGeometry(.16, .3, 3, 8), toon(0x2A2F6A)), 1.15); l.position.set(dx, .05, 0); g.add(l); return l; });
+  // the whole body sits FEET higher, so the soles of the shoes touch the track instead of sinking into it
+  for (const c of g.children) c.position.y += FEET;
   g.scale.setScalar(s);
   // position on the route: longitude comes from the km; latitude is spread so they don't overlap
-  g.userData = { r, legs, body, shirt, skin, base: s, cap: top ? 4 : 1.7, phase: hash(r.user, 11) * 6.28, running: !ghost && isRunning(r), ghost };
+  g.userData = { r, legs, body, head, hair, shirt, skin, base: s, cap: top ? 4 : 1.7, phase: hash(r.user, 11) * 6.28, running: !ghost && isRunning(r), ghost };
   if (!ghost) { // dust kicked up behind the feet, only while running
-    const puffs = [0, 1, 2].map(() => { const m = new THREE.Mesh(PUFF_GEO, PUFF_MAT); g.add(m); return m; }); g.userData.puffs = puffs; }
+    const puffs = [0, 1, 2].map(() => { const m = new THREE.Mesh(PUFF_GEO, PUFF_MAT); g.add(m); return m; }); g.userData.puffs = puffs;
+    const sh = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.set(1, 0.8, 1); g.add(sh); }
   placeRunner(g);
   g.traverse((m) => (m.userData.runner = g));
   globe.add(g);
@@ -719,6 +782,200 @@ function makeRunner(r, ghost = false) {
   return g;
 }
 const runners = RUN.map((r) => makeRunner(r));
+// 👕 the full outfit (arms that swing, shorts, white shoes, a race bib with their number, a hairstyle) only for the runners
+// people look at up close: the top 10, you, and whoever you choose. The other 700 stay simple so the page stays fast.
+const ARM_GEO = new THREE.CapsuleGeometry(.13, .42, 3, 8), SLEEVE_GEO = new THREE.SphereGeometry(.2, 10, 8), SHOE_GEO = new THREE.SphereGeometry(.2, 10, 8);
+const SHORTS_GEO = new THREE.CylinderGeometry(.53, .51, .34, 18), BIB_GEO = new THREE.PlaneGeometry(.56, .4);
+const bibTex = new Map();
+function bibFor(pos) {
+  if (!bibTex.has(pos)) { const c = document.createElement('canvas'); c.width = 128; c.height = 92; const x = c.getContext('2d');
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 128, 92); x.fillStyle = '#F2741E'; x.fillRect(0, 0, 128, 16);
+    x.fillStyle = '#1A0A10'; x.font = `900 ${pos > 99 ? 46 : 58}px "Arial Black", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(pos), 64, 56);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    bibTex.set(pos, new THREE.MeshBasicMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); }   // always in front of the shirt
+  return bibTex.get(pos);
+}
+function dressUp(g) {
+  const u = g.userData; if (!g || u.dressed || u.ghost) return; u.dressed = true;
+  const h = (k) => hash(u.r.user, k);
+  // arms, shorts and bib hang from the torso (u.body, centre at y .75), so they lean and bounce with it when running
+  const B = u.body;
+  u.arms = [-1, 1].map((sd) => { const p = new THREE.Group(); p.position.set(sd * .5, .37, 0);
+    const arm = outline(new THREE.Mesh(ARM_GEO, toon(u.skin)), 1.15); arm.position.set(sd * .06, -.32, 0); p.add(arm);
+    const sl = new THREE.Mesh(SLEEVE_GEO, toon(u.shirt)); sl.position.y = -.04; p.add(sl); B.add(p); return p; });
+  u.legs.forEach((l) => { const sh = outline(new THREE.Mesh(SHOE_GEO, toon(0xffffff)), 1.12); sh.position.set(0, -.3, .1); sh.scale.set(1, .6, 1.45); l.add(sh); });
+  const shorts = new THREE.Mesh(SHORTS_GEO, toon(h(31) < .5 ? 0x2A2F6A : 0x1A1A22, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  shorts.position.y = -.4; B.add(shorts);
+  for (const [z, ry] of [[.53, 0], [-.53, Math.PI]]) { const b = new THREE.Mesh(BIB_GEO, bibFor(u.r.pos)); b.position.set(0, .1, z); b.rotation.y = ry; B.add(b); }
+  const style = h(33);
+  if (style < .34) {                                                   // ponytail: a coloured hair tie and the tail hanging down, swinging as they run
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(.11, .05, 8, 16), toon(SHIRTS_CAP[Math.floor(h(35) * 3)])); tie.position.set(0, 2.08 + FEET, -.66); tie.rotation.x = 0.5; g.add(tie);
+    const tail = new THREE.Group(); tail.position.set(0, 2.06 + FEET, -.7); g.add(tail);
+    const lock = outline(new THREE.Mesh(new THREE.CapsuleGeometry(.12, .42, 4, 10), toon(0x2A1A14)), 1.12); lock.position.y = -.3; lock.rotation.x = 0.35; tail.add(lock);
+    u.tail = tail; }
+  else if (style < .67) { const cap = SHIRTS_CAP[Math.floor(h(34) * SHIRTS_CAP.length)]; u.hair.material = toon(cap);                         // a cap with a visor
+    const v = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .05, 16, 1, false, -Math.PI / 2, Math.PI), toon(cap)); v.position.set(0, 2.2 + FEET, .45); v.scale.set(1, 1, .9); g.add(v); }
+  g.traverse((m) => (m.userData.runner = g));
+}
+const SHIRTS_CAP = [0xE8407A, 0xF2741E, 0x4FA3EC, 0xffffff, 0x1A1A22];
+{ let mine = null; try { mine = localStorage.getItem('lgv_me'); } catch (e) {}       // (`me` is declared further down)
+  runners.forEach((g) => { if (g.userData.r.pos <= 10 || g.userData.r.user === mine) dressUp(g); }); }
+// 💨 speed lines: thin streaks flying back from whoever is running near the camera. At 40 km/h on a 40,000 km
+// world nobody seems to move, so this shows who runs (and who walks) while everyone stays where they really are.
+const STREAK_GEO = new THREE.BoxGeometry(0.09, 0.09, 1), WP2 = new THREE.Vector3();
+const streaks = Array.from({ length: 24 }, () => { const grp = new THREE.Group();
+  grp.userData.lines = Array.from({ length: 8 }, (_, i) => { const m = new THREE.Mesh(STREAK_GEO, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }));
+    m.raycast = () => {};                                              // clicks go through to the runner
+    m.userData.ph = i / 8 + Math.random() * 0.1; m.userData.x = (Math.random() - .5) * 1.8; m.userData.y = 0.25 + Math.random() * 2.2; grp.add(m); return m; });
+  grp.visible = false; return grp; });
+let streakPick = 0;
+// 👟 A PIE DE PISTA: a human-scale camera (~25 m away). This close, 40 km/h is plainly visible: the runner really
+// passes painted marks that are fixed on the track (lane dashes every 4 m, kerb blocks every 2 m), at their real
+// position and real speed. The marks sit in a group anchored next to the runner, so they stay precise on a 12,700 km world.
+const M_U = R / 6371000;                                   // one metre in world units
+const STREET_D = 0.0005;                                   // camera closer than this (~320 m): street details on
+const HUMAN_S = 2.24e-6;                                   // a runner's scale at human size
+const street = (() => {
+  const grp = new THREE.Group(); grp.visible = false; globe.add(grp);
+  const box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.SphereGeometry(1, 14, 10), flat = new THREE.PlaneGeometry(1, 1);
+  const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; grp.add(m); return m; };
+  const big = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; grp.add(m); return m; };
+  const lay = (m, x, y, w, len) => { m.rotation.x = -Math.PI / 2; m.position.set(x * M_U, y * M_U, 0); m.scale.set(w * M_U, len * M_U, 1); return m; };
+  // sky: a dome with a soft gradient (day or night); its horizon colour is also the haze (fog) colour, so they blend
+  const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(0x3E8FE0) }, hor: { value: new THREE.Color(0xD6EEFF) } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vP; void main(){ float h = clamp(normalize(vP).y, 0., 1.); gl_FragColor = vec4(mix(hor, top, pow(h, .5)), 1.); }' });
+  const sky = big(new THREE.SphereGeometry(1, 32, 16), skyMat); sky.scale.setScalar(25000 * M_U); sky.renderOrder = -2;
+  // the track: a local piece (precise to the centimetre on a 12,700 km world), 5 lanes of 5 m in two tones
+  // (the darker lanes are pulled slightly towards the camera, so the two tones never flicker against each other far away)
+  const floor = lay(big(flat, new THREE.MeshBasicMaterial({ color: 0xF2654A })), 0, 0, 27, 60000);
+  [-10, 0, 10].forEach((x) => lay(big(flat, new THREE.MeshBasicMaterial({ color: 0xE95A40, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })), x, 0.01, 5, 60000));
+  const dash = inst(box, new THREE.MeshBasicMaterial({ color: 0xffffff }), 560);
+  const kerb = inst(box, new THREE.MeshBasicMaterial({ color: 0xffffff }), 560);
+  // beside it: grass / sand / sea (by where they are), far hills, a fence with banners, the crowd, trees, lamps, km boards
+  const sides = [-1, 1].map((sx) => lay(big(flat, new THREE.MeshBasicMaterial({ color: 0x7CC85A })), sx * (13.5 + 15000), -0.05, 30000, 60000));
+  const hills = inst(ball, toon(0xffffff), 80);
+  // over the sea: a concrete deck under the track and pillars down into the water, so it reads as a bridge
+  const deck = big(box, toon(0xC4C8D2)); deck.position.set(0, -1.15 * M_U, 0); deck.scale.set(32 * M_U, 1.7 * M_U, 60000 * M_U); deck.renderOrder = -1.6;
+  const pillars = inst(box, toon(0xA9AEBB), 40);
+  [1.0, 0.5].forEach((y) => [-1, 1].forEach((sx) => { const m = big(box, toon(0xffffff)); m.position.set(sx * 15 * M_U, y * M_U, 0); m.scale.set(0.1 * M_U, 0.1 * M_U, 60000 * M_U); }));
+  const posts = inst(box, toon(0xffffff), 400);
+  const banTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
+    x.fillStyle = '#F2741E'; x.fillRect(0, 0, 512, 96); x.fillStyle = '#1A0A10'; x.fillRect(0, 0, 512, 7); x.fillRect(0, 89, 512, 7);
+    x.font = '900 54px "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.lineWidth = 10; x.strokeStyle = '#1A0A10'; x.strokeText('LA GRAN VUELTA', 256, 50, 480); x.fillStyle = '#fff'; x.fillText('LA GRAN VUELTA', 256, 50, 480);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
+  const banners = inst(flat, new THREE.MeshBasicMaterial({ map: banTex }), 160);
+  const people = inst(new THREE.CapsuleGeometry(0.28, 0.9, 3, 8), toon(0xffffff), 700);
+  const heads = inst(new THREE.SphereGeometry(0.2, 10, 8), toon(0xffffff), 700);
+  const hands = inst(new THREE.SphereGeometry(0.09, 8, 6), toon(0xffffff), 1400);
+  const trunks = inst(new THREE.CylinderGeometry(0.2, 0.32, 1, 7), toon(0x8A5A34), 120);
+  const leaves = inst(ball, toon(0x3E9E4A), 900);
+  const poles = inst(box, toon(0x5A5F7A), 80), bulbs = inst(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xFFE27A }), 40);
+  const boards = Array.from({ length: 6 }, () => { const d = document.createElement('div'); d.className = 'lbl kmtag'; const o = new CSS2DObject(d); o.userData.kmTag = true; grp.add(o); return o; });
+  return { grp, skyMat, floor, dash, kerb, sides, hills, deck, pillars, posts, banners, people, heads, hands, trunks, leaves, poles, bulbs, boards, crowd: [], g: null, km: -1e9 };
+})();
+const SHIRTS = [0xFF5A5A, 0x3EC4B4, 0xFFD23F, 0x7CFF6A, 0xB48CE8, 0xF29A4A, 0x4FA3EC, 0xffffff, 0xE8407A];
+const SKINS = [0xF2C9A0, 0xE2A878, 0xC68A5A, 0x8D5A3B];
+const sMx = new THREE.Matrix4(), sQ = new THREE.Quaternion(), sP = new THREE.Vector3(), sS = new THREE.Vector3(), sC = new THREE.Color();
+const sPut = (im, n, x, y, z, sx, sy, sz, col) => { sP.set(x * M_U, y * M_U, z * M_U); sS.set(sx * M_U, sy * M_U, sz * M_U);
+  im.setMatrixAt(n, sMx.compose(sP, sQ, sS)); if (col !== undefined) im.setColorAt(n, sC.set(col)); };
+// 👟 who is around: the runner just ahead and just behind (and how far), and how many are within 300 m
+let nearT = 0;
+function updateNear(t, on) {
+  const el = document.getElementById('near'); el.style.display = on ? 'block' : 'none'; if (!on || t - nearT < 0.5) return; nearT = t;
+  const r = live.g.userData.r, k = kmNow(r), i = RUN.indexOf(r), d = (x) => (x < 1 ? `${Math.round(x * 1000)} m` : `${fmt(x)} km`);
+  const a = RUN[i - 1], b = RUN[i + 1], n = RUN.filter((x) => x !== r && Math.abs(kmNow(x) - k) < 0.3).length;
+  el.textContent = (a ? `⬆️ @${a.user} a ${d(kmNow(a) - k)}` : '🏆 Va primero') + (b ? `  ·  ⬇️ @${b.user} a ${d(k - kmNow(b))}` : '') +
+    (n ? `  ·  👥 ${n} cerca` : '  ·  va solo aquí');
+}
+function updateStreet(t) {
+  const on = !!(live && focused && camera.position.distanceTo(controls.target) < STREET_D);
+  street.grp.visible = on; road.visible = !on; street.boards.forEach((o) => (o.userData.on = on)); updateNear(t, on);
+  // lanes at human scale: the followed runner keeps their spot, everyone else moves into the 5 real lanes around them
+  const base = on ? LAT + (laneOf(live.g.userData.r) - LAT) * LANE_SCALE - (laneOf(live.g.userData.r) - LAT) / LANE_SPAN * STREET_HALF : null;
+  if (base !== streetBase) { streetBase = base; if (live) live.nearAt = 0; street.g = null; }
+  if (!on) return;
+  const g = live.g, r = g.userData.r, km = kmAt(r, live.tSim);
+  if (street.g !== g || Math.abs(km - street.km) >= 0.05) layStreet(g, r, km);   // re-lay everything every 50 m
+  // the crowd: some jump and wave both hands, the rest bounce a little and clap
+  const cr = street.crowd;
+  for (let i = 0; i < cr.length; i++) { const c = cr[i], h = c.h;
+    const j = c.cheer ? Math.max(0, Math.sin(t * 7 + c.ph)) * 0.32 * h : Math.abs(Math.sin(t * 2.2 + c.ph)) * 0.05 * h;
+    sPut(street.people, i, c.x, 0.75 * h + j, c.z, h, h, h); sPut(street.heads, i, c.x, 1.62 * h + j, c.z, h, h, h);
+    const up = c.cheer, wav = Math.sin(t * 9 + c.ph) * 0.1 * h, clap = up ? 0 : Math.abs(Math.sin(t * 6 + c.ph)) * 0.12 * h;
+    for (const s of [-1, 1]) sPut(street.hands, i * 2 + (s > 0), c.x - c.sx * 0.12 * h, (up ? 2.02 * h + wav * s : 1.05 * h) + j, c.z + s * (up ? 0.36 * h : 0.2 * h - clap), h, h, h); }
+  street.people.instanceMatrix.needsUpdate = street.heads.instanceMatrix.needsUpdate = street.hands.instanceMatrix.needsUpdate = true;
+}
+function layStreet(g, r, km) {
+  street.g = g; street.km = km;
+  const lon = lonOf(km), A = pose(streetBase, lon, roadTop(lon));    // the track's centre line (the runner is in one of its lanes)
+  street.grp.position.copy(A.pos); street.grp.quaternion.copy(A.q);   // local: z = along the route, y = up, x = across
+  const s0 = km * 1000, from = (step) => Math.floor((s0 - 150) / step) * step, end = s0 + 350;   // metres along the route, on a fixed grid
+  const rnd = (w, k) => hash(String(Math.round(w * 10)), k);          // fixed per spot, so nothing reshuffles
+  let n = 0;
+  for (const x of [-7.5, -2.5, 2.5, 7.5]) for (let w = from(4); w < end; w += 4) sPut(street.dash, n++, x, 0.03, w - s0 + 1, 0.22, 0.04, 2);
+  street.dash.count = n; n = 0;
+  for (const x of [-12.9, 12.9]) for (let w = from(2); w < end; w += 2) sPut(street.kerb, n++, x, 0.08, w - s0 + 1, 1.2, 0.16, 2, Math.round(w / 2) % 2 ? 0xFFD23F : 0xffffff);
+  street.kerb.count = n;
+  // where are we: a bridge over the sea, or land (the zone decides sand, grass or desert, palms or round trees)
+  const sea = liftAt(lon) > 0.5, zone = biome(km % LAP), palms = zone === 'caribe' || zone === 'pacifico';
+  const ground = sea ? 0x3F9BE0 : { mexico: 0x86C95A, caribe: 0xF2D59A, desierto: 0xE8C27A, asia: 0x6FBF5A, pacifico: 0xF2D59A }[zone] || 0x86C95A;
+  street.sides.forEach((m) => { m.material.color.set(ground); m.position.y = (sea ? -7 : -0.05) * M_U; });   // on a bridge the sea is below
+  street.skyMat.uniforms.top.value.set(nightNow ? 0x0B1233 : 0x3E8FE0); street.skyMat.uniforms.hor.value.set(nightNow ? 0x5A5F9A : 0xD6EEFF);
+  let nh = 0, np = 0, nb = 0, nt = 0, nf = 0, nl = 0, nq = 0; street.crowd = [];
+  const hillCol = new THREE.Color(ground).multiplyScalar(sea ? 0.8 : 0.82).getHex();
+  street.deck.visible = sea; let nP = 0;
+  if (sea) for (let w = Math.floor((s0 - 200) / 40) * 40; w < s0 + 600 && nP < 40; w += 40)
+    for (const x of [-9, 9]) sPut(street.pillars, nP++, x, -4.5, w - s0, 2.4, 6, 2.4);
+  street.pillars.count = nP; street.pillars.instanceMatrix.needsUpdate = true;
+  for (const sx of [-1, 1]) {
+    if (!sea) for (let w = Math.floor((s0 - 800) / 400) * 400; w < s0 + 6000; w += 400) {             // low hills far away
+      const W = 160 + rnd(w, sx + 30) * 420, x = sx * (450 + rnd(w, sx + 31) * 2600);
+      sPut(street.hills, nq++, x, -W * 0.05, w - s0 + rnd(w, 32) * 200, W, W * (0.12 + rnd(w, 33) * 0.18), W * 0.8, hillCol); }
+    for (let w = from(3); w < end; w += 3) sPut(street.posts, np++, sx * 15, 0.55, w - s0, 0.1, 1.1, 0.1);
+    for (let w = from(14); w < end; w += 14) {                                                         // banners on the fence, facing the track
+      sP.set(sx * 14.93 * M_U, 0.75 * M_U, (w - s0 + 7) * M_U); sS.set(6 * M_U, 0.9 * M_U, 1);
+      street.banners.setMatrixAt(nb++, sMx.compose(sP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -sx * Math.PI / 2), sS)); }
+    if (!sea) for (let w = from(1.5); w < end && nh < 700; w += 1.5) {                                // the crowd, two rows deep
+      if (rnd(w, sx + 11) < 0.15) continue;                                                            // a few gaps
+      const row = rnd(w, sx + 3) > 0.5 ? 1 : 0, c = { sx, x: sx * (16 + row * 1.2 + rnd(w, 7) * 0.4), z: w - s0 + rnd(w, 8) * 0.7,
+        h: 0.88 + rnd(w, 9) * 0.28, ph: rnd(w, 13) * 6.28, cheer: rnd(w, 14) < 0.45 };
+      const skin = SKINS[Math.floor(rnd(w, 15) * SKINS.length)];
+      street.people.setColorAt(nh, sC.set(SHIRTS[Math.floor(rnd(w, 12) * SHIRTS.length)])); street.heads.setColorAt(nh, sC.set(skin));
+      street.hands.setColorAt(nh * 2, sC.set(skin)); street.hands.setColorAt(nh * 2 + 1, sC.set(skin)); street.crowd.push(c); nh++; }
+    if (!sea && zone !== 'desierto') for (let w = from(22); w < end; w += 22) {                       // trees: palms on the coast, round ones inland
+      const x = sx * (22 + rnd(w, sx + 20) * 12), z = w - s0 + rnd(w, 21) * 8, k = 0.85 + rnd(w, 22) * 0.5, H = (palms ? 7.5 : 5) * k;
+      sPut(street.trunks, nt++, x + (palms ? sx * 0.3 : 0), H / 2, z, k, H, k);
+      if (palms) for (let f = 0; f < 7; f++) {                                                         // 7 drooping fronds
+        const m = new THREE.Matrix4().makeScale(M_U, M_U, M_U).multiply(new THREE.Matrix4().makeTranslation(x + sx * 0.6, H, z))
+          .multiply(new THREE.Matrix4().makeRotationY(f / 7 * Math.PI * 2 + rnd(w, 23))).multiply(new THREE.Matrix4().makeRotationZ(-0.45))
+          .multiply(new THREE.Matrix4().makeTranslation(1.5 * k, 0, 0)).multiply(new THREE.Matrix4().makeScale(1.7 * k, 0.13 * k, 0.5 * k));
+        street.leaves.setMatrixAt(nf, m); street.leaves.setColorAt(nf++, sC.set(f % 2 ? 0x3E9E4A : 0x4FB55A)); }
+      else { sPut(street.leaves, nf, x, H + 1.2 * k, z, 2.6 * k, 2.2 * k, 2.6 * k, 0x3E9E4A); nf++;
+        sPut(street.leaves, nf, x + 1.2 * k, H + 0.4 * k, z + 0.8 * k, 1.8 * k, 1.6 * k, 1.8 * k, 0x4FB55A); nf++; } }
+    for (let w = from(50); w < end; w += 50) {                                                         // lamps every 50 m, the arm over the kerb
+      sPut(street.poles, nl * 2, sx * 14.2, 4, w - s0, 0.16, 8, 0.16); sPut(street.poles, nl * 2 + 1, sx * 13.6, 8, w - s0, 1.2, 0.12, 0.12);
+      sPut(street.bulbs, nl++, sx * 13.1, 7.8, w - s0, 1, 0.7, 1); }
+  }
+  street.bulbs.material.color.set(nightNow ? 0xFFE27A : 0xC9CDD6);
+  for (const [im, c] of [[street.hills, nq], [street.posts, np], [street.banners, nb], [street.people, nh], [street.heads, nh], [street.hands, nh * 2],
+    [street.trunks, nt], [street.leaves, nf], [street.poles, nl * 2], [street.bulbs, nl], [street.dash, street.dash.count], [street.kerb, street.kerb.count]]) {
+    im.count = c; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+  // km boards every 100 m with the real km
+  const b0 = Math.ceil((s0 - 100) / 100) * 100;
+  street.boards.forEach((o, j) => { const w = b0 + j * 100; o.position.set(13.2 * M_U, 2.6 * M_U, (w - s0) * M_U); o.userData.on = true;
+    o.element.textContent = 'KM ' + (w / 1000).toLocaleString('es-MX', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); });
+}
+function updateStreaks(t) {
+  if (t - streakPick > 0.25) { streakPick = t;                       // who gets them: the runners nearest the camera that are running
+    const list = camera.position.length() - R > 3 || replay ? [] : runners.filter((g) => g.visible && g.userData.running)
+      .map((g) => [g, g.getWorldPosition(WP2).distanceToSquared(camera.position)]).sort((a, b) => a[1] - b[1]).slice(0, streaks.length);
+    streaks.forEach((s, i) => { const it = list[i]; if (!it) { s.visible = false; return; } if (s.parent !== it[0]) it[0].add(s); s.visible = true; }); }
+  for (const s of streaks) if (s.visible) for (const m of s.userData.lines) { const f = (t * 2.4 + m.userData.ph) % 1;
+    m.position.set(m.userData.x, m.userData.y, -0.8 - f * 3.6); m.scale.z = 0.8 + f * 2.2; m.material.opacity = 0.95 * (1 - f) * Math.min(1, f * 6); }
+}
 
 // orientation helper: stand on the ground at lat/lon, looking along +east (like the runners)
 function groundPose(lat, lon, rr) {
@@ -1004,6 +1261,7 @@ function select(user) {
   if (live) { const gg = runners.find((x) => x.userData.r.user.toLowerCase() === user.toLowerCase().replace(/^@/, '')); if (gg) { live.g = gg; live.cut = true; } }
   const g = runners.find((g) => g.userData.r.user.toLowerCase() === user.toLowerCase().replace(/^@/, ''));
   if (!g) return false;
+  dressUp(g);                                                          // the full outfit for whoever you look at
   if (selected && selected !== g) { const r0 = selected.userData.r; if (r0.pos > 3) { selected.remove(selected.userData.label); selected.userData.label = null; } else addLabel(selected, r0.pos === 1 ? 'lead' : ''); }
   selected = g; addLabel(g, 'me');
   const r = g.userData.r, lap = Math.floor(r.km / LAP) + 1, pct = (r.km % LAP) / LAP * 100;
@@ -1012,6 +1270,7 @@ function select(user) {
   document.getElementById('ckm').textContent = fmt(r.km) + ' km';
   document.getElementById('ccom').textContent = fmt(r.comments);
   document.getElementById('cplace').textContent = placeAt(r.km);
+  { const k = r.km % LAP, p = PLACES.find((q) => q[0] > k) || [LAP, 'CDMX']; document.getElementById('cnext').textContent = `${p[1]} · ${fmt(p[0] - k)} km`; }
   document.getElementById('cbar').style.width = Math.max(1, pct) + '%';
   document.getElementById('clap').textContent = 'Vuelta ' + lap;
   document.getElementById('cpct').textContent = pct.toFixed(1) + '% de 40.000 km';
@@ -1059,39 +1318,74 @@ let live = null;
 // you moved the camera away from your runner: a button brings it back (keeping your zoom)
 function followBtn() {
   const b = document.getElementById('vFollow');
-  b.style.display = live && live.free ? 'block' : 'none';
+  b.style.display = live && live.free && focused ? 'block' : 'none';
   if (live) b.textContent = '🎯 SEGUIR A @' + live.g.userData.r.user;
 }
 document.getElementById('vFollow').onclick = () => { if (!live) return; live.free = false; live.glide = { from: controls.target.clone(), start: performance.now() }; followBtn(); };
-controls.addEventListener('start', () => { if (live) { live.hold = true; live.glide = null; } });
+controls.addEventListener('start', () => { if (live) { live.hold = true; live.glide = null; if (live.director) stopTour(); } });
 controls.addEventListener('end', () => { if (!live) return; live.hold = false;
   const v = live.g.position.clone().project(camera);             // is your runner still on screen?
-  live.free = Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || v.z > 1; followBtn(); });
-function startLive() {
+  live.free = !street.grp.visible && (Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || v.z > 1); followBtn(); });   // 👟 up close it never lets go
+// 🎥 camera angles for the shots (u = up, n = north/side of the track, e = east/where they run to, d = distance)
+const ANGLES = [
+  // (height = angle above the track: about 35° for the TV shots, 55° from above, 14° at ground level)
+  { u: 0.57, n: -0.82, e: -0.08, d: 0.050, ahead: 0.004 },    // side, the classic TV shot
+  { u: 0.50, n: -0.30, e: 0.81,  d: 0.046, ahead: -0.002 },   // in front, they run towards you
+  { u: 0.82, n: -0.48, e: -0.30, d: 0.080, ahead: 0.004 },    // from above: the runner and the ones around
+  { u: 0.57, n: -0.25, e: -0.78, d: 0.050, ahead: 0.006 },    // behind, chasing them, the road ahead of them
+  { u: 0.24, n: 0.93,  e: 0.27,  d: 0.036, ahead: 0.002 },    // low, from the other side of the track
+  { u: 0.28, n: -0.40, e: -0.87, d: 3.2e-5, ahead: 7e-6, street: true },   // 👟 human scale, ~25 m behind, inside the track: real speed you can see
+];
+// 🎥 TOUR (also on opening the page): the camera visits runners on its own, each with another angle, until you touch the screen
+function tourList() {
+  const out = [], has = (u) => runners.some((g) => g.userData.r.user === u), add = (u) => { if (u && has(u) && !out.includes(u)) out.push(u); };
+  add(me); RUN.slice(0, 5).forEach((r) => add(r.user));
+  const running = RUN.slice(5).filter(isRunning);                 // a few from the pack who are running right now
+  for (let i = 0; i < 4 && running.length; i++) add(running.splice(Math.floor(Math.random() * running.length), 1)[0].user);
+  RUN.slice(5, 10).forEach((r) => add(r.user));
+  return out;
+}
+function tourNext() {
+  const d = live.director; d.i = (d.i + 1) % d.list.length;
+  live.angle = ANGLES[d.k++ % ANGLES.length]; live.smooth = true;
+  live.tSim = nowMin() - 20; live.nearAt = 0;                     // each shot: the last 20 minutes, then on
+  select(d.list[d.i]);
+  d.next = performance.now() + 8500;
+}
+const liveTarget = () => (me && runners.find((g) => g.userData.r.user === me)) || selected || runners[0];
+function startLive(tourMode = false, stay = false) {
   if (replay) return;
   stopTour();
-  const target = (me && runners.find((g) => g.userData.r.user === me)) || selected || runners[0];
-  select(target.userData.r.user);
+  const target = liveTarget();
+  if (!stay) select(target.userData.r.user);
   // time always moves forward: from 30 min ago to now, and then on as a forecast (what is left in their tanks)
-  live = { g: target, tSim: nowMin() - LIVE_START, last: performance.now(), glide: null, near: [], nearAt: 0, cut: true };
+  // stay = the race plays EN VIVO but the camera stays where it is (opening the page: the whole world)
+  live = { g: target, tSim: nowMin() - LIVE_START, last: performance.now(), glide: null, near: [], nearAt: 0, cut: !stay, free: stay };
   LANE_SCALE = 0.12;                                   // pack closer to the middle of the track (still in lanes)
   document.getElementById('vLive').textContent = '⏹ SALIR'; document.getElementById('clock').style.display = 'block';
+  if (tourMode) { live.director = { list: tourList(), i: -1, k: 0, next: 0 }; tourNext(); document.getElementById('vTour').textContent = '⏹ PARAR'; }
 }
 function stopLive() {
-  if (!live) return; live = null; LANE_SCALE = 1; followBtn();
+  if (!live) return; live = null; LANE_SCALE = 1; followBtn(); stopTour();
+  document.querySelectorAll('#angles button').forEach((x) => x.classList.remove('on'));
   for (const g of runners) { g.visible = true; g.userData.r.km = kmNow(g.userData.r); g.userData.running = isRunning(g.userData.r); placeRunner(g); }
   document.getElementById('vLive').textContent = '📺 EN VIVO'; document.getElementById('clock').style.display = 'none';
 }
 const easeIO = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 function stepLive() {
-  const nowP = performance.now(), dts = Math.min(0.1, (nowP - live.last) / 1000); live.last = nowP;
-  const t = (live.tSim += dts * LIVE_SPEED / 60);
+  if (live.director && !flight && performance.now() > live.director.next) tourNext();
+  // while the camera flies to a new shot the race waits, so the runner is still there when it lands
+  const nowP = performance.now(), dts = flight ? 0 : Math.min(0.1, (nowP - live.last) / 1000); live.last = nowP;
+  // catch up fast (×600) from a little while ago, then real time: everyone exactly where they really are.
+  // At 40 km/h nobody seems to move on a 40,000 km world, so speed lines and the meters ticking show who runs.
+  const t = (live.tSim = Math.min(nowMin(), live.tSim + dts * LIVE_SPEED / 60));
   const kmAtT = (g) => kmAt(g.userData.r, t), myKm = kmAtT(live.g);
   // smooth and light: every frame move the runners near the camera; the rest once a second
   if (nowP - live.nearAt > 1000) { live.nearAt = nowP;
     // everyone the camera can see moves every frame (not only those near your runner), so from any angle nobody jumps
     const camD = camera.position.distanceTo(controls.target), reach = Math.max(0.35, camD * 12);
-    live.near = runners.filter((g) => Math.abs(kmAtT(g) - myKm) < 60 || g.position.distanceTo(camera.position) < reach);
+    // (from space once a second is enough)
+    live.near = camD > 3 ? [] : runners.filter((g) => Math.abs(kmAtT(g) - myKm) < 60 || g.position.distanceTo(camera.position) < reach);
     for (const g of runners) { const r = g.userData.r; placeRunner(g, kmAtT(g), t);
       g.userData.running = r.segs ? r.segs.some(([a, b]) => t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; } }
   for (const g of live.near) { const r = g.userData.r; placeRunner(g, kmAtT(g), t);
@@ -1099,26 +1393,35 @@ function stepLive() {
   // camera: zoom, turn and move it as you like. It only slides along with your runner when they reach the edge of
   // the shot, moving target and camera by the same amount, so your zoom and angle stay exactly as you left them.
   const P = live.g.position, up = P.clone().normalize(), east = Y.clone().cross(up).normalize(), north = Y.clone().addScaledVector(up, -up.y).normalize();
-  const off = up.clone().multiplyScalar(0.38).addScaledVector(north, -0.92).normalize();
   const dist = camera.position.distanceTo(controls.target);
   const lookFor = () => P.clone().addScaledVector(east, dist * 0.16).addScaledVector(up, Math.min(dist * 0.067, 0.002));
   if (live.cut) {                                                   // first shot (or another runner chosen)
-    live.cut = false; live.glide = null; live.free = false; flight = null; followBtn();
-    const look = P.clone().addScaledVector(east, SHOT * 0.3).addScaledVector(up, 0.002);
-    controls.target.copy(look); camera.position.copy(look).addScaledVector(off, SHOT_NEAR); setCamUp(up); controls.minDistance = SHOT_NEAR; focused = true;
-    controls.maxPolarAngle = Math.PI * 0.47; controls.enablePan = true;   // always looking from above the track, never from under it   // can't zoom closer than the broadcast shot
+    live.cut = false; live.glide = null; live.free = false; followBtn();
+    placeRunner(live.g, kmAtT(live.g), t); live.nearAt = 0;          // from far away they are placed once a second: aim at where they are now
+    const A = live.angle || ANGLES[0];
+    const off = up.clone().multiplyScalar(A.u).addScaledVector(north, A.n).addScaledVector(east, A.e).normalize();
+    const look = P.clone().addScaledVector(east, A.ahead).addScaledVector(up, A.street ? A.d * 0.04 : 0.002), to = look.clone().addScaledVector(off, A.d);
+    controls.minDistance = Math.min(SHOT_NEAR, A.d); focused = true;
+    controls.maxPolarAngle = Math.PI * 0.47; controls.enablePan = true;   // always looking from above the track, never from under it
+    if (live.smooth) {                                              // 🎥 fly there: a dive from space, or a hop from runner to runner
+      live.smooth = false; const far = camera.position.distanceTo(to);
+      flight = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: look, t: 0, upFrom: camera.up.clone(), upTo: up,
+        dur: far > 5 ? 3.2 : 1.8, hop: far > 5 ? 0 : Math.min(3, far * 0.6) };
+    } else { flight = null; controls.target.copy(look); camera.position.copy(to); setCamUp(up); }
+  } else if (flight) {                                              // flying to the shot: nothing to follow yet
   } else if (live.glide) {                                          // "🎯 SEGUIR": glide back to the runner
     const k = Math.min(1, (nowP - live.glide.start) / 1400), e = easeIO(k);
     const step = live.glide.from.clone().lerp(lookFor(), e).sub(controls.target);
     controls.target.add(step); camera.position.add(step); setCamUp(up);
     if (k >= 1) live.glide = null;
-  } else if (!live.free && live.lastP) {                            // continuous: the camera moves exactly as much as
+  } else if (!live.free && (!live.hold || street.grp.visible) && live.lastP) {   // continuous (👟 up close even while you turn the camera): moves exactly as much as
     const step = P.clone().sub(live.lastP);                         // the runner each frame, so they stay where you left them
     controls.target.add(step); camera.position.add(step); setCamUp(up);
   }
   live.lastP = P.clone();
   const d = Math.round(t - nowMin()), h = Math.floor(Math.abs(d) / 60), m = Math.abs(d) % 60, span = h ? `${h} h ${m} min` : `${m} min`;
-  document.getElementById('clock').textContent = `📺 EN VIVO ×${LIVE_SPEED} · ` + (d < 0 ? `hace ${span}` : d === 0 ? 'ahora' : `pronóstico +${span}`);
+  document.getElementById('clock').textContent = (live.director ? `🎥 @${live.g.userData.r.user} · ` : '') +
+    (d < 0 ? `⏩ poniéndose al día · hace ${span}` : '🔴 EN VIVO · tiempo real');
 }
 document.getElementById('vLive').onclick = () => (live ? stopLive() : startLive());
 // new data while the page is open: check every 3 minutes and offer a reload
@@ -1153,14 +1456,71 @@ const step = (d) => { const i = selected ? RUN.findIndex((r) => r.user === selec
 document.getElementById('vPrev').onclick = () => { stopTour(); step(-1); };
 addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return;
   if (e.key === 'ArrowRight') { stopTour(); step(1); } if (e.key === 'ArrowLeft') { stopTour(); step(-1); } });
-// 🎥 TOUR: goes through the top 10 on its own, 6 seconds each, until you touch the screen
-let tour = null;
-function stopTour() { if (tour) { clearInterval(tour); tour = null; document.getElementById('vTour').textContent = '🎥 TOUR'; } }
+// 🎥 TOUR: stops as soon as you touch the screen; you stay EN VIVO with the runner on screen
+function stopTour() { if (live && live.director) live.director = null; document.getElementById('vTour').textContent = '🎥 TOUR'; }
 document.getElementById('vTour').onclick = () => {
-  if (tour) return stopTour();
-  let i = 0; select(RUN[0].user); document.getElementById('vTour').textContent = '⏹ PARAR';
-  tour = setInterval(() => { i = (i + 1) % Math.min(10, RUN.length); select(RUN[i].user); }, 6000);
+  if (live && live.director) return stopTour();
+  stopLive(); startLive(true);
 };
+// 📐 the race in one shot: tilted, from behind the pack looking east along the route, the leader up ahead
+function raceShotPose() {
+  const T = toVec(LAT, lonOf((RUN[0].km % LAP) * 0.5), R), up = T.clone().normalize();
+  const east = Y.clone().cross(up).normalize(), north = Y.clone().addScaledVector(up, -up.y).normalize();
+  const off = up.clone().multiplyScalar(0.78).addScaledVector(east, -0.56).addScaledVector(north, -0.28).normalize();
+  return { to: T.clone().addScaledVector(off, 5.2), tTo: T, up };
+}
+function raceShot(dur = 2.2) {
+  const p = raceShotPose();
+  flight = { from: camera.position.clone(), to: p.to, tFrom: controls.target.clone(), tTo: p.tTo, t: 0, upFrom: camera.up.clone(), upTo: p.up, dur };
+  controls.autoRotate = false; focused = true; controls.enablePan = true; controls.minDistance = 0.02; controls.maxPolarAngle = Math.PI * 0.47;
+}
+// 📍 next stop: a sign on the route where the leader arrives next
+const nextSign = (() => { const d = document.createElement('div'); d.className = 'lbl nextstop'; const o = new CSS2DObject(d); globe.add(o); return o; })();
+function updateNextSign() {
+  const k = RUN[0].km % LAP, p = PLACES.find((q) => q[0] > k) || [LAP, 'CDMX · META'];
+  nextSign.position.copy(toVec(LAT + 2.4, lonOf(p[0]), R * 1.01));
+  nextSign.element.innerHTML = `📍 PRÓXIMA PARADA<br>${p[1]}<br><small>al líder le faltan ${fmt(p[0] - k)} km</small>`;
+}
+updateNextSign(); setInterval(updateNextSign, 60000);
+// 🎬 opening: from deep space the camera flies along the route down to the race, with three big lines; touch to skip
+let intro = null;
+function startIntro() {
+  const lead = RUN[0];
+  camera.position.copy(toVec(LAT + 28, lonOf(lead.km % LAP) - 95, 1).normalize().multiplyScalar(95)); controls.target.set(0, 0, 0); setCamUp(Y.clone());
+  raceShot(6.5);
+  const box = $('intro'), lines = ['40.000 km alrededor del mundo', `${fmt(RUN.length)} corredores`, `Va ganando @${lead.user}`];
+  intro = { timers: lines.map((t, i) => setTimeout(() => { box.innerHTML = `<span>${t}</span>`; box.style.display = 'grid'; }, 300 + i * 2000)) };
+  intro.timers.push(setTimeout(endIntro, 6600));
+}
+function endIntro() {
+  if (!intro) return; intro.timers.forEach(clearTimeout); intro = null; $('intro').style.display = 'none';
+  if (flight && flight.dur === 6.5) { const p = raceShotPose(); flight = null; camera.position.copy(p.to); controls.target.copy(p.tTo); setCamUp(p.up); }
+  showWelcome();
+}
+addEventListener('pointerdown', endIntro, { capture: true }); addEventListener('wheel', endIntro, { capture: true }); addEventListener('keydown', endIntro);
+// 👋 first visit only: find yourself, or how to get in
+function showWelcome() {
+  let seen = false; try { seen = !!localStorage.getItem('lgv_seen'); } catch (e) {}
+  if (seen || me) return;
+  const w = $('welcome'), done = () => { w.style.display = 'none'; try { localStorage.setItem('lgv_seen', '1'); } catch (e) {} };
+  $('wvideo').href = window.LGV.latest || IG; w.style.display = 'block';
+  $('wfind').onclick = () => { done(); $('q').focus(); };
+  $('wrun').onclick = () => { $('whow').style.display = 'block'; $('wrun').style.display = 'none'; };
+  $('wvideo').onclick = done; $('wx').onclick = done;
+}
+// 🎬 angle buttons: fly to the runner on screen (or yours / the leader) with that shot, and stay EN VIVO there
+document.querySelectorAll('#angles button').forEach((b) => (b.onclick = () => {
+  const A = ANGLES[+b.dataset.a];
+  if (!live) startLive();
+  else if (!focused) select(liveTarget().userData.r.user);       // EN VIVO from space: go down to a runner
+  stopTour(); live.angle = A; live.smooth = true; live.cut = true; live.free = false; live.hold = false;
+  document.querySelectorAll('#angles button').forEach((x) => x.classList.toggle('on', x === b));
+  $('aMenu').textContent = '🎬 ' + b.textContent; $('angles').classList.remove('open');
+}));
+document.getElementById('aMenu').onclick = () => document.getElementById('angles').classList.toggle('open');
+// 📱 on a phone the board starts small (top 3); a tap opens the top 10
+if (innerWidth < 760) { const bd = document.getElementById('board'); bd.classList.add('mini');
+  bd.addEventListener('click', (e) => { if (bd.classList.contains('mini')) { bd.classList.remove('mini'); e.stopPropagation(); } }, { capture: true }); }
 renderer.domElement.addEventListener('pointerdown', stopTour);
 document.getElementById('vPack').onclick = () => { stopTour(); flyTo(toVec(LAT, START_LON + 0.6, R), 1.1, 0.45); };
 document.getElementById('vNext').onclick = () => { stopTour(); // jump to the next runner down the ranking
@@ -1251,14 +1611,14 @@ function addHours(user, h) {
   const g = runners.find((x) => x.userData.r === r); if (g) { g.userData.running = isRunning(r); placeRunner(g); }
   if (selected && selected.userData.r === r) select(r.user);
 }
-let meState = null, pollData = null;
+let meState = null, predData = null;
 async function loadEnergy() {
   if (!ONLINE) return;
   try { meState = token ? await rpc('lgv_me', { p_token: token }) : null; } catch (e) { meState = null; }
   if (meState && !meState.ok) { meState = null; }
-  try { pollData = await rpc('lgv_poll', { p_token: token || null }); } catch (e) { pollData = null; }
+  try { predData = await rpc('lgv_prediction', { p_token: token || null }); } catch (e) { predData = null; }
   const ready = meState && !meState.today, b = $('vEnergy');
-  b.classList.toggle('ready', !!ready || !!(pollData && pollData.id && (pollData.mine === null || pollData.mine === undefined) && meState));
+  b.classList.toggle('ready', !!ready || !!(predData && predData.open && !predData.open.mine && meState));
   b.textContent = ready ? '⚡ ¡RECARGA LISTA!' : '⚡ ENERGÍA';
   if ($('energy').style.display === 'grid') renderEnergy();
 }
@@ -1282,14 +1642,24 @@ function renderEnergy() {
   h += `<div class="esec"><b>🤝 Invita a un amigo</b><p>Cuando un amigo entra con tu link y se verifica, <b>ganan +2 h los dos</b>.</p>
       ${meState ? `<div class="erow"><input readonly value="${link}"><button id="ecopy" class="ebtn">📋 COPIAR</button></div>
       <p class="small">Amigos que ya entraron: <b>${meState.invites}</b></p>` : '<p class="small">🔒 Verifícate para tener tu link.</p>'}</div>`;
-  // 3) vote
-  if (pollData && pollData.id) {
-    const tot = pollData.options.reduce((a, _, i) => a + (pollData.counts[i] || 0), 0), voted = pollData.mine !== null && pollData.mine !== undefined;
-    h += `<div class="esec"><b>🗳️ Votación · ${voted ? 'ya votaste' : '+30 min por votar'}</b><p class="q">${pollData.question}</p>` +
-      pollData.options.map((o, i) => { const n = pollData.counts[i] || 0, pc = tot ? Math.round(n * 100 / tot) : 0;
-        return `<button class="opt ${pollData.mine === i ? 'mine' : ''}" data-i="${i}" ${voted || !meState ? 'disabled' : ''}>
-          <i style="width:${voted ? pc : 0}%"></i><span>${o}</span>${voted ? `<em>${pc}%</em>` : ''}</button>`; }).join('') +
-      `${!meState ? '<p class="small">🔒 Verifícate para votar.</p>' : `<p class="small">${tot} ${tot === 1 ? 'voto' : 'votos'}</p>`}</div>`;
+  // 3) 🔮 prediction: who will be #1 tomorrow at 9 pm (Mexico City)
+  if (predData && predData.open) {
+    const O = predData.open, L = predData.live, Z = predData.last;
+    const left = (ep) => { const m = Math.max(0, Math.round((ep * 1000 - Date.now()) / 60000)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+    h += `<div class="esec"><b>🔮 Predicción · ${O.mine ? 'ya apostaste' : '+15 min por apostar'}</b>`;
+    if (Z && Z.winner) {                                                  // the last round that was decided
+      const won = Z.mine && Z.mine === Z.winner;
+      h += `<p class="small">Última ronda: a las 9 pm iba #1 <b>@${Z.winner}</b> · acertaron ${Z.right} de ${Z.total}.` +
+        (Z.mine ? (won ? ' <b>✅ ¡Acertaste! +1 h</b>' : ` Tú dijiste @${Z.mine}.`) : '') + '</p>';
+    }
+    if (L && !L.resolved && L.mine)                                       // today's round, still being decided
+      h += `<p class="small">Hoy a las 9 pm: apostaste por <b>@${L.mine}</b> · ahora va #1 <b>@${RUN[0].user}</b> · faltan ${left(L.cutoff)}.</p>`;
+    const tot = Object.values(O.counts).reduce((a, n) => a + n, 0);
+    h += `<p class="q">¿Quién irá #1 mañana a las 9 pm (hora CDMX)?</p><p class="small">Si aciertas: <b>+1 h</b> en tu tanque. Puedes cambiar tu apuesta hasta las 11:59 pm.</p>` +
+      RUN.slice(0, 10).map((r) => { const u = r.user.toLowerCase(), n = O.counts[u] || 0, pc = tot ? Math.round(n * 100 / tot) : 0;
+        return `<button class="opt ${O.mine === u ? 'mine' : ''}" data-u="${u}" ${!meState ? 'disabled' : ''}>
+          <i style="width:${O.mine ? pc : 0}%"></i><span>#${r.pos} @${r.user}</span>${O.mine ? `<em>${pc}%</em>` : ''}</button>`; }).join('') +
+      `${!meState ? '<p class="small">🔒 Verifícate para apostar.</p>' : `<p class="small">${tot} ${tot === 1 ? 'apuesta' : 'apuestas'} · se decide en ${left(O.cutoff)}</p>`}</div>`;
   }
   box.innerHTML = h;
   if ($('ever')) $('ever').onclick = () => { $('energy').style.display = 'none'; startVerify($('euser').value); };
@@ -1305,9 +1675,11 @@ function renderEnergy() {
     else navigator.clipboard && navigator.clipboard.writeText(link).then(() => ($('ecopy').textContent = '¡COPIADO! ✓'));
   };
   box.querySelectorAll('.opt').forEach((b) => (b.onclick = async () => {
+    if (predData.open.mine === b.dataset.u) return;
     box.querySelectorAll('.opt').forEach((x) => (x.disabled = true));
-    try { const r = await rpc('lgv_vote', { p_token: token, p_poll: pollData.id, p_option: +b.dataset.i });
-      if (!r.already) { addHours(me, r.hours); toast(`🗳️ ¡Voto contado! ${hTxt(r.hours)} en tu tanque`, 4000); }
+    try { const r = await rpc('lgv_predict', { p_token: token, p_pick: b.dataset.u });
+      if (!r.already) { addHours(me, r.hours); toast(`🔮 Apostaste por @${r.pick} · ${hTxt(r.hours)} en tu tanque. Si acierta, +1 h más`, 5000); }
+      else toast(`🔮 Cambiaste tu apuesta a @${r.pick}`, 3000);
     } catch (e) { toast('⚠️ ' + e.message); }
     loadEnergy();
   }));
@@ -1430,7 +1802,7 @@ renderer.domElement.addEventListener('dblclick', (e) => {
   stopTour(); const near = focused ? Math.max(0.15, camera.position.distanceTo(controls.target)) : 1.2;
   flyTo(hit.point.clone().normalize().multiplyScalar(R * ROAD_H), near, 0.25);
 });
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camera.userData.st = null; renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight); });
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock(), WP = new THREE.Vector3(); let odoT = 0, frameN = 0, poolT = 0;
@@ -1439,6 +1811,9 @@ renderer.setAnimationLoop(() => {
   // from far away the runners grow so they can be seen; close up they go back to their real size
   if (replay) stepReplay();
   if (live) stepLive();
+  controls.enableRotate = focused;                       // world view turns with the free spin above
+  if (!focused && spin.id === null && Math.abs(spin.vx) + Math.abs(spin.vy) > 0.05) {   // let go: it keeps turning a little
+    spinBy(spin.vx, spin.vy); spin.vx *= 0.92; spin.vy *= 0.92; } else if (focused) spin.vx = spin.vy = 0;
   if (globalWater) { const u = globalWater.material.uniforms; u.uTime.value = t; u.fogNear.value = scene.fog.near; u.fogFar.value = scene.fog.far;
     u.uNight.value += (((nightNow && camera.position.length() - R < 3) ? 1 : 0) - u.uNight.value) * 0.05; }
   if (patch && patch.water.visible) { const u = patch.water.material.uniforms; u.uTime.value = t;
@@ -1448,18 +1823,37 @@ renderer.setAnimationLoop(() => {
   const alt = camera.position.length() - R;
   // the size follows the camera: big enough to see from far away, small (real) when you zoom in,
   // so you can see the gaps between them and how they move
-  if (dream) { dream.userData.ring.scale.setScalar(1 + 0.25 * Math.sin(t * 4)); dream.userData.body.position.y = .75 + 0.2 + 0.15 * Math.sin(t * 2); }
+  if (dream) { dream.userData.ring.scale.setScalar(1 + 0.25 * Math.sin(t * 4)); dream.userData.body.position.y = .75 + FEET + 0.2 + 0.15 * Math.sin(t * 2); }
+  const camT = camera.position.distanceTo(controls.target);
   for (const g of [...runners, ghost, ...(dream ? [dream] : [])]) { const u = g.userData, sp = u.running ? 12 : 5, a = Math.sin(t * sp + u.phase);
     g.getWorldPosition(WP); const cd = camera.position.distanceTo(WP);
     // EN VIVO: they grow only a little as you back away, so zooming in and out really changes the view
-    const k = live ? THREE.MathUtils.clamp(0.009 + (cd - 0.03) * 0.08, 0.004, 0.12) : THREE.MathUtils.clamp(cd * 0.2, 0.004, u.cap);
-    g.scale.setScalar(u.base * k);
+    const k = live && focused ? THREE.MathUtils.clamp(0.009 + (cd - 0.03) * 0.13, 0.004, 0.12) : THREE.MathUtils.clamp(cd * 0.2, 0.004, u.cap);
+    // 👟 at human scale (camera within ~300 m) everyone is life-size (~3.7 m with the cartoon head) next to the life-size
+    // scenery; zooming further out they grow little by little back to the sizes that make them visible from far away
+    if (live && focused) { const sN = Math.min(u.base * k, cd * 0.07), f = THREE.MathUtils.smoothstep(camT, STREET_D, STREET_D * 4);
+      g.scale.setScalar(THREE.MathUtils.lerp(Math.min(HUMAN_S, sN), sN, f)); }
+    else g.scale.setScalar(u.base * k);
     u.legs[0].rotation.x = a * (u.running ? 1.1 : .4); u.legs[1].rotation.x = -a * (u.running ? 1.1 : .4);
-    if (!u.dream) u.body.position.y = .75 + Math.abs(a) * (u.running ? .22 : .05);
+    if (u.arms) { const sw = u.running ? 0.95 : 0.35;                // arms swing against the legs, elbows bent while running
+      u.arms[0].rotation.x = -a * sw; u.arms[1].rotation.x = a * sw; u.arms[0].rotation.z = u.arms[1].rotation.z = 0;
+      u.arms[0].children[0].rotation.x = u.arms[1].children[0].rotation.x = u.running ? -0.7 : -0.15; }
+    if (u.tail) { u.tail.rotation.z = Math.sin(t * sp * 0.5 + u.phase) * (u.running ? 0.35 : 0.1); u.tail.rotation.x = u.running ? 0.75 : 0.2; }   // the ponytail swings and flies back
+    if (!u.dream) u.body.position.y = .75 + FEET + Math.abs(a) * (u.running ? .22 : .05);
     u.body.rotation.x = u.running ? 0.28 : 0;                     // leaning forward when running
     if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay;
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); }); }
+  updateStreaks(t); updateStreet(t);
+  { // the camera's near/far planes follow the zoom: down at human scale it needs to see things a metre away
+    // (a tight near/far range keeps the depth precise, so clothes and bib never flicker through the shirt)
+    const cdn = camera.position.distanceTo(controls.target), st = cdn < STREET_D;
+    const nearW = st ? THREE.MathUtils.clamp(cdn * 0.2, 2e-6, 0.0005) : THREE.MathUtils.clamp(cdn * 0.02, 5e-7, 0.0005), farW = st ? 0.05 : 500;
+    if (camera.near !== nearW || camera.far !== farW || camera.userData.st !== st) { camera.near = nearW; camera.far = farW; camera.updateProjectionMatrix();
+      // 👟 the logarithmic depth buffer (great from space) only has ~7 cm of precision at human scale on this world, so shirt and
+      // shorts flicker. Scaling the projection (same picture) makes three.js use the normal depth, precise with a 4 m–32 km range.
+      if (st) { camera.projectionMatrix.multiplyScalar(2); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
+      camera.userData.st = st; } }
   // following a runner: the road slides under them at their pace (fast running, slow walking)
   if ((frameN = (frameN + 1) % 2) === 0) { updateCrowds(t);
     for (const m of MONUMENTS) m.g.scale.setScalar(MON_UNIT * THREE.MathUtils.clamp(camera.position.distanceTo(m.pos) * 0.5, 0.3, 4));
@@ -1471,25 +1865,26 @@ renderer.setAnimationLoop(() => {
     document.getElementById('sky').style.opacity = sk.toFixed(3);
     if (STARS) STARS.material.opacity = 0.8 * (1 - sk);
     if (sk > 0.01) { scene.fog.near = a * 4 + 0.25; scene.fog.far = a * 14 + 1.1; } else { scene.fog.near = 1e4; scene.fog.far = 2e4; }
+    if (street.grp.visible) { scene.fog.near = 400 * M_U; scene.fog.far = 9000 * M_U; scene.fog.color.copy(street.skyMat.uniforms.hor.value); } else scene.fog.color.set(0xD6EEFF);   // 👟 human scale: a soft haze on the horizon
     for (const arch of CITY_ARCHES) arch.visible = a < 2.5; }
   // live odometer: card (every frame), labels over heads and the board (every half second)
   if (!replay) {
     if (selected && document.getElementById('card').style.display === 'block') {
       const r = selected.userData.r, el = document.getElementById('ckm');
       el.textContent = fmtKm(kmNow(r)); el.classList.toggle('run', isRunning(r)); }
-    if (t - (odoT || 0) > 0.5) { odoT = t;
-      for (const g of runners) { const lbl = g.userData.label;
-        if (lbl && lbl.element.style.visibility !== 'hidden') lbl.element.textContent = '@' + g.userData.r.user + ' · ' + fmtKm(kmNow(g.userData.r)); }
+    if (t - (odoT || 0) > 0.2) { odoT = t;                          // the meters tick up as they run (11 m every second at 40 km/h)
+      for (const g of runners) { const lbl = g.userData.label, r = g.userData.r;
+        if (lbl && lbl.element.style.visibility !== 'hidden') lbl.element.textContent = (isRunning(r) ? '🏃 @' : '🚶 @') + r.user + ' · ' + fmtKm(kmNow(r)) + (isRunning(r) ? ' · 40 km/h' : ' · 10 km/h'); }
       document.querySelectorAll('#board li[data-live="1"]').forEach((li) => { const r = RUN.find((x) => x.user === li.dataset.user);
         if (r) li.querySelector('.k').textContent = kmNow(r).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' km'; });
     } }
-  if (flight) { flight.t = Math.min(1, flight.t + dt / 1.6); const k = flight.t < .5 ? 2 * flight.t * flight.t : 1 - (-2 * flight.t + 2) ** 2 / 2;
-    const len = THREE.MathUtils.lerp(flight.from.length(), flight.to.length(), k);
+  if (flight) { flight.t = Math.min(1, flight.t + dt / (flight.dur || 1.6)); const k = flight.t < .5 ? 2 * flight.t * flight.t : 1 - (-2 * flight.t + 2) ** 2 / 2;
+    const len = THREE.MathUtils.lerp(flight.from.length(), flight.to.length(), k) + (flight.hop || 0) * Math.sin(Math.PI * k);   // hop: an arc over the world
     camera.position.copy(flight.from.clone().normalize().lerp(flight.to.clone().normalize(), k).normalize().multiplyScalar(len));
     controls.target.lerpVectors(flight.tFrom, flight.tTo, k);
     if (flight.upTo) setCamUp(flight.upFrom.clone().lerp(flight.upTo, k).normalize()); // the horizon turns level little by little
     if (flight.t >= 1) flight = null; }
-  else if (focused && camera.position.distanceTo(controls.target) > 8) { stopLive(); flyHome(); } // zoom out = back to the whole world
+  else if (focused && camera.position.distanceTo(controls.target) > 8) { if (live) { live.free = true; live.glide = null; } flyHome(); followBtn(); } // zoom out = back to the whole world (still EN VIVO)
   // hide labels on the far side of the globe; when close, a name over the nearest heads
   const cam = camera.position.clone().normalize();
   const near = new Set();
@@ -1504,11 +1899,15 @@ renderer.setAnimationLoop(() => {
   controls.update();
   { // never below the ground: neither the camera nor the point it looks at can sink under the road / land / sea
     const lonOf3 = (v) => ((Math.atan2(v.z, -v.x) * 180 / Math.PI) + 360) % 360 - 180;
-    const floorC = roadTop(lonOf3(camera.position)) + 0.004, floorT = R * ROAD_H;
+    const floorC = roadTop(lonOf3(camera.position)) + Math.min(0.004, camera.position.distanceTo(controls.target) * 0.3), floorT = R * ROAD_H;
     if (camera.position.length() < floorC) camera.position.setLength(floorC);
     // the farther you zoom out, the more the camera looks down, so behind the horizon you never see the empty space under the world
     if (focused && !flight) controls.maxPolarAngle = Math.PI * (0.47 - 0.2 * THREE.MathUtils.clamp((camera.position.distanceTo(controls.target) - 0.05) / 0.5, 0, 1));
-    if (focused && !flight && controls.target.length() < floorT) controls.target.setLength(floorT); }   // (world view looks at the centre)
+    if (focused && !flight && controls.target.length() < floorT) controls.target.setLength(floorT);   // (world view looks at the centre)
+    if (street.grp.visible && !flight) {                              // 👟 the camera stays over the track: within the lanes, at least 1.5 m up
+      street.grp.updateMatrixWorld(); const lc = street.grp.worldToLocal(camera.position.clone()), m = 1 / M_U;
+      const x = THREE.MathUtils.clamp(lc.x * m, -11.5, 11.5), y = Math.max(lc.y * m, 1.5);
+      if (x !== lc.x * m || y !== lc.y * m) { lc.x = x * M_U; lc.y = y * M_U; camera.position.copy(street.grp.localToWorld(lc)); camera.lookAt(controls.target); } } }
   renderer.render(scene, camera); labels.render(scene, camera);
 });
 
@@ -1519,8 +1918,10 @@ worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpd
     m.uniforms.uMask.value = mt; m.uniforms.uK.value = new THREE.Vector2(90, 45); m.uniforms.uNoise.value = 0; m.uniforms.uVig.value = 0;
     globalWater = new THREE.Mesh(new THREE.SphereGeometry(R * 1.00003, 192, 96), m); globalWater.renderOrder = 0.5; globe.add(globalWater); }
   try { buildRoadside(); } catch (e) { console.warn('paisaje', e); }
-  // open the page = straight into 📺 EN VIVO, on your runner if you are verified (otherwise the leader)
-  setTimeout(() => { if (!live && !replay && !flight && !focused) startLive(); }, 1200); });
+  // open the page: the whole world (the race around the planet); the 🎬 buttons take you down to the runners
+  // and the race already plays 📺 EN VIVO (sped up) without moving the camera
+  setTimeout(() => { if (!live && !replay) startLive(false, true); }, 600);
+  startIntro(); });
 </script>
 </body>
 </html>

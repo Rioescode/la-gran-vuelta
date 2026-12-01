@@ -320,6 +320,38 @@ def standings(src, since, exclude, store, full=False):
     return me, posts, out
 
 
+CDMX = datetime.timezone(datetime.timedelta(hours=-6))   # Mexico City, no daylight saving since 2022
+PREDICT_HOUR = 21                                       # 🔮 each round is decided at 9 pm Mexico City time
+PREDICT_WAIT = 20 * 60                                  # wait for comments made before the cutoff to arrive
+
+
+def leader_at(rows, t):
+    """Who was #1 at instant t (same order as the standings: more km, then who joined first)."""
+    best = sorted((r for r in rows if r.get("segs") and r["segs"][0][0] <= t), key=lambda r: (-km_at(r["segs"], t), r["since"]))
+    return best[0]["user"] if best else None
+
+
+def resolve_predictions(store, rows):
+    """🔮 Rounds of the last 3 days whose 9 pm has passed: tell Supabase who was #1 (it pays the winners once)."""
+    now = time.time()
+    today = datetime.datetime.now(CDMX).date()
+    for d in range(3, -1, -1):
+        day = today - datetime.timedelta(days=d)
+        cutoff = datetime.datetime(day.year, day.month, day.day, PREDICT_HOUR, tzinfo=CDMX).timestamp()
+        if now < cutoff + PREDICT_WAIT:
+            continue
+        w = leader_at(rows, cutoff)
+        if not w:
+            continue
+        try:
+            r = store.rpc("lgv_predict_resolve", p_round=day.isoformat(), p_winner=w)
+        except SystemExit as e:   # the prediction must never stop the race from updating
+            print(f"Predicción {day}: no se pudo resolver ({e})")
+            continue
+        if not r.get("already"):
+            print(f"🔮 Predicción {day}: #1 a las 9 pm = @{w} · {r.get('winners', 0)} acertaron (+1 h)")
+
+
 def compare(rows, path):
     old = {r["user"]: r["comments"] for r in json.load(open(path, encoding="utf-8"))["standings"]}
     new = {r["user"]: r["comments"] for r in rows}
@@ -353,6 +385,8 @@ def main():
     hour = datetime.datetime.now(datetime.timezone.utc)
     daily = hour.hour == 9 and hour.minute < 10   # once a day a complete read also removes comments deleted on Instagram
     me, posts, rows = standings(src, since, exclude, store, "--full" in args or daily)
+    if not isinstance(store, MemoryStore):   # a test run with --fixture never touches Supabase
+        resolve_predictions(store, rows)
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
     same = lambda rs: sorted((r["user"], r["comments"], r.get("bonus_h", 0)) for r in rs)   # energy from the website also counts as a change
