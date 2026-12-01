@@ -10,6 +10,8 @@
   html,body { margin:0; height:100%; overflow:hidden; background:#1C1650; font-family:"Arial Black", Impact, system-ui, sans-serif; color:#fff; }
   #bg { position:fixed; inset:0; z-index:-1; background:linear-gradient(#1C1650,#7B3FD1); }
   #sky { position:fixed; inset:0; z-index:-1; opacity:0; pointer-events:none; background:linear-gradient(#4FA3EC 0%, #9ED3FA 45%, #D6EEFF 70%); }
+  #sky.night { background:linear-gradient(#0B1233 0%, #26306A 50%, #5A5F9A 75%); }
+  .lbl.kmtag { background:#F4F1E8; font:900 11px "Arial Black", sans-serif; padding:1px 6px; border-width:2px; transform:translateY(-12px); }
   .lbl.dreamtag { background:rgba(214,244,255,.95); border-style:dashed; border-color:#2A6A9A; color:#14365A; text-align:center; line-height:1.3; font-size:13px; transform:translateY(-34px); }
   .lbl.dreamtag small { font-size:11px; font-weight:normal; }
   #vDream { background:linear-gradient(90deg,#BFF0FF,#E6FAFF); border-style:dashed; border-color:#2A6A9A; color:#14365A; }
@@ -282,6 +284,7 @@ async function worldTexture() {
   // ruta: línea punteada naranja por 20°N
   x.setLineDash([36, 26]); x.lineWidth = 12; x.strokeStyle = '#1A0A10'; x.beginPath(); x.moveTo(0, P(0, LAT)[1]); x.lineTo(W, P(0, LAT)[1]); x.stroke();
   x.lineWidth = 7; x.strokeStyle = '#F2741E'; x.stroke();
+  WORLD_CANVAS = c;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
@@ -293,27 +296,163 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.06, 64, 32), new THREE.M
 
 // ---------------------------------------------------------------- 3D road all around the world (the route, ~20°N)
 const ROAD_W = 0.32, ROAD_H = 1.0003;           // half width in degrees, top of the asphalt (x radius)
+let WORLD_CANVAS = null, LIFT = null;           // LIFT: how much the road is a bridge, every 0.05° of longitude
+const BRIDGE = 0.0008, LSTEP = 0.05, LN = 7200;
+const liftAt = (lon) => (LIFT ? LIFT[Math.floor((((lon + 180) % 360 + 360) % 360) / LSTEP) % LN] : 0);
+const roadTop = (lon) => R * (ROAD_H + BRIDGE * liftAt(lon));
+// land or sea, read from the world map image (green = land, blue = sea)
+let landBand = null, bandY0 = 0;
+function isLand(lat, lon) {
+  if (!landBand) return true;
+  const W = WORLD_CANVAS.width, H = WORLD_CANVAS.height;
+  const px = Math.floor(((lon + 180) % 360 + 360) % 360 / 360 * W), py = Math.floor((90 - lat) / 180 * H) - bandY0;
+  if (py < 0 || py >= landBand.height) return true;
+  const k = (py * W + px) * 4, d = landBand.data, r = d[k], g = d[k + 1], b = d[k + 2];
+  return !(b > 150 && b > g && b > r + 40);
+}
+const kmOfLon = (lon) => { const d = ((lon - START_LON) % 360 + 360) % 360, b = BREAK_LON - START_LON;
+  return d <= b ? d * KM_PER_DEG : BREAK_KM + (d - b) * KM_PER_DEG2; };
 const road = (() => {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
   x.fillStyle = '#565C6B'; x.fillRect(0, 0, 512, 128);
   for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.07})`; x.fillRect(Math.random() * 512, Math.random() * 128, 2, 2); }
-  x.fillStyle = '#7FC86A'; x.fillRect(0, 0, 512, 6); x.fillRect(0, 122, 512, 6);    // grass shoulder
-  x.fillStyle = '#1A0A10'; x.fillRect(0, 6, 512, 3); x.fillRect(0, 119, 512, 3);    // ink border
-  x.fillStyle = '#F4F1E8'; x.fillRect(0, 13, 512, 4); x.fillRect(0, 111, 512, 4);   // white edges
+  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#F4F1E8' : '#E8402E'; x.fillRect(i * 64, 0, 64, 12); x.fillRect(i * 64, 116, 64, 12); } // red/white curbs
+  x.fillStyle = '#1A0A10'; x.fillRect(0, 12, 512, 3); x.fillRect(0, 113, 512, 3);  // ink border
+  x.fillStyle = '#F4F1E8'; x.fillRect(0, 18, 512, 4); x.fillRect(0, 106, 512, 4);   // white edges
   x.fillStyle = 'rgba(255,255,255,.45)';                                             // lane lines
   for (const y of [38, 88]) for (let i = 0; i < 4; i++) x.fillRect(i * 128 + 10, y, 60, 2);
   x.fillStyle = '#F2741E'; for (let i = 0; i < 2; i++) x.fillRect(i * 256 + 20, 61, 150, 6);  // orange center dashes
   const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const N = 3600, pos = [], uv = [], idx = [];
-  const rows = [[LAT + ROAD_W, R], [LAT + ROAD_W, R * ROAD_H], [LAT - ROAD_W, R * ROAD_H], [LAT - ROAD_W, R]];
-  for (let i = 0; i <= N; i++) { const lon = -180 + 360 * i / N;
-    rows.forEach(([la, rr], j) => { const v = toVec(la, lon, rr); pos.push(v.x, v.y, v.z); uv.push(i / N * 2600, [0, 0.03, 0.97, 1][j]); }); }
+  const m = new THREE.Mesh(roadGeometry(), toon(0xffffff, { map: tex, side: THREE.DoubleSide })); globe.add(m); return m;
+})();
+// over the sea the road rises into a bridge: LIFT[i] goes 0 (land) .. 1 (sea), smoothed so the ramps are gentle
+function roadGeometry() {
+  const N = 7200, pos = [], uv = [], idx = [];
+  for (let i = 0; i <= N; i++) { const lon = -180 + 360 * i / N, top = roadTop(lon), lift = liftAt(lon);
+    const bottom = THREE.MathUtils.lerp(R, top - R * 0.00022, lift);
+    [[LAT + ROAD_W, bottom], [LAT + ROAD_W, top], [LAT - ROAD_W, top], [LAT - ROAD_W, bottom]].forEach(([la, rr], j) => {
+      const v = toVec(la, lon, rr); pos.push(v.x, v.y, v.z); uv.push(i / N * 2600, [0, 0.03, 0.97, 1][j]); }); }
   for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { const a = i * 4 + j, b = a + 4; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, toon(0xffffff, { map: tex, side: THREE.DoubleSide })); globe.add(m); return m;
-})();
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+
+// ---------------------------------------------------------------- roadside: bridges, scenery, km posts, lamps, painted logo, start line
+const ROADSIDE = new THREE.Group(); globe.add(ROADSIDE);
+const pose = (lat, lon, rr) => { const pos = toVec(lat, lon, rr), up = pos.clone().normalize(), east = new THREE.Vector3(0, 1, 0).cross(up).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
+  q.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1).applyQuaternion(q), east)); return { pos, up, q }; };
+function instanced(geo, color, list, scaleFn, liftFn) {
+  const m = new THREE.InstancedMesh(geo, toon(color), Math.max(1, list.length)); const M = new THREE.Matrix4(), S = new THREE.Vector3();
+  list.forEach((it, i) => { const sc = scaleFn(it); S.set(sc[0], sc[1], sc[2]); const p = it.pos.clone().addScaledVector(it.up, liftFn ? liftFn(it, sc) : 0);
+    M.compose(p, it.q, S); m.setMatrixAt(i, M); });
+  m.count = list.length; ROADSIDE.add(m); return m;
+}
+const U = ROAD_W * Math.PI / 180 * R * 0.35;      // size unit for the scenery (a fraction of the road width)
+const biome = (km) => (km < 950 ? 'mexico' : km < 2300 ? 'caribe' : km < 8000 ? 'mar' : km < 17500 ? 'desierto'
+  : km < 24000 ? 'asia' : km < 39000 ? 'pacifico' : 'mexico');
+function buildRoadside() {
+  // 1) land/sea along the route
+  const H = WORLD_CANVAS.height, y0 = Math.floor((90 - (LAT + 1.2)) / 180 * H), y1 = Math.ceil((90 - (LAT - 1.2)) / 180 * H);
+  landBand = WORLD_CANVAS.getContext('2d').getImageData(0, y0, WORLD_CANVAS.width, y1 - y0); bandY0 = y0;
+  const raw = new Float32Array(LN); for (let i = 0; i < LN; i++) raw[i] = isLand(LAT, -180 + i * LSTEP) ? 0 : 1;
+  LIFT = new Float32Array(LN); const Wn = 8;           // smooth ramps (±0.4°)
+  for (let i = 0; i < LN; i++) { let a = 0; for (let j = -Wn; j <= Wn; j++) a += raw[(i + j + LN) % LN]; LIFT[i] = a / (2 * Wn + 1); }
+  road.geometry.dispose(); road.geometry = roadGeometry();
+  for (const g of runners) placeRunner(g);
+  // 2) bridges: pillars + white railings over the sea
+  const pillars = [];
+  for (let lon = -180; lon < 180; lon += 0.32) { if (liftAt(lon) < 0.95) continue;
+    for (const s of [-1, 1]) { const o = pose(LAT + s * ROAD_W * 0.8, lon, R); o.h = roadTop(lon) - R * 0.00022 - R; pillars.push(o); } }
+  const pg = new THREE.CylinderGeometry(1, 1.2, 1, 10); pg.translate(0, 0.5, 0);
+  instanced(pg, 0xE9E4D6, pillars, (it) => [U * 0.35, it.h, U * 0.35]);
+  const rp = [], ri = []; let n = 0;
+  for (let i = 0; i <= LN; i++) { const lon = -180 + i * LSTEP, l = liftAt(lon);
+    for (const s of [-1, 1]) { const top = roadTop(lon), h = R * 0.00035 * Math.min(1, l * 1.5);
+      const a = toVec(LAT + s * ROAD_W, lon, top), b = toVec(LAT + s * ROAD_W, lon, top + h); rp.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+    if (i > 0) for (const s of [0, 1]) { const c = (i - 1) * 4 + s * 2, d = i * 4 + s * 2; ri.push(c, d, c + 1, d, d + 1, c + 1); } }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setIndex(ri); rg.computeVertexNormals();
+  ROADSIDE.add(new THREE.Mesh(rg, toon(0xF4F1E8, { side: THREE.DoubleSide })));
+  // 3) scenery by region, both sides of the road, only on land
+  const kinds = { cactus: [], palmT: [], palmC: [], dune: [], mount: [], snow: [], temple: [], rock: [] };
+  for (let lon = -180; lon < 180; lon += 0.11) { const km = kmOfLon(lon), b = biome(km);
+    for (const s of [-1, 1]) { const off = ROAD_W + 0.07 + hash('o' + lon.toFixed(2) + s) * 0.55, lat = LAT + s * off, jl = lon + (hash('j' + lon.toFixed(2) + s) - .5) * 0.08;
+      if (!isLand(lat, jl) || liftAt(jl) > 0.05) continue;
+      const o = pose(lat, jl, R), rnd = hash('k' + lon.toFixed(2) + s);
+      if (b === 'mexico') { if (rnd < 0.55) kinds.cactus.push(o); else if (rnd < 0.75 && off > ROAD_W + 0.35) { kinds.mount.push(o); kinds.snow.push(o); } else kinds.rock.push(o); }
+      else if (b === 'caribe' || b === 'pacifico') { if (rnd < 0.75) { kinds.palmT.push(o); kinds.palmC.push(o); } else kinds.rock.push(o); }
+      else if (b === 'desierto') { if (rnd < 0.7) kinds.dune.push(o); else if (rnd < 0.85) kinds.cactus.push(o); else kinds.rock.push(o); }
+      else if (b === 'asia') { if (rnd < 0.45) { kinds.palmT.push(o); kinds.palmC.push(o); } else if (rnd < 0.65) kinds.temple.push(o); else kinds.rock.push(o); } } }
+  const sz = (o, k) => 0.7 + hash(o.pos.x.toFixed(4) + k) * 0.7;
+  instanced(new THREE.CapsuleGeometry(0.22, 0.9, 4, 8), 0x3FA34D, kinds.cactus, (o) => { const k = sz(o, 'c') * U; return [k, k, k]; }, (o, s) => 0.6 * s[1]);
+  instanced(new THREE.CylinderGeometry(0.07, 0.11, 1.5, 6), 0x8B5A2B, kinds.palmT, (o) => { const k = sz(o, 'p') * U; return [k, k, k]; }, (o, s) => 0.75 * s[1]);
+  instanced(new THREE.SphereGeometry(0.6, 8, 6), 0x2FB35A, kinds.palmC, (o) => { const k = sz(o, 'p') * U; return [k, k * 0.45, k]; }, (o, s) => 1.5 * s[0]);
+  instanced(new THREE.SphereGeometry(1, 12, 8), 0xE9C27A, kinds.dune, (o) => { const k = sz(o, 'd') * U * 1.6; return [k * 1.3, k * 0.35, k]; }, () => 0);
+  instanced(new THREE.ConeGeometry(1, 1.4, 7), 0x8C7A6B, kinds.mount, (o) => { const k = sz(o, 'm') * U * 1.9; return [k, k, k]; }, (o, s) => 0.7 * s[1]);
+  instanced(new THREE.ConeGeometry(0.36, 0.5, 7), 0xFFFFFF, kinds.snow, (o) => { const k = sz(o, 'm') * U * 1.9; return [k, k, k]; }, (o, s) => 1.18 * s[1]);
+  instanced(new THREE.ConeGeometry(0.55, 1.0, 4), 0xD9483B, kinds.temple, (o) => { const k = sz(o, 't') * U * 1.2; return [k, k, k]; }, (o, s) => 0.5 * s[1]);
+  instanced(new THREE.DodecahedronGeometry(0.4), 0x9A9489, kinds.rock, (o) => { const k = sz(o, 'r') * U * 0.8; return [k, k * 0.7, k]; }, () => 0);
+  // 4) start / finish line: checkered strip across the road in CDMX (km 0 = km 40,000)
+  const cc = document.createElement('canvas'); cc.width = 64; cc.height = 512; const cx = cc.getContext('2d');
+  for (let y = 0; y < 16; y++) for (let xx = 0; xx < 2; xx++) { cx.fillStyle = (x0 => (y + xx) % 2 ? '#111' : '#fff')(); cx.fillRect(xx * 32, y * 32, 32, 32); }
+  const ct = new THREE.CanvasTexture(cc); ct.colorSpace = THREE.SRGBColorSpace; ct.magFilter = THREE.NearestFilter;
+  const sp = [], su = [], si = [];
+  [[START_LON - 0.012, 0], [START_LON + 0.012, 1]].forEach(([lon, u]) => [[LAT + ROAD_W * 0.97, 1], [LAT - ROAD_W * 0.97, 0]].forEach(([la, v]) => {
+    const p = toVec(la, lon, roadTop(lon) + R * 0.00001); sp.push(p.x, p.y, p.z); su.push(u, v); }));
+  si.push(0, 2, 1, 2, 3, 1);
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2)); sg.setIndex(si);
+  ROADSIDE.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: ct, side: THREE.DoubleSide })));
+}
+
+// km posts, street lamps and the painted logo live near the camera only (a small pool that moves along)
+const POSTS = 25, LAMPS = 40, LOGOS = 6;
+const postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), toon(0xF4F1E8), POSTS); ROADSIDE.add(postMesh);
+const postTop = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), toon(0xE8402E), POSTS); ROADSIDE.add(postTop);
+const kmTags = Array.from({ length: POSTS }, () => { const d = document.createElement('div'); d.className = 'lbl kmtag';
+  const o = new CSS2DObject(d); o.userData.kmTag = true; o.userData.on = false; globe.add(o); return o; });
+const lampPole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 1, 6), toon(0x3A3F4E), LAMPS); ROADSIDE.add(lampPole);
+const bulbMat = new THREE.MeshBasicMaterial({ color: 0x9AA0AA });
+const lampBulb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 8, 6), bulbMat, LAMPS); ROADSIDE.add(lampBulb);
+const logoTex = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d');
+  x.font = '900 112px "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText('LA GRAN VUELTA', 512, 132, 980);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const logoMat = new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, depthWrite: false });
+const logos = Array.from({ length: LOGOS }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W * Math.PI / 180 * R * 1.6, ROAD_W * Math.PI / 180 * R * 0.4), logoMat);
+  m.rotation.set(-Math.PI / 2, 0, Math.PI); m.scale.setScalar(0.85); const g = new THREE.Group(); g.add(m); ROADSIDE.add(g); return g; });
+let nightNow = false;
+function updateRoadsidePool() {
+  const alt = camera.position.length() - R, near = alt < 1.6;
+  postMesh.visible = postTop.visible = lampPole.visible = lampBulb.visible = near && alt < 1.6; logos.forEach((l) => (l.visible = near));
+  kmTags.forEach((o) => (o.userData.on = near));
+  ROADSIDE.children.forEach((c) => { if (c.isInstancedMesh && ![postMesh, postTop, lampPole, lampBulb].includes(c)) c.visible = alt < 2.5; });
+  if (!near) return;
+  const d = (focused ? controls.target : camera.position).clone().normalize();
+  const lon = ((Math.atan2(d.z, -d.x) * 180 / Math.PI) + 360) % 360 - 180, ckm = kmOfLon(lon);
+  const step = alt < 0.35 ? 10 : alt < 0.8 ? 50 : 100, M = new THREE.Matrix4(), S = new THREE.Vector3(), P = new THREE.Vector3();
+  const h = U * 2.2;
+  for (let j = 0; j < POSTS; j++) { let km = Math.round(ckm / step) * step + (j - (POSTS >> 1)) * step; km = ((km % LAP) + LAP) % LAP;
+    const ln = lonOf(km), o = pose(LAT - ROAD_W - 0.02, ln, roadTop(ln));
+    S.set(U * 0.28, h, U * 0.12); P.copy(o.pos).addScaledVector(o.up, h / 2); M.compose(P, o.q, S); postMesh.setMatrixAt(j, M);
+    S.set(U * 0.3, h * 0.22, U * 0.14); P.copy(o.pos).addScaledVector(o.up, h * 0.95); M.compose(P, o.q, S); postTop.setMatrixAt(j, M);
+    kmTags[j].position.copy(o.pos).addScaledVector(o.up, h * 1.25);
+    kmTags[j].element.textContent = km === 0 ? '🏁 SALIDA · META' : 'KM ' + km.toLocaleString('es-MX'); }
+  postMesh.instanceMatrix.needsUpdate = postTop.instanceMatrix.needsUpdate = true;
+  kmTags.map((o) => [o, o.position.distanceTo(camera.position)]).sort((a, b) => a[1] - b[1]).forEach(([o], i) => (o.userData.on = i < 5));
+  // lamps every 4 km on the north side; on at night (real local time where you are looking)
+  const lh = U * 3.2;
+  for (let j = 0; j < LAMPS; j++) { const km = Math.round(ckm / 4) * 4 + (j - (LAMPS >> 1)) * 4, ln = lonOf(((km % LAP) + LAP) % LAP);
+    const o = pose(LAT + ROAD_W + 0.02, ln, roadTop(ln));
+    S.set(U, lh, U); P.copy(o.pos).addScaledVector(o.up, lh / 2); M.compose(P, o.q, S); lampPole.setMatrixAt(j, M);
+    S.setScalar(U); P.copy(o.pos).addScaledVector(o.up, lh); M.compose(P, o.q, S); lampBulb.setMatrixAt(j, M); }
+  lampPole.instanceMatrix.needsUpdate = lampBulb.instanceMatrix.needsUpdate = true;
+  const hour = ((new Date().getUTCHours() + new Date().getUTCMinutes() / 60 + lon / 15) % 24 + 24) % 24;
+  nightNow = hour < 6.5 || hour >= 19;
+  bulbMat.color.set(nightNow ? 0xFFE27A : 0x9AA0AA);
+  // painted logo every 100 km
+  logos.forEach((g, j) => { const km = Math.round(ckm / 100) * 100 + (j - (LOGOS >> 1)) * 100, ln = lonOf(((km % LAP) + LAP) % LAP);
+    const o = pose(LAT, ln, roadTop(ln) + R * 0.00001); g.position.copy(o.pos); g.quaternion.copy(o.q); });
+}
 
 // ---------------------------------------------------------------- sharp map of the area you are looking at
 // (the whole-world image gets blurry up close: when you zoom in, a detailed patch is drawn for that spot)
@@ -386,7 +525,7 @@ function placeRunner(g, km = g.userData.r.km, tMin = nowMin()) {
   const r = g.userData.r, ghost = g.userData.ghost;
   const lat = ghost ? LAT + 7.6 : laneOf(r);
   const lon = ghost ? START_LON - 1 : lonOf(km);
-  const pos = toVec(lat, lon, ghost ? R : R * ROAD_H);
+  const pos = toVec(lat, lon, ghost ? R : roadTop(lon));
   g.position.copy(pos);
   const up = pos.clone().normalize();
   const east = new THREE.Vector3(0, 1, 0).cross(up).normalize();
@@ -470,7 +609,7 @@ for (const [km, name] of CITIES) {
   const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 150; const bx = bc.getContext('2d');
   bx.fillStyle = '#F2741E'; bx.fillRect(0, 0, 1024, 150); bx.lineWidth = 14; bx.strokeStyle = '#1A0A10'; bx.strokeRect(0, 0, 1024, 150);
   bx.textAlign = 'center'; bx.textBaseline = 'middle'; bx.lineJoin = 'round'; bx.font = '900 62px "Arial Black", sans-serif';
-  const label = `${name} · KM ${km.toLocaleString('es-MX')}`; bx.lineWidth = 12; bx.strokeText(label, 512, 78); bx.fillStyle = '#fff'; bx.fillText(label, 512, 78);
+  const label = km === 0 ? 'SALIDA · META · CDMX' : `${name} · KM ${km.toLocaleString('es-MX')}`; bx.lineWidth = 12; bx.strokeText(label, 512, 78); bx.fillStyle = '#fff'; bx.fillText(label, 512, 78);
   const btex = new THREE.CanvasTexture(bc); btex.colorSpace = THREE.SRGBColorSpace;
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF * 2.3, ROAD_HALF * 0.34), new THREE.MeshBasicMaterial({ map: btex, side: THREE.DoubleSide }));
   banner.position.set(0, H, 0); banner.rotation.y = Math.PI; arch.add(banner); // faces the runners coming from the west
@@ -884,7 +1023,7 @@ renderer.domElement.addEventListener('dblclick', (e) => {
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight); });
 
 // ---------------------------------------------------------------- loop
-const clock = new THREE.Clock(), WP = new THREE.Vector3(); let odoT = 0, frameN = 0;
+const clock = new THREE.Clock(), WP = new THREE.Vector3(); let odoT = 0, frameN = 0, poolT = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
   // from far away the runners grow so they can be seen; close up they go back to their real size
@@ -906,6 +1045,7 @@ renderer.setAnimationLoop(() => {
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); }); }
   // following a runner: the road slides under them at their pace (fast running, slow walking)
   if ((frameN = (frameN + 1) % 2) === 0) updateCrowds(t);
+  if (t - (poolT || 0) > 0.5) { poolT = t; updateRoadsidePool(); document.getElementById('sky').classList.toggle('night', nightNow); }
   { // down on the road: blue sky and a soft haze on the horizon instead of black space
     const a = camera.position.length() - R, sk = THREE.MathUtils.smoothstep(1.6 - a, 0, 1.3);
     document.getElementById('sky').style.opacity = sk.toFixed(3);
@@ -938,6 +1078,7 @@ renderer.setAnimationLoop(() => {
     .sort((a, b) => a[1] - b[1]).slice(0, 24).forEach(([g]) => near.add(g));
   scene.traverse((o) => { if (!o.isCSS2DObject) return;
     const w = o.getWorldPosition(new THREE.Vector3()), front = w.normalize().dot(cam) > 0.25;
+    if (o.userData.kmTag) { o.element.style.visibility = front && o.userData.on ? 'visible' : 'hidden'; return; }
     if (o === packSign) { o.element.style.visibility = front && alt > 4 ? 'visible' : 'hidden'; return; }
     const g = o.parent, show = front && g.visible && (!o.userData.mini || (near.has(g) && !g.userData.label));
     o.element.style.visibility = show ? 'visible' : 'hidden'; });
@@ -945,6 +1086,7 @@ renderer.setAnimationLoop(() => {
 });
 
 worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpdate = true; document.getElementById('loading').remove();
+  try { buildRoadside(); } catch (e) { console.warn('paisaje', e); }
   if (me && RUN.some((r) => r.user === me) && !localStorage.getItem('lgv_claim')) setTimeout(() => select(me), 1200); }); // go straight to your runner
 </script>
 </body>
