@@ -1081,13 +1081,16 @@ function stepLive() {
     live.cut = false; live.glide = null; live.free = false; flight = null; followBtn();
     const look = P.clone().addScaledVector(east, SHOT * 0.3).addScaledVector(up, 0.002);
     controls.target.copy(look); camera.position.copy(look).addScaledVector(off, SHOT_NEAR); setCamUp(up); controls.minDistance = 0.005; focused = true;
-  } else if (!live.free && !live.hold && !live.glide && P.clone().sub(controls.target).dot(east) > dist * 0.19) {
-    live.glide = { from: controls.target.clone(), start: nowP };
-  }
-  if (live.glide) { const k = Math.min(1, (nowP - live.glide.start) / 1400), e = easeIO(k);
+  } else if (live.glide) {                                          // "🎯 SEGUIR": glide back to the runner
+    const k = Math.min(1, (nowP - live.glide.start) / 1400), e = easeIO(k);
     const step = live.glide.from.clone().lerp(lookFor(), e).sub(controls.target);
     controls.target.add(step); camera.position.add(step); setCamUp(up);
-    if (k >= 1) live.glide = null; }
+    if (k >= 1) live.glide = null;
+  } else if (!live.free && live.lastP) {                            // continuous: the camera moves exactly as much as
+    const step = P.clone().sub(live.lastP);                         // the runner each frame, so they stay where you left them
+    controls.target.add(step); camera.position.add(step); setCamUp(up);
+  }
+  live.lastP = P.clone();
   const d = Math.round(t - nowMin()), h = Math.floor(Math.abs(d) / 60), m = Math.abs(d) % 60, span = h ? `${h} h ${m} min` : `${m} min`;
   document.getElementById('clock').textContent = `📺 EN VIVO ×${LIVE_SPEED} · ` + (d < 0 ? `hace ${span}` : d === 0 ? 'ahora' : `pronóstico +${span}`);
 }
