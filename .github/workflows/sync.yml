@@ -1,5 +1,5 @@
 # Cada 15 minutos (lo dispara Supabase): suma los comentarios nuevos de Instagram y actualiza el globo.
-# Cada 3 horas el script hace solo un conteo completo (respuestas a comentarios viejos, borrados).
+# Cada comentario se guarda en Supabase (tabla ig_comments): solo se leen los nuevos y el conteo sale de ahí.
 name: Actualizar la carrera
 on:
   schedule:
@@ -24,6 +24,7 @@ jobs:
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          LGV_INGEST_SECRET: ${{ secrets.LGV_INGEST_SECRET }}
           IG_SINCE: "2026-11-29"
           IG_EXCLUDE: "lagranvuelta_"
           PYTHONIOENCODING: utf-8
@@ -31,5 +32,5 @@ jobs:
         run: |
           git config user.name "la-gran-vuelta-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.js medals.json standings_live.json sync_state.json
+          git add -A data.js medals.json standings_live.json sync_state.json
           git diff --cached --quiet || (git commit -m "Clasificación $(date -u +'%Y-%m-%d %H:%M') UTC" && git push)

@@ -99,3 +99,10 @@ select cron.schedule('lgv-verify', '* * * * *', $cron$
     body    := '{}'::jsonb)
   where exists (select 1 from public.claims where status = 'pending' and created_at > now() - interval '2 hours');
 $cron$);
+
+-- ---------------------------------------------------------------- every Instagram comment (migration ig_comments_store)
+-- public.ig_comments(id pk, post_id, username, ts, saved_at), RLS on with no policies.
+-- private.config 'ingest_secret' (also GitHub secret LGV_INGEST_SECRET) guards:
+--   lgv_ingest(s, rows jsonb)        insert ... on conflict (id) do nothing
+--   lgv_prune(s, p_post, keep jsonb)  after a complete read, delete what Instagram no longer has
+--   lgv_export(s)                     {rows: [[username, post_id, epoch]], newest: {post_id: ts}}

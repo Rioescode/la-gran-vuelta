@@ -13,8 +13,9 @@ Configuración en juego-web/.env (no se comparte nunca, ni se sube a internet):
   IG_SINCE=2026-11-29     solo cuentan los posts desde esta fecha
   IG_EXCLUDE=lagranvuelta_   cuentas que no corren (separadas por coma)
   IG_GRAPH=v23.0          versión de la API (opcional)
+  LGV_INGEST_SECRET=...   clave para guardar cada comentario en Supabase (tabla ig_comments)
 """
-import json, os, sys, time, pathlib, datetime, urllib.request, urllib.parse, urllib.error
+import json, os, re, sys, time, pathlib, datetime, urllib.request, urllib.parse, urllib.error
 from collections import defaultdict
 
 HERE = pathlib.Path(__file__).parent
@@ -47,7 +48,7 @@ def load_env():
             if "=" in line and not line.strip().startswith("#"):
                 k, v = line.split("=", 1)
                 env[k.strip()] = v.strip()
-    env.update({k: v for k, v in os.environ.items() if k.startswith("IG_")})
+    env.update({k: v for k, v in os.environ.items() if k.startswith(("IG_", "LGV_"))})
     return env
 
 
@@ -178,73 +179,129 @@ def minus(ts, secs):
     return t.strftime("%Y-%m-%dT%H:%M:%S+0000")
 
 
-def standings(src, since, exclude, state, full):
-    """state["posts"][id] keeps, per post, how many comments each @ has, so an incremental run
-    only adds the new ones. A full run (every few hours) recounts everything and fixes replies
-    to old comments and deleted comments, which the incremental read cannot see."""
+def iso(t):
+    return datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")
+
+
+class Store:
+    """Every comment lives in Supabase (table ig_comments, one row per comment id), so each run only
+    reads what is new from Instagram, and nothing is lost if a read is cut short."""
+    def __init__(self, secret):
+        cfg = (HERE / "config.js").read_text(encoding="utf-8")
+        self.url = re.search(r'supabaseUrl:\s*"([^"]+)"', cfg).group(1)
+        self.key = re.search(r'supabaseKey:\s*"([^"]+)"', cfg).group(1)
+        self.secret = secret
+
+    def rpc(self, name, **args):
+        req = urllib.request.Request(f"{self.url}/rest/v1/rpc/{name}", data=json.dumps({"s": self.secret, **args}).encode(),
+                                     headers={"apikey": self.key, "Authorization": f"Bearer {self.key}", "Content-Type": "application/json"})
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    return json.load(r)
+            except urllib.error.HTTPError as e:
+                if e.code >= 500 and attempt < 3:
+                    time.sleep(5 * (attempt + 1)); continue
+                raise SystemExit(f"Supabase respondió {e.code}: {e.read().decode('utf-8', 'replace')[:200]}")
+            except urllib.error.URLError as e:
+                if attempt < 3:
+                    time.sleep(5); continue
+                raise SystemExit(f"Sin conexión con Supabase: {e.reason}")
+
+    def save(self, post_id, cs):
+        rows = [{"id": c["id"], "post": post_id, "user": (c.get("username") or "").strip(), "ts": c["timestamp"]} for c in cs]
+        return sum(self.rpc("lgv_ingest", rows=rows[i:i + 1000]) for i in range(0, len(rows), 1000))
+
+    def prune(self, post_id, ids):
+        return self.rpc("lgv_prune", p_post=post_id, keep=sorted(ids))
+
+    def export(self):
+        return self.rpc("lgv_export")
+
+
+class MemoryStore(Store):
+    """Same thing in memory, for --fixture tests."""
+    def __init__(self):
+        self.d = {}
+
+    def save(self, post_id, cs):
+        n = 0
+        for c in cs:
+            if c["id"] not in self.d:
+                self.d[c["id"]] = ((c.get("username") or "").strip(), post_id, epoch(c["timestamp"])); n += 1
+        return n
+
+    def prune(self, post_id, ids):
+        gone = [k for k, v in self.d.items() if v[1] == post_id and k not in ids]
+        for k in gone:
+            del self.d[k]
+        return len(gone)
+
+    def export(self):
+        newest = {}
+        for u, pid, t in self.d.values():
+            newest[pid] = max(newest.get(pid, 0), t)
+        return {"rows": [list(v) for v in self.d.values()], "newest": {k: iso(v) for k, v in newest.items()}}
+
+
+def standings(src, since, exclude, store, full=False):
+    """1) For each post, read from Instagram only the comments newer than the newest one saved
+    (minus 10 min) and save them. If the saved total doesn't match Instagram's own total for that post
+    (replies to old comments, deleted comments, a read cut short), that post is read completely again.
+    2) Count everything from Supabase: comments per @ per post, and each @'s tank rebuilt from scratch."""
     me = src.me()
     exclude = {u.lower() for u in exclude} | {me.get("username", "").lower()}
     posts = sorted((m for m in src.media() if m["timestamp"][:10] >= since), key=lambda m: m["timestamp"])
     if not posts:
         raise SystemExit(f"No hay posts desde {since}.")
-    old = {} if full else state.get("posts", {})
-    runs = {} if full else state.get("runs", {})   # tramos corriendo de cada @ (su tanque)
-    stamps = defaultdict(list)                      # horas de los comentarios nuevos de esta vez
-    state["posts"] = {}
-    per = defaultdict(lambda: [0] * len(posts))   # comentarios de cada @ en cada video
-    first = {}                                     # su primer comentario (desempata: quien llegó antes)
+    ex = store.export()
+    have = defaultdict(int)
+    for _, pid, _ in ex["rows"]:
+        have[pid] += 1
     for i, m in enumerate(posts):
-        ps = old.get(m["id"]) or {"counts": {}, "first": {}, "newest": "", "seen": []}
-        stop = minus(ps["newest"], OVERLAP) if ps["newest"] else None
-        seen = set(ps["seen"])
-        expected = m.get("comments_count") or 0
-        cs = src.comments(m["id"], stop)
+        pid, expected = m["id"], m.get("comments_count") or 0
+        # fewer saved than Instagram says = something was missed (e.g. replies to old comments): read it all again.
+        # More saved is normal (Instagram's total leaves out some comments it still serves).
+        off = expected - have[pid] >= max(5, expected * 0.003)
+        last = ex["newest"].get(pid)
+        stop = None
+        if not (full or off or not last):
+            t = datetime.datetime.fromisoformat(last.replace("Z", "+00:00")).timestamp()
+            stop = iso(t - OVERLAP)
+        cs = src.comments(pid, stop)
         if not stop:  # full read: Instagram sometimes stops sending pages early on big posts; retry and keep the best read
             for _ in range(2):
                 if len({c["id"] for c in cs}) >= expected * 0.97:
                     break
                 print(f"    Instagram cortó la lectura ({len(cs)} de {expected}); leyendo otra vez…", flush=True)
-                again = src.comments(m["id"], None)
+                again = src.comments(pid, None)
                 if len(again) > len(cs):
                     cs = again
-        uniq = {}
-        for c in cs:  # Instagram can repeat a comment between pages while new ones arrive
-            uniq.setdefault(c["id"], c)
-        cs = list(uniq.values())
-        added = 0
-        for c in cs:
-            if c["id"] in seen or (stop and c["timestamp"] < stop):
-                continue  # already counted last time
-            u = (c.get("username") or "").strip()
-            if not u or u.lower() in exclude:
-                continue
-            ps["counts"][u] = ps["counts"].get(u, 0) + 1
-            ps["first"][u] = min(ps["first"].get(u, c["timestamp"]), c["timestamp"])
-            stamps[u].append(epoch(c["timestamp"]))
-            added += 1
-        newest = max([ps["newest"]] + [c["timestamp"] for c in cs])
-        ps["newest"] = newest
-        ps["seen"] = sorted(c["id"] for c in cs if newest and c["timestamp"] >= minus(newest, OVERLAP))
-        state["posts"][m["id"]] = ps
-        if expected and sum(ps["counts"].values()) < expected * 0.93:
-            state.setdefault("_short", []).append(m["id"])
+        cs = list({c["id"]: c for c in cs}.values())  # Instagram can repeat a comment between pages
+        added = store.save(pid, cs)
+        pruned = 0
+        if not stop and len(cs) >= expected * 0.99 and len(cs) >= have[pid] * 0.97:
+            pruned = store.prune(pid, {c["id"] for c in cs})  # complete read: drop comments deleted on Instagram
         print(f"  post {i + 1}/{len(posts)} ({m['timestamp'][:10]}): {'completo' if not stop else 'nuevos'} +{added}"
-              f" (Instagram dice {m.get('comments_count', '?')} en total)", flush=True)
-        for u, n in ps["counts"].items():
-            per[u][i] = n
-            first[u] = min(first.get(u, ps["first"][u]), ps["first"][u])
-    for u, ts in stamps.items():
-        runs[u] = fill_tank(runs.get(u, []), ts)
-    state["runs"] = {u: runs[u] for u in per if u in runs}
+              + (f" -{pruned} borrados" if pruned else "") + f" (guardados {have[pid] + added - pruned}, Instagram dice {expected})", flush=True)
+    # ---- the count, straight from what is saved
+    idx = {m["id"]: i for i, m in enumerate(posts)}
+    per = defaultdict(lambda: [0] * len(posts))   # comentarios de cada @ en cada video
+    stamps = defaultdict(list)
+    for u, pid, t in store.export()["rows"]:
+        if pid not in idx or not u or u.lower() in exclude:
+            continue
+        per[u][idx[pid]] += 1
+        stamps[u].append(t)
     now = time.time()
     out = []
     for u, vs in per.items():
-        n, segs = sum(vs), state["runs"][u]
+        n, segs = sum(vs), fill_tank([], stamps[u])
         km = km_at(segs, now)
         ran = sum(max(0, min(e, now) - s) for s, e in segs) / HOUR
         row = {"user": u, "comments": n, "hours": n, "km": int(km), "run_km": int(ran * RUN_KMH),
                "walk_km": int(km - ran * RUN_KMH), "tank_h": round(max(0, segs[-1][1] - now) / HOUR, 1),
-               "since": first[u], "last": vs[-1], "segs": segs}
+               "since": iso(min(stamps[u])), "last": vs[-1], "segs": segs}
         row.update({f"v{i + 1}": v for i, v in enumerate(vs)})
         out.append(row)
     out.sort(key=lambda r: (-r["km"], r["since"]))  # empate: quien entró antes
@@ -275,29 +332,20 @@ def main():
         src = Api(env["IG_TOKEN"], env.get("IG_GRAPH", "v23.0"), env.get("IG_USER_ID"))
         if not src.fb:  # only Instagram Login tokens expire in 60 days and refresh this way
             maybe_refresh(src, env)
-    state_f = HERE / "sync_state.json"
-    state = json.load(open(state_f, encoding="utf-8")) if state_f.exists() else {}
-    nowdt = datetime.datetime.now(datetime.timezone.utc)
-    now = nowdt.isoformat(timespec="seconds")
-    last_full = state.get("last_full")
-    full = ("--full" in args or "--fixture" in args or not last_full or not state.get("posts")
-            or nowdt - datetime.datetime.fromisoformat(last_full) > datetime.timedelta(hours=3))
-    print("Conteo completo." if full else f"Conteo rápido (solo comentarios nuevos; el completo fue {last_full}).")
-    me, posts, rows = standings(src, since, exclude, state, full)
-    if state.pop("_short", None) and not full and "--fixture" not in args:
-        # a post doesn't add up against Instagram's own total (a read was cut short before): recount everything now
-        print("Algún post no cuadra con el total de Instagram: conteo completo para corregirlo.", flush=True)
-        full = True
-        me, posts, rows = standings(src, since, exclude, state, full)
-    state.pop("_short", None)
-    if full:
-        state["last_full"] = now
-    if "--fixture" not in args:
-        state_f.write_text(json.dumps(state, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8")
+    if "--fixture" in args:
+        store = MemoryStore()
+    else:
+        if not env.get("LGV_INGEST_SECRET"):
+            raise SystemExit("Falta LGV_INGEST_SECRET (la clave para guardar los comentarios en Supabase).")
+        store = Store(env["LGV_INGEST_SECRET"])
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    hour = datetime.datetime.now(datetime.timezone.utc)
+    daily = hour.hour == 9 and hour.minute < 15   # once a day a complete read also removes comments deleted on Instagram
+    me, posts, rows = standings(src, since, exclude, store, "--full" in args or daily)
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
     same = lambda rs: sorted((r["user"], r["comments"]) for r in rs)
-    if not full and same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts):
+    if same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts):
         print(f"Sin comentarios nuevos: el globo se queda como estaba ({len(rows)} corredores).")
         return
     live = {"source": f"Instagram @{me.get('username')} ({len(posts)} posts desde {since})", "rule": "1 comentario = 1 hora corriendo; 40 km/h",
