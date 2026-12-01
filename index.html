@@ -190,9 +190,9 @@ if (!window.LGV) { for (let i = 0; i < 4 && !window.LGV; i++) { try {
 if (!window.LGV) { document.getElementById('loading').textContent = 'Sin conexión · recarga la página'; throw new Error('sin datos'); }
 const RUN = window.LGV.runners;
 // Real time: every comment puts 1 hour in the runner's tank. While there are hours left they RUN at
-// 40 km/h; when the tank is empty they WALK at 1 km/h, and never stop. segs = running stretches, in
+// 40 km/h; when the tank is empty they WALK at 10 km/h, and never stop. segs = running stretches, in
 // epoch minutes [[start, end], ...] (from ig_sync.py). Everything is computed live, so they keep moving.
-const RUN_KM = 40, WALK_KMH = 1;   // series rule (2026-12-01): running = 40 km/h
+const RUN_KM = 40, WALK_KMH = 10;  // series rule (2026-12-01): running = 40 km/h, walking = 10 km/h
 const nowMin = () => Date.now() / 60000;
 function kmNow(r) { return kmAt(r, nowMin()); }
 function kmAt(r, t) {
@@ -993,7 +993,7 @@ function select(user) {
   document.getElementById('clap').textContent = 'Vuelta ' + lap;
   document.getElementById('cpct').textContent = pct.toFixed(1) + '% de 40.000 km';
   const st = document.getElementById('cstate');
-  st.textContent = isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 1 km/h';
+  st.textContent = isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 10 km/h';
   st.style.background = isRunning(r) ? '#7CFF6A' : '#C9D3E6';
   const m = move(r), mv = document.getElementById('cmove');
   mv.textContent = m.txt === '=' ? '= IGUAL' : m.txt; mv.style.background = { upc: '#7CFF6A', dnc: '#FF8A8A', nwc: '#FFD23F', eqc: '#C9D3E6' }[m.cls];
@@ -1021,7 +1021,7 @@ setInterval(() => {
   if (selected) { const r = selected.userData.r, st = document.getElementById('cstate');
     document.getElementById('ckm').textContent = fmt(r.km) + ' km';
     document.getElementById('cpos').textContent = '#' + r.pos + (r.pos === 1 ? ' · primer lugar' : '');
-    st.textContent = isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 1 km/h';
+    st.textContent = isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 10 km/h';
     document.getElementById('crival').innerHTML = rivalText(r); }
 }, 60000);
 setInterval(() => { if (replay || live) return; for (const g of runners) { g.userData.r.km = kmNow(g.userData.r); placeRunner(g); } }, 2000);
