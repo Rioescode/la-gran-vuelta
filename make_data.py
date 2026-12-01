@@ -14,9 +14,9 @@ HERE = pathlib.Path(__file__).parent
 ACCOUNT = "lagranvuelta_"
 RUN_KMH, WALK_KMH = 40, 10
 # Mismos km que PLACES en index.html.
-MEDAL_PLACES = [(314, "VERACRUZ"), (994, "MÉRIDA"), (1750, "LA HABANA"), (8700, "MAURITANIA"),
+MEDAL_PLACES = [(314, "VERACRUZ"), (994, "MÉRIDA"), (1750, "LA HABANA"), (2803, "HAITÍ"), (3452, "PUERTO RICO"), (7908, "CABO VERDE"), (8700, "MAURITANIA"),
                 (10050, "TOMBUCTÚ"), (13770, "JARTUM"), (14260, "MAR ROJO"), (14530, "ARABIA"),
-                (16412, "OMÁN"), (17991, "MUMBAI"), (20146, "MYANMAR"), (21035, "LAOS"), (23303, "FILIPINAS"), (33269, "HAWÁI"), (39260, "PUERTO VALLARTA")]
+                (16412, "OMÁN"), (17991, "MUMBAI"), (20146, "MYANMAR"), (21035, "LAOS"), (23303, "FILIPINAS"), (26251, "ISLAS MARIANAS"), (28745, "ISLA WAKE"), (31598, "ATOLÓN JOHNSTON"), (33269, "HAWÁI"), (38586, "REVILLAGIGEDO"), (39260, "PUERTO VALLARTA")]
 
 
 def pieces(segs):
