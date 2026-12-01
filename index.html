@@ -239,8 +239,17 @@ controls.minDistance = 11.2; controls.maxDistance = 60;
 controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
 controls.addEventListener('start', () => { controls.autoRotate = false; if (flight && flight.upTo) setCamUp(flight.upTo); flight = null; });
 
-scene.add(new THREE.AmbientLight(0xffffff, 1.4));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(30, 20, 25); scene.add(sun);
+const ambient = new THREE.AmbientLight(0x9DB0E6, 0.75); scene.add(ambient);    // night side: soft blue moonlight
+const sun = new THREE.DirectionalLight(0xFFF4E0, 2.6); scene.add(sun);
+// where the sun is right now (real UTC time and date): the lit half of the planet is the real daytime half
+function sunDirNow() {
+  const d = new Date(), doy = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;
+  const decl = -23.44 * Math.cos(2 * Math.PI / 365 * (doy + 10)), h = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
+  const lon = ((12 - h) * 15 + 540) % 360 - 180, phi = (90 - decl) * Math.PI / 180, th = (lon + 180) * Math.PI / 180;
+  return new THREE.Vector3(-Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th));
+}
+const SUN = sunDirNow(); sun.position.copy(SUN).multiplyScalar(60);
+setInterval(() => { SUN.copy(sunDirNow()); sun.position.copy(SUN).multiplyScalar(60); updateCityLights(); }, 60000);
 
 // estrellas
 { const g = new THREE.BufferGeometry(), p = [];
@@ -525,13 +534,13 @@ let land50 = null, patch = null, patchBusy = false;
 // rewritten for three.js: banded waves in the series' flat colours, moving white crests, foam that pulses on the coast.
 const WATER_VS = `#include <common>
 #include <logdepthbuf_pars_vertex>
-varying vec2 vUv; varying float vDist;
-void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
+varying vec2 vUv; varying float vDist; varying vec3 vN;
+void main() { vUv = uv; vN = normalize((modelMatrix * vec4(position, 1.0)).xyz); vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv;
 #include <logdepthbuf_vertex>
 }`;
 const WATER_FS = `#include <logdepthbuf_pars_fragment>
 uniform sampler2D uMask; uniform float uTime; uniform vec2 uK; uniform float uNoise; uniform float uVig; uniform float uNight;
-uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying vec2 vUv; varying float vDist;
+uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; uniform vec3 uSun; varying vec2 vUv; varying float vDist; varying vec3 vN;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -552,12 +561,12 @@ void main() {
   float fb = m.g;                                                              // foam on the coast, pulsing outwards
   float ring = step(0.55, fract(fb * 3.0 - uTime * 0.35)) * smoothstep(0.05, 0.4, fb) * (1.0 - far * 0.75);
   col = mix(col, vec3(1.0), clamp(ring * 0.75 + smoothstep(0.82, 0.97, fb), 0.0, 1.0));
-  col *= mix(1.0, 0.72, uNight);
+  col *= mix(0.30, 1.0, smoothstep(-0.12, 0.25, dot(normalize(vN), uSun)));   // night side of the planet
   col = mix(col, fogColor, smoothstep(fogNear, fogFar, vDist));
   gl_FragColor = vec4(col, a);
 }`;
 const waterMat = new THREE.ShaderMaterial({ vertexShader: WATER_VS, fragmentShader: WATER_FS, transparent: true, depthWrite: false,
-  uniforms: { uMask: { value: null }, uTime: { value: 0 }, uK: { value: new THREE.Vector2(14, 14) }, uNoise: { value: 1 }, uVig: { value: 1 }, uNight: { value: 0 },
+  uniforms: { uMask: { value: null }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 }, uK: { value: new THREE.Vector2(14, 14) }, uNoise: { value: 1 }, uVig: { value: 1 }, uNight: { value: 0 },
     fogColor: { value: new THREE.Color(0xD6EEFF) }, fogNear: { value: 1e4 }, fogFar: { value: 2e4 } } });
 async function loadLand50() {
   if (land50) return land50;
@@ -741,6 +750,93 @@ const fanHead = new THREE.InstancedMesh(new THREE.SphereGeometry(.55, 10, 8), to
 FANS.forEach((f, i) => { fanBody.setColorAt(i, new THREE.Color(f.color)); fanHead.setColorAt(i, new THREE.Color(SKIN[i % SKIN.length])); });
 globe.add(fanBody, fanHead);
 drawScreen(); setInterval(drawScreen, 30000);
+
+// city lights: they switch on where it is night right now
+const LIGHT_CITIES = [[19.4, -99.1], [19.2, -96.1], [21.0, -89.6], [23.1, -82.4], [20.6, -105.2], [40.7, -74], [34, -118.2], [41.9, -87.6], [29.8, -95.4],
+  [25.8, -80.2], [43.7, -79.4], [45.5, -73.6], [49.3, -123.1], [37.8, -122.4], [-23.5, -46.6], [-22.9, -43.2], [-34.6, -58.4], [-33.4, -70.6], [-12, -77],
+  [4.7, -74.1], [10.5, -66.9], [51.5, -0.1], [48.9, 2.3], [40.4, -3.7], [41.9, 12.5], [52.5, 13.4], [55.8, 37.6], [59.3, 18.1], [38.7, -9.1], [41, 29],
+  [30, 31.2], [6.5, 3.4], [-1.3, 36.8], [-26.2, 28], [-33.9, 18.4], [33.6, -7.6], [15.6, 32.5], [16.8, -3], [18.1, -15.9], [24.7, 46.7], [25.2, 55.3],
+  [23.6, 58.4], [35.7, 51.4], [33.3, 44.4], [19.1, 72.9], [28.6, 77.2], [13, 77.6], [22.6, 88.4], [16.9, 96.2], [17.9, 102.6], [13.8, 100.5], [21, 105.8],
+  [10.8, 106.7], [1.3, 103.8], [-6.2, 106.8], [14.6, 121], [22.3, 114.2], [31.2, 121.5], [39.9, 116.4], [37.6, 127], [35.7, 139.7], [34.7, 135.5],
+  [-33.9, 151.2], [-37.8, 145], [-27.5, 153], [-36.8, 174.8], [21.3, -157.9], [61.2, -149.9], [64.1, -21.9], [60.2, 24.9]];
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,220,140,.8)'); g.addColorStop(1, 'rgba(255,200,100,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const cityPts = (() => { const pos = [], col = []; for (const [la, lo] of LIGHT_CITIES) { const v = toVec(la, lo, R * 1.002); pos.push(v.x, v.y, v.z); col.push(0, 0, 0); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.55, map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  globe.add(m); return m; })();
+function updateCityLights() {
+  const c = cityPts.geometry.attributes.color, p = cityPts.geometry.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < c.count; i++) { v.fromBufferAttribute(p, i).normalize(); const night = THREE.MathUtils.smoothstep(-v.dot(SUN), 0.02, 0.18);
+    c.setXYZ(i, 1.0 * night, 0.82 * night, 0.45 * night); }
+  c.needsUpdate = true;
+}
+updateCityLights();
+
+// ---------------------------------------------------------------- monuments: a cartoon landmark in every city of the route
+const MONUMENTS = [];
+function makeMonument(name) {
+  const g = new THREE.Group();
+  const part = (geo, color, x, y, z, ry = 0, ink = true) => { const m = new THREE.Mesh(geo, toon(color)); if (ink) outline(m, 1.06); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 16) => new THREE.CylinderGeometry(a, b, h, n), cone = (r, h, n = 16) => new THREE.ConeGeometry(r, h, n);
+  const GOLD = 0xFFD23F;
+  switch (name) {
+    case 'CDMX': // Ángel de la Independencia
+      part(box(1.3, 0.3, 1.3), 0xE8E0CC, 0, 0.15, 0); part(box(0.8, 0.35, 0.8), 0xDCD2BA, 0, 0.47, 0);
+      part(cyl(0.13, 0.17, 2.4), 0xF2EAD6, 0, 1.85, 0); part(box(0.42, 0.14, 0.42), 0xE8E0CC, 0, 3.1, 0);
+      part(cone(0.22, 0.5), GOLD, 0, 3.45, 0); part(new THREE.SphereGeometry(0.11, 12, 10), GOLD, 0, 3.78, 0);
+      part(box(0.7, 0.18, 0.04), GOLD, 0, 3.55, -0.08, 0); break;
+    case 'VERACRUZ': // lighthouse
+      for (let i = 0; i < 5; i++) part(cyl(0.34 - i * 0.03, 0.37 - i * 0.03, 0.5), i % 2 ? 0xFFFFFF : 0xE8402E, 0, 0.25 + i * 0.5, 0);
+      part(cyl(0.24, 0.24, 0.32), 0xFFF2A0, 0, 2.66, 0); part(cone(0.32, 0.4), 0xE8402E, 0, 3.02, 0); break;
+    case 'MÉRIDA': // Mayan pyramid
+      for (let i = 0; i < 5; i++) part(box(2.2 - i * 0.36, 0.34, 2.2 - i * 0.36), i % 2 ? 0xC9B28A : 0xBFA67C, 0, 0.17 + i * 0.34, 0);
+      part(box(0.5, 1.7, 0.55), 0xA8916A, 0, 0.85, 1.0, 0, false); part(box(0.62, 0.5, 0.62), 0xB89E74, 0, 1.95, 0); break;
+    case 'LA HABANA': // El Morro
+      part(box(2.2, 0.55, 1.3), 0xD8C49A, 0, 0.28, 0); for (const x of [-0.95, 0.95]) part(box(0.35, 0.75, 0.35), 0xCDB78A, x, 0.38, 0.55);
+      part(cyl(0.22, 0.28, 1.8), 0xF1E6CC, 0.55, 1.45, -0.2); part(cyl(0.2, 0.2, 0.28), 0xFFF2A0, 0.55, 2.49, -0.2); part(cone(0.26, 0.3), 0x6E5A44, 0.55, 2.78, -0.2); break;
+    case 'MAURITANIA': // Chinguetti minaret
+      part(box(1.8, 0.4, 1.2), 0xC9A06A, 0, 0.2, 0); part(box(0.55, 2.2, 0.55), 0xC79A62, 0.4, 1.3, 0);
+      for (const [x, z] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) part(cone(0.07, 0.3, 6), 0xE9C98A, 0.4 + x, 2.55, z); break;
+    case 'TOMBUCTÚ': // mud mosque tower
+      part(box(2.0, 0.5, 1.4), 0xB98A55, 0, 0.25, 0); part(cyl(0.3, 0.62, 2.0, 4), 0xB0804C, 0.3, 1.5, 0, Math.PI / 4);
+      for (let i = 0; i < 4; i++) part(box(0.9, 0.05, 0.05), 0x6E4A2A, 0.3, 0.9 + i * 0.4, 0, 0, false); break;
+    case 'JARTUM': // Nubian pyramids
+      [[-0.7, 0.45, 1.7], [0.1, 0.38, 1.35], [0.8, 0.3, 1.05]].forEach(([x, r, h]) => part(cone(r, h, 4), 0xA9714A, x, h / 2, 0, Math.PI / 4)); break;
+    case 'ARABIA': // desert fort
+      part(box(1.8, 0.7, 1.8), 0xC9A06A, 0, 0.35, 0);
+      for (const [x, z] of [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]]) { part(cyl(0.26, 0.3, 1.1), 0xBE945E, x, 0.55, z); part(cone(0.3, 0.3), 0xBE945E, x, 1.25, z); } break;
+    case 'OMÁN': // tall glass tower (like Dubai's)
+      [[0.42, 1.0], [0.32, 1.0], [0.24, 1.0], [0.16, 0.8], [0.09, 0.8]].reduce((y, [r, h]) => { part(cyl(r * 0.85, r, h, 6), 0xBFD7EA, 0, y + h / 2, 0); return y + h; }, 0);
+      part(cone(0.06, 0.9, 6), 0xDDE9F2, 0, 5.05, 0); break;
+    case 'MUMBAI': // Gateway of India
+      for (const x of [-0.75, 0.75]) part(box(0.55, 1.6, 0.7), 0xD9B36A, x, 0.8, 0);
+      part(box(2.1, 0.55, 0.75), 0xD9B36A, 0, 1.85, 0); for (const x of [-0.8, 0, 0.8]) part(new THREE.SphereGeometry(0.2, 12, 8, 0, 6.3, 0, 1.6), 0xE6C485, x, 2.12, 0); break;
+    case 'MYANMAR': // golden stupa
+      part(cyl(1.0, 1.15, 0.35), GOLD, 0, 0.18, 0); part(cyl(0.7, 0.85, 0.3), GOLD, 0, 0.5, 0);
+      const bell = part(new THREE.SphereGeometry(0.62, 20, 14), GOLD, 0, 1.0, 0); bell.scale.y = 0.9; part(cone(0.32, 1.6), GOLD, 0, 2.2, 0); break;
+    case 'LAOS': // temple with layered red roofs
+      part(box(1.6, 0.6, 1.0), 0xF2E6CC, 0, 0.3, 0); [[1.0, 0.5], [0.75, 0.45], [0.5, 0.4]].reduce((y, [r, h]) => { part(cone(r * 1.2, h, 4), 0xC2392F, 0, y + h / 2, 0, Math.PI / 4); return y + h * 0.7; }, 0.6);
+      part(cone(0.06, 0.4, 6), GOLD, 0, 1.75, 0); break;
+    case 'FILIPINAS': // Chocolate Hills
+      [[-0.8, 0.5], [0, 0.65], [0.8, 0.45], [-0.3, 0.4], [0.45, 0.5]].forEach(([x, r], i) => { const m = part(new THREE.SphereGeometry(r, 14, 10), i % 2 ? 0x8C5A33 : 0x9C6A3C, x, r * 0.3, (i % 3 - 1) * 0.5); m.scale.y = 0.75; }); break;
+    case 'HAWÁI': // volcano with lava
+      part(cone(1.3, 1.6), 0x5A4636, 0, 0.8, 0); part(cyl(0.3, 0.3, 0.12), 0xFF6A1E, 0, 1.55, 0, 0, false);
+      for (let i = 0; i < 3; i++) part(new THREE.SphereGeometry(0.22 + i * 0.07, 10, 8), 0xC9CCD6, 0.1 * i, 1.85 + i * 0.32, 0, 0, false); break;
+    case 'PUERTO VALLARTA': // Los Arcos rocks
+      part(new THREE.DodecahedronGeometry(0.55), 0x8A7D6E, -0.65, 0.55, 0); part(new THREE.DodecahedronGeometry(0.5), 0x8A7D6E, 0.65, 0.5, 0);
+      part(box(1.7, 0.4, 0.6), 0x8A7D6E, 0, 1.2, 0); part(cone(0.35, 0.6), 0x2FB35A, 0.6, 1.6, 0); break;
+    default: return null;
+  }
+  return g;
+}
+for (const [km, name] of CITIES) {
+  const g = makeMonument(name); if (!g) continue;
+  const lon = lonOf(km) + 0.12, gp = groundPose(LAT + ROAD_W + 0.24, lon, R);
+  g.position.copy(gp.pos); g.quaternion.copy(gp.q); g.rotateY(-0.6); globe.add(g); MONUMENTS.push({ g, pos: gp.pos });
+}
+const MON_UNIT = ROAD_W * Math.PI / 180 * R * 0.16;
 
 // 👻 "where would I be if all my comments counted": ONE ghost, for the runner you are looking at
 let dream = null;
@@ -1165,7 +1261,10 @@ renderer.setAnimationLoop(() => {
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); }); }
   // following a runner: the road slides under them at their pace (fast running, slow walking)
-  if ((frameN = (frameN + 1) % 2) === 0) updateCrowds(t);
+  if ((frameN = (frameN + 1) % 2) === 0) { updateCrowds(t);
+    for (const m of MONUMENTS) m.g.scale.setScalar(MON_UNIT * THREE.MathUtils.clamp(camera.position.distanceTo(m.pos) * 0.5, 0.3, 4));
+    cityPts.visible = camera.position.length() - R > 1.5;
+    for (const w of [globalWater, patch && patch.water]) if (w) w.material.uniforms.uSun.value.copy(SUN); }
   if (t - (poolT || 0) > 0.5) { poolT = t; updateRoadsidePool(); document.getElementById('sky').classList.toggle('night', nightNow); }
   { // down on the road: blue sky and a soft haze on the horizon instead of black space
     const a = camera.position.length() - R, sk = THREE.MathUtils.smoothstep(1.6 - a, 0, 1.3);
