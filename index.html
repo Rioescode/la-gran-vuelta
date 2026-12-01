@@ -10,7 +10,9 @@
   html,body { margin:0; height:100%; overflow:hidden; background:#1C1650; font-family:"Arial Black", Impact, system-ui, sans-serif; color:#fff; }
   #bg { position:fixed; inset:0; z-index:-1; background:linear-gradient(#1C1650,#7B3FD1); }
   #sky { position:fixed; inset:0; z-index:-1; opacity:0; pointer-events:none; background:linear-gradient(#4FA3EC 0%, #9ED3FA 45%, #D6EEFF 70%); }
-  .lbl.ghosttag { background:rgba(220,240,255,.85); border-style:dashed; color:#2A3A66; }
+  .lbl.dreamtag { background:rgba(214,244,255,.95); border-style:dashed; border-color:#2A6A9A; color:#14365A; text-align:center; line-height:1.3; font-size:13px; transform:translateY(-34px); }
+  .lbl.dreamtag small { font-size:11px; font-weight:normal; }
+  #dream { display:block; width:100%; margin-top:10px; padding:9px; font:900 14px "Arial Black", sans-serif; color:#14365A; background:linear-gradient(90deg,#BFF0FF,#E6FAFF); border:4px dashed #2A6A9A; border-radius:14px; cursor:pointer; }
   canvas { display:block; }
   .name { font-family:Verdana, sans-serif; font-weight:bold; }
   .stroke { paint-order:stroke; -webkit-text-stroke:5px var(--ink); }
@@ -103,7 +105,7 @@
     #tabs button { font-size:12px; padding:6px 2px; } #board .m { width:34px; font-size:10px; }
     #views { top:124px; } #views button { font-size:11px; padding:5px 7px; }
     #ghostcard { bottom:64px; width:48vw; padding:10px; font-size:11px; } #ghostcard .pos { font-size:17px; } #gfollow { font-size:12px; padding:7px; }
-    #card .medals { font-size:10px; } .iam { font-size:12px; padding:6px; }
+    #card .medals { font-size:10px; } .iam { font-size:12px; padding:6px; } #dream { font-size:11px; padding:6px; }
     #card .rival { font-size:11px; padding:5px 7px; } #share { font-size:12px; padding:7px; }
     #board li { padding:4px 8px; gap:4px; }
     #board .p { width:28px; font-size:14px; } #board .u { font-size:11px; } #board .k { font-size:11px; }
@@ -128,6 +130,7 @@
   <div class="rival" id="crival"></div>
   <div class="medals" id="cmedals"></div>
   <span class="state" id="cstate"></span> <span class="state" id="cmove"></span>
+  <button id="dream">👻 ¿DÓNDE IRÍA CON TODOS MIS COMENTARIOS?</button>
   <button id="share">📸 COMPARTIR MI CORREDOR</button>
   <div class="mine" id="cmine">✅ Este es tu corredor</div><button class="iam" id="iam">✋ SOY YO · VERIFICARME</button></div>
 <div id="ghostcard" class="chip"><span class="x" id="gx">✕</span>
@@ -137,7 +140,7 @@
   <p class="small">Sin comentarios tu corredor camina, pero nunca se detiene.</p>
   <a id="gfollow" target="_blank" rel="noopener">SEGUIR A @lagranvuelta_</a>
   <button class="iam" id="giam">✋ ENTRAR A LA CARRERA</button></div>
-<div id="views"><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="vGhost">👻 RÉCORD</button><button class="chip" id="meChip"></button></div>
+<div id="views"><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="meChip"></button></div>
 <div id="toast" class="chip"></div>
 <div id="clock" class="chip"></div>
 <div id="verify"><div class="box chip">
@@ -231,7 +234,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.enablePan = false;
 controls.minDistance = 11.2; controls.maxDistance = 60;
 controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
-controls.addEventListener('start', () => { controls.autoRotate = false; flight = null; });
+controls.addEventListener('start', () => { controls.autoRotate = false; if (flight && flight.upTo) setCamUp(flight.upTo); flight = null; });
 
 scene.add(new THREE.AmbientLight(0xffffff, 1.4));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(30, 20, 25); scene.add(sun);
@@ -482,41 +485,45 @@ FANS.forEach((f, i) => { fanBody.setColorAt(i, new THREE.Color(f.color)); fanHea
 globe.add(fanBody, fanHead);
 drawScreen(); setInterval(drawScreen, 30000);
 
-// 👻 record ghosts: where each runner would be once ALL the hours in their tank are run
-const GHOSTS = []; let ghostsOn = true;
-const ghostMat = new THREE.MeshBasicMaterial({ color: 0xBFE8FF, transparent: true, opacity: 0.5, depthWrite: false });
-const ghostBody = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.5, .5, 4, 8), ghostMat, 40);
-const ghostHead = new THREE.InstancedMesh(new THREE.SphereGeometry(.62, 12, 8), ghostMat, 40);
-globe.add(ghostBody, ghostHead);
-function updateGhosts() {
-  for (const gh of GHOSTS) if (gh.label) globe.remove(gh.label);
-  GHOSTS.length = 0;
-  const list = RUN.map((r) => ({ r, km: kmNow(r) + tankLeft(r) / 60 * RUN_KM })).filter((x) => x.km - kmNow(x.r) > 50)
-    .sort((a, b) => b.km - a.km).slice(0, 40);
-  list.forEach((x, i) => { const gp = groundPose(laneOf(x.r), lonOf(x.km), R * ROAD_H);
-    let label = null;
-    if (i < 6) { const d = document.createElement('div'); d.className = 'lbl ghosttag'; d.textContent = `👻 @${x.r.user} · récord ${fmt(x.km)} km`;
-      label = new CSS2DObject(d); label.position.copy(gp.pos.clone().addScaledVector(gp.up, 0.012)); label.userData.ghostTag = true; globe.add(label); }
-    GHOSTS.push({ ...gp, phase: hash(x.r.user, 13) * 6.28, label }); });
-  ghostBody.count = ghostHead.count = GHOSTS.length;
+// 👻 "where would I be if all my comments counted": ONE ghost, for the runner you are looking at
+let dream = null;
+const dreamMat = new THREE.MeshBasicMaterial({ color: 0xA8ECFF, transparent: true, opacity: 0.55, depthWrite: false });
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x6FE3FF, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+const dreamKm = (r) => kmNow(r) + tankLeft(r) / 60 * RUN_KM;
+function clearDream() {
+  if (!dream) return; globe.remove(dream); dream = null;
+  document.getElementById('dream').textContent = '👻 ¿DÓNDE IRÍA CON TODOS MIS COMENTARIOS?';
 }
-updateGhosts(); setInterval(updateGhosts, 60000);
-document.getElementById('vGhost').onclick = () => { ghostsOn = !ghostsOn; ghostBody.visible = ghostHead.visible = ghostsOn;
-  document.getElementById('vGhost').textContent = ghostsOn ? '👻 RÉCORD' : '👻 OCULTO'; };
+function showDream(r) {
+  clearDream();
+  if (tankLeft(r) <= 0) { toast('🚶 Ya corriste todas tus horas: ¡comenta para cargar el tanque!', 4000); return; }
+  const g = makeRunner({ ...r, pos: 999 });               // same chibi, then turned into a ghost
+  g.traverse((m) => { if (!m.isMesh) return; if (m.material && m.material.side === THREE.BackSide) m.visible = false; else m.material = dreamMat; });
+  if (g.userData.mini) { g.remove(g.userData.mini); g.userData.mini = null; }
+  if (g.userData.puffs) { g.userData.puffs.forEach((m) => g.remove(m)); g.userData.puffs = null; }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.5, 32), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+  g.userData.ring = ring; g.userData.dream = true; g.userData.running = true; g.userData.cap = 4;
+  const km = dreamKm(r);
+  const d = document.createElement('div'); d.className = 'lbl dreamtag';
+  d.innerHTML = `👻 Aquí irías, @${r.user}<br><b>${fmt(km)} km · ${placeAt(km)}</b><br><small>en ${fmtLeft(tankLeft(r))} corriendo, si nadie te para</small>`;
+  const o = new CSS2DObject(d); o.position.set(0, 3.6, 0); g.add(o); g.userData.label = o;
+  g.userData.r = r; placeRunner(g, km); dream = g;
+  document.getElementById('dream').textContent = '◀ VOLVER A MI CORREDOR';
+  flyTo(g.position, 0.35);
+}
+document.getElementById('dream').onclick = () => { if (!selected) return;
+  if (dream) { clearDream(); flyTo(selected.position); } else showDream(selected.userData.r); };
 
 // fans + ghosts follow the camera size like the runners do (small up close, visible dots from far away)
 const M4 = new THREE.Matrix4(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3();
 function updateCrowds(t) {
+  const close = camera.position.length() - R < 2.5; fanBody.visible = fanHead.visible = close; // from far away they were just blurry dots
+  if (!close) return;
   const set = (mesh, i, base, q, up, k, lift) => { P3.copy(base).addScaledVector(up, lift); S3.setScalar(k); M4.compose(P3, q, S3); mesh.setMatrixAt(i, M4); };
-  FANS.forEach((f, i) => { const k = THREE.MathUtils.clamp(camera.position.distanceTo(f.pos) * 0.2, 0.004, 2.6) * 0.085;
+  FANS.forEach((f, i) => { const k = THREE.MathUtils.clamp(camera.position.distanceTo(f.pos) * 0.2, 0.004, 1.3) * 0.085;
     const hop = Math.max(0, Math.sin(t * 5 + f.phase)) * 0.5 * k;   // jumping and cheering
     set(fanBody, i, f.pos, f.q, f.up, k, 0.75 * k + hop); set(fanHead, i, f.pos, f.q, f.up, k, 1.85 * k + hop); });
   fanBody.instanceMatrix.needsUpdate = fanHead.instanceMatrix.needsUpdate = true;
-  if (!ghostsOn) return;
-  GHOSTS.forEach((g, i) => { const k = THREE.MathUtils.clamp(camera.position.distanceTo(g.pos) * 0.2, 0.004, 3.2) * 0.1;
-    const bob = Math.abs(Math.sin(t * 8 + g.phase)) * 0.15 * k;
-    set(ghostBody, i, g.pos, g.q, g.up, k, 0.75 * k + bob); set(ghostHead, i, g.pos, g.q, g.up, k, 1.95 * k + bob); });
-  ghostBody.instanceMatrix.needsUpdate = ghostHead.instanceMatrix.needsUpdate = true;
 }
 const packSign = (() => { const d = document.createElement('div'); d.className = 'lbl packsign';
   const o = new CSS2DObject(d); o.position.copy(toVec(LAT + 2.6, START_LON + 0.9, R * 1.01)); globe.add(o); return o; })();
@@ -627,7 +634,7 @@ function select(user) {
   document.getElementById('crival').innerHTML = rivalText(r);
   const md = medalsOf(r.user);
   document.getElementById('cmedals').innerHTML = md.length ? md.map(([i, p]) => `<span title="${MEDAL_TXT[i]} en llegar a ${p}">${MEDAL[i]} ${p}</span>`).join('') : '<em>Llega primero a un lugar y gana tu medalla</em>';
-  hideGhost();
+  hideGhost(); clearDream();
   document.getElementById("cmine").style.display = me === r.user ? "block" : "none";
   document.getElementById("iam").style.display = ONLINE && me !== r.user ? "block" : "none";
   document.getElementById('card').style.display = 'block';
@@ -874,11 +881,12 @@ renderer.setAnimationLoop(() => {
   const alt = camera.position.length() - R;
   // the size follows the camera: big enough to see from far away, small (real) when you zoom in,
   // so you can see the gaps between them and how they move
-  for (const g of [...runners, ghost]) { const u = g.userData, sp = u.running ? 12 : 5, a = Math.sin(t * sp + u.phase);
+  if (dream) { dream.userData.ring.scale.setScalar(1 + 0.25 * Math.sin(t * 4)); dream.userData.body.position.y = .75 + 0.2 + 0.15 * Math.sin(t * 2); }
+  for (const g of [...runners, ghost, ...(dream ? [dream] : [])]) { const u = g.userData, sp = u.running ? 12 : 5, a = Math.sin(t * sp + u.phase);
     g.getWorldPosition(WP); const k = THREE.MathUtils.clamp(camera.position.distanceTo(WP) * 0.2, 0.004, u.cap);
     g.scale.setScalar(u.base * k);
     u.legs[0].rotation.x = a * (u.running ? 1.1 : .4); u.legs[1].rotation.x = -a * (u.running ? 1.1 : .4);
-    u.body.position.y = .75 + Math.abs(a) * (u.running ? .22 : .05);
+    if (!u.dream) u.body.position.y = .75 + Math.abs(a) * (u.running ? .22 : .05);
     u.body.rotation.x = u.running ? 0.28 : 0;                     // leaning forward when running
     if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay;
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
@@ -917,7 +925,6 @@ renderer.setAnimationLoop(() => {
     .sort((a, b) => a[1] - b[1]).slice(0, 24).forEach(([g]) => near.add(g));
   scene.traverse((o) => { if (!o.isCSS2DObject) return;
     const w = o.getWorldPosition(new THREE.Vector3()), front = w.normalize().dot(cam) > 0.25;
-    if (o.userData.ghostTag) { o.element.style.visibility = front && ghostsOn && alt > 1.2 ? 'visible' : 'hidden'; return; }
     if (o === packSign) { o.element.style.visibility = front && alt > 4 ? 'visible' : 'hidden'; return; }
     const g = o.parent, show = front && g.visible && (!o.userData.mini || (near.has(g) && !g.userData.label));
     o.element.style.visibility = show ? 'visible' : 'hidden'; });
