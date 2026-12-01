@@ -1,9 +1,9 @@
-# Cada 15 minutos: suma los comentarios nuevos de Instagram y actualiza el globo.
+# Cada 15 minutos (lo dispara Supabase): suma los comentarios nuevos de Instagram y actualiza el globo.
 # Cada 3 horas el script hace solo un conteo completo (respuestas a comentarios viejos, borrados).
 name: Actualizar la carrera
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "41 * * * *"   # respaldo cada hora; el disparo de cada 15 min lo hace Supabase (pg_cron)
   workflow_dispatch:      # botón "Run workflow" para actualizar a mano
 permissions:
   contents: write
