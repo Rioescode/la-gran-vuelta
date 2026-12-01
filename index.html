@@ -929,7 +929,7 @@ function flyTo(target, near = 0.35, side = 0.25) {
   const off = up.clone().multiplyScalar(0.42).addScaledVector(east, -0.85).addScaledVector(north, -side).normalize();
   const look = target.clone().addScaledVector(east, near * 0.35);
   flight = { from: camera.position.clone(), to: look.clone().addScaledVector(off, near), tFrom: controls.target.clone(), tTo: look, t: 0, upFrom: camera.up.clone(), upTo: up };
-  controls.autoRotate = false; focused = true; controls.enablePan = true; controls.minDistance = 0.01; controls.maxPolarAngle = Math.PI * 0.47;
+  controls.autoRotate = false; focused = true; controls.enablePan = true; controls.minDistance = 0.02; controls.maxPolarAngle = Math.PI * 0.47;
 }
 function flyHome() {
   flight = { from: camera.position.clone(), to: camera.position.clone().normalize().multiplyScalar(homeDist()), tFrom: controls.target.clone(), tTo: new THREE.Vector3(), t: 0 };
@@ -1082,7 +1082,8 @@ function stepLive() {
   if (live.cut) {                                                   // first shot (or another runner chosen)
     live.cut = false; live.glide = null; live.free = false; flight = null; followBtn();
     const look = P.clone().addScaledVector(east, SHOT * 0.3).addScaledVector(up, 0.002);
-    controls.target.copy(look); camera.position.copy(look).addScaledVector(off, SHOT_NEAR); setCamUp(up); controls.minDistance = 0.005; focused = true;
+    controls.target.copy(look); camera.position.copy(look).addScaledVector(off, SHOT_NEAR); setCamUp(up); controls.minDistance = SHOT_NEAR; focused = true;
+    controls.maxPolarAngle = Math.PI * 0.47; controls.enablePan = true;   // always looking from above the track, never from under it   // can't zoom closer than the broadcast shot
   } else if (live.glide) {                                          // "🎯 SEGUIR": glide back to the runner
     const k = Math.min(1, (nowP - live.glide.start) / 1400), e = easeIO(k);
     const step = live.glide.from.clone().lerp(lookFor(), e).sub(controls.target);
@@ -1386,7 +1387,15 @@ renderer.setAnimationLoop(() => {
     if (o === packSign) { o.element.style.visibility = front && alt > 4 ? 'visible' : 'hidden'; return; }
     const g = o.parent, show = front && g.visible && (!o.userData.mini || (near.has(g) && !g.userData.label));
     o.element.style.visibility = show ? 'visible' : 'hidden'; });
-  controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
+  controls.update();
+  { // never below the ground: neither the camera nor the point it looks at can sink under the road / land / sea
+    const lonOf3 = (v) => ((Math.atan2(v.z, -v.x) * 180 / Math.PI) + 360) % 360 - 180;
+    const floorC = roadTop(lonOf3(camera.position)) + 0.004, floorT = R * ROAD_H;
+    if (camera.position.length() < floorC) camera.position.setLength(floorC);
+    // the farther you zoom out, the more the camera looks down, so behind the horizon you never see the empty space under the world
+    if (focused && !flight) controls.maxPolarAngle = Math.PI * (0.47 - 0.2 * THREE.MathUtils.clamp((camera.position.distanceTo(controls.target) - 0.05) / 0.5, 0, 1));
+    if (focused && !flight && controls.target.length() < floorT) controls.target.setLength(floorT); }   // (world view looks at the centre)
+  renderer.render(scene, camera); labels.render(scene, camera);
 });
 
 let globalWater = null;
