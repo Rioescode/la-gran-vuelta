@@ -67,6 +67,7 @@
   .iam { display:block; width:100%; margin-top:8px; padding:9px; font:900 15px "Arial Black", sans-serif; color:var(--ink); background:var(--yellow); border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; }
   .mine { display:none; margin-top:8px; padding:6px 10px; text-align:center; font:bold 14px Verdana, sans-serif; background:#B9FFB0; border:3px solid var(--ink); border-radius:12px; }
   #meChip { display:none; background:#B9FFB0; }
+  #fresh { position:fixed; z-index:30; left:50%; top:30%; transform:translateX(-50%); display:none; padding:10px 18px; font:900 16px "Arial Black", sans-serif; background:var(--yellow); cursor:pointer; }
   #clock { position:fixed; z-index:30; left:50%; bottom:70px; transform:translateX(-50%); display:none; padding:8px 18px; font:900 22px "Arial Black", sans-serif; background:var(--yellow); }
   #toast { position:fixed; z-index:30; left:50%; top:22%; transform:translateX(-50%); display:none; padding:12px 18px; font:900 18px "Arial Black", sans-serif; text-align:center; }
   #modal { position:fixed; inset:0; z-index:20; display:none; place-items:center; background:rgba(10,5,30,.75); }
@@ -143,6 +144,7 @@
   <button class="iam" id="giam">✋ ENTRAR A LA CARRERA</button></div>
 <div id="views"><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vLive">📺 EN VIVO</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="vDream">👻 ¿DÓNDE IRÍA YO?</button><button class="chip" id="meChip"></button></div>
 <div id="toast" class="chip"></div>
+<button id="fresh" class="chip">🔄 Hay datos nuevos · toca para actualizar</button>
 <div id="clock" class="chip"></div>
 <div id="verify"><div class="box chip">
   <div class="vh">Comenta este código</div>
@@ -158,7 +160,7 @@
 <div id="cta" class="chip">COMENTA = 1 HORA CORRIENDO</div>
 
 <script src="config.js"></script>
-<script src="data.js"></script>
+<script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <script type="module">
@@ -381,10 +383,9 @@ const road = (() => {
   x.fillStyle = '#1A0A10'; x.fillRect(0, 0, 512, 128);                                // ink (also colours the sides of the track)
   x.fillStyle = '#F2654A'; x.fillRect(0, 16, 512, 96);                               // bright tartan
   x.fillStyle = '#FF8A6B'; x.fillRect(0, 16, 512, 5); x.fillRect(0, 107, 512, 5);      // cartoon light edge
-  x.fillStyle = '#FFFFFF'; x.fillRect(0, 6, 512, 9); x.fillRect(0, 113, 512, 9);       // chunky white kerb
-  x.fillStyle = '#D9E2F2'; for (let i = 0; i < 8; i++) { x.fillRect(i * 64 + 56, 6, 8, 9); x.fillRect(i * 64 + 56, 113, 8, 9); } // kerb joints
-  for (let l = 1; l < 6; l++) { const y = 16 + l * 16;                                // 6 lanes: thick white lines with an ink edge
-    x.fillStyle = '#1A0A10'; x.fillRect(0, y - 3, 512, 6); x.fillStyle = '#FFFFFF'; x.fillRect(0, y - 2, 512, 4); }
+  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#FFFFFF' : '#FFD23F'; x.fillRect(i * 64, 6, 64, 9); x.fillRect(i * 64, 113, 64, 9); } // kerb blocks (show the movement)
+  for (let l = 1; l < 6; l++) { const y = 16 + l * 16;                                // 6 lanes: thick dashed white lines with an ink edge
+    for (let i = 0; i < 4; i++) { x.fillStyle = '#1A0A10'; x.fillRect(i * 128 + 8, y - 3, 84, 6); x.fillStyle = '#FFFFFF'; x.fillRect(i * 128 + 10, y - 2, 80, 4); } }
   const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   // flat, unlit colours: the track always looks like a bright cartoon, day or night
@@ -1053,6 +1054,12 @@ function stepLive() {
   document.getElementById('clock').textContent = `📺 EN VIVO ×${LIVE_SPEED} · ` + (ago <= 0 ? 'ahora' : h ? `hace ${h} h ${ago % 60} min` : `hace ${ago} min`);
 }
 document.getElementById('vLive').onclick = () => (live ? stopLive() : startLive());
+// new data while the page is open: check every 3 minutes and offer a reload
+setInterval(async () => { try {
+  const t = await (await fetch('data.js?v=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/"updated":"([^"]+)"/);
+  if (m && window.LGV.updated && m[1] !== window.LGV.updated) document.getElementById('fresh').style.display = 'block';
+} catch (e) {} }, 180000);
+document.getElementById('fresh').onclick = () => location.reload();
 document.getElementById('vReplay').onclick = () => {
   if (replay) return; stopLive();
   if (!selected) flyTo(toVec(LAT, START_LON + 0.6, R), 1.1, 0.45);
