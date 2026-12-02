@@ -1,0 +1,8 @@
+-- 📊 anonymous visit counter (applied as migration visits_tracking, 2026-12-02)
+-- table public.visits (vid = random id per browser, src, ref host, device, verified username, searches[])
+-- RPCs: lgv_visit(p_vid, p_src, p_ref, p_device, p_token) -> visit id (same browser within 30 min = same visit)
+--       lgv_visit_search(p_visit, p_vid, p_user)
+-- Read the numbers in the Supabase SQL editor:
+--   select * from private.visit_stats;                                  -- per day: visits, visitors, new, from Instagram, phone, verified, searches
+--   select u, count(*) from public.visits, unnest(searches) u group by u order by 2 desc limit 20;   -- most searched @
+--   select src, count(*) from public.visits group by src order by 2 desc;                             -- where they come from
