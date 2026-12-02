@@ -2157,6 +2157,22 @@ async function rpc(fn, args) {
   if (!r.ok) throw new Error(j.message || 'No se pudo conectar');
   return Array.isArray(j) ? j[0] : j;
 }
+// 📊 anonymous visit counter (no IP, no personal data): a random id per browser, where you came from, phone or computer,
+// who you searched, and your @ only if you verified it. Read it with: select * from private.visit_stats;
+const VISIT = { id: null, vid: null };
+(async () => { try {
+  let v = localStorage.getItem('lgv_vid');
+  if (!v) { v = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('lgv_vid', v); }
+  VISIT.vid = v;
+  const r = document.referrer ? new URL(document.referrer).hostname : '', ua = navigator.userAgent;
+  const src = new URLSearchParams(location.search).get('r') ? 'invitación' : /instagram|facebook|threads/i.test(r + ' ' + ua) ? 'instagram'
+    : r && !/lagranvuelta\.com$/.test(r) ? 'otro sitio' : 'directo';
+  const dev = /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|iphone/i.test(ua) ? 'celular' : 'computadora';
+  let tk = null; try { tk = localStorage.getItem('lgv_token'); } catch (e) {}
+  if (tk && !/^[0-9a-f-]{36}$/i.test(tk)) tk = null;
+  VISIT.id = await rpc('lgv_visit', { p_vid: v, p_src: src, p_ref: r, p_device: dev, p_token: tk });
+} catch (e) {} })();
+function logSearch(u) { if (VISIT.id && u) rpc('lgv_visit_search', { p_visit: VISIT.id, p_vid: VISIT.vid, p_user: u }).catch(() => {}); }
 function toast(t, ms = 3500) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (el.style.display = 'none'), ms); }
 function showMe() { const c = $('meChip'); if (me) { c.textContent = '✅ @' + me; c.style.display = 'inline-block'; } else c.style.display = 'none'; }
 function vstate(txt, cls = '') { const s = $('vstate'); s.textContent = txt; s.className = cls; }
@@ -2455,10 +2471,10 @@ q.addEventListener('input', () => {
   sugg.innerHTML = ''; if (!s) { sugg.style.display = 'none'; return; }
   const hits = RUN.filter((r) => r.user.toLowerCase().includes(s)).slice(0, 8);
   if (!hits.length) { const d = document.createElement('div'); d.textContent = `@${s} todavía no corre · ver cómo entrar`; d.onclick = () => { sugg.style.display = 'none'; showGhost(s); }; sugg.appendChild(d); }
-  hits.forEach((r) => { const d = document.createElement('div'); d.textContent = `#${r.pos} @${r.user} · ${fmt(r.km)} km`; d.onclick = () => { q.value = '@' + r.user; sugg.style.display = 'none'; stopTour(); select(r.user); setMode('run'); updateWatch(); q.blur(); }; sugg.appendChild(d); });
+  hits.forEach((r) => { const d = document.createElement('div'); d.textContent = `#${r.pos} @${r.user} · ${fmt(r.km)} km`; d.onclick = () => { q.value = '@' + r.user; sugg.style.display = 'none'; logSearch(r.user); stopTour(); select(r.user); setMode('run'); updateWatch(); q.blur(); }; sugg.appendChild(d); });
   placeSugg(); sugg.style.display = 'block';
 });
-const go = () => { const s = q.value.trim().toLowerCase().replace(/^@/, ''); const r = RUN.find((r) => r.user.toLowerCase() === s) || RUN.find((r) => r.user.toLowerCase().includes(s)); sugg.style.display = 'none'; if (s && r) { stopTour(); select(r.user); setMode('run'); updateWatch(); q.blur(); } else if (s) showGhost(s); };   // found: straight down to watch them run
+const go = () => { const s = q.value.trim().toLowerCase().replace(/^@/, ''); const r = RUN.find((r) => r.user.toLowerCase() === s) || RUN.find((r) => r.user.toLowerCase().includes(s)); sugg.style.display = 'none'; if (s) logSearch(s); if (s && r) { stopTour(); select(r.user); setMode('run'); updateWatch(); q.blur(); } else if (s) showGhost(s); };   // found: straight down to watch them run
 document.getElementById('go').onclick = go;
 q.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
 
