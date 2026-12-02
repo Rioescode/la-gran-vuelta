@@ -122,6 +122,12 @@
   #angles { position:fixed; z-index:11; left:50%; bottom:198px; transform:translateX(-50%); display:flex; align-items:center; gap:6px; max-width:96vw; overflow-x:auto; padding:4px 2px 8px; }
   #angles button { font:900 13px "Arial Black", sans-serif; padding:6px 10px; cursor:pointer; white-space:nowrap; }
   #near { position:fixed; z-index:11; left:50%; bottom:196px; transform:translateX(-50%); display:none; padding:6px 12px; font:bold 13px Verdana, sans-serif; white-space:nowrap; max-width:94vw; overflow:hidden; text-overflow:ellipsis; }
+  /* ✈️ note in the aerial shots: those giant runners are only to find them; the real race is seen on foot */
+  #airNote { display:none; align-items:center; gap:10px; padding:6px 8px 6px 12px; background:#FFF4C8; font:12px Verdana, sans-serif; color:var(--ink); max-width:94vw; }
+  body.m-aerial #bottom #airNote { display:flex; }
+  #airNote #airGo { white-space:nowrap; font-size:12px; padding:7px 12px; animation:airPulse 1.6s ease-in-out infinite; }
+  @keyframes airPulse { 50% { transform:scale(1.07); } }
+  @media (max-width: 760px) { #airNote { flex-direction:column; gap:4px; padding:5px 8px; font-size:10px; text-align:center; } #airNote #airGo { font-size:11px; padding:5px 10px; } }
   #quick { display:none; gap:6px; } body.m-space #bottom #quick, body.m-route #bottom #quick { display:flex; }
   #quick button { padding:7px 12px; font:900 12px "Arial Black", sans-serif; cursor:pointer; background:#B9FFB0; }
   #quick #qMe { display:none; background:#FFF4C8; } body.has-me #quick #qMe { display:block; }
@@ -370,7 +376,7 @@
 <button id="vFollow" class="chip"></button>
 <div id="angles"><button class="chip" id="aMenu">🎬 CÁMARAS</button><span id="aList"><button class="chip" data-a="0">LADO</button><button class="chip" data-a="1">FRENTE</button><button class="chip" data-a="3">DETRÁS</button><button class="chip" data-a="2">ARRIBA</button><button class="chip" data-a="4">RAS DEL SUELO</button><button class="chip" data-a="5">👟 A PIE DE PISTA</button></span></div>
 <div id="intro"></div><div id="turboFx"></div><div id="cloudFx"></div><button id="clean" class="chip" title="Ocultar los botones para ver el mapa">🙈 OCULTAR</button>
-<button id="menuBtn" class="chip" title="Menú">☰</button><button id="cardTab" class="chip">👤 FICHA ▾</button><div id="menu" class="chip"></div><div id="near" class="chip"></div><button id="lookBtn" class="chip">🔄 VER QUIÉN VIENE ATRÁS</button><div id="quick"><button class="chip" id="qLead">🏆 VER AL LÍDER DE CERCA</button><button class="chip" id="qPack">👥 VER DONDE HAY MÁS</button><button class="chip" id="qMe">✅ VER MI CORREDOR</button></div>
+<button id="menuBtn" class="chip" title="Menú">☰</button><button id="cardTab" class="chip">👤 FICHA ▾</button><div id="menu" class="chip"></div><div id="near" class="chip"></div><button id="lookBtn" class="chip">🔄 VER QUIÉN VIENE ATRÁS</button><div id="airNote" class="chip"><span>✈️ <b>Vista desde el aire:</b> aquí se ven gigantes para encontrarlos. Así no corren de verdad 😉</span><button id="airGo" class="ebtn">👟 VER CÓMO CORRE DE VERDAD</button></div><div id="quick"><button class="chip" id="qLead">🏆 VER AL LÍDER DE CERCA</button><button class="chip" id="qPack">👥 VER DONDE HAY MÁS</button><button class="chip" id="qMe">✅ VER MI CORREDOR</button></div>
 <div id="radar" class="chip"><div class="rtrack"></div><span class="rside l">◀ ATRÁS</span><span class="rside r">ADELANTE ▶</span><div id="rdots"></div></div>
 <div id="welcome" class="chip"><span id="wx">✕</span><div class="wh">👋 ¡Bienvenido a La Gran Vuelta!</div>
   <p>Una carrera de verdad alrededor del mundo: <b>cada comentario en @lagranvuelta_ = 1 hora corriendo</b> a 40 km/h.</p>
@@ -2004,6 +2010,7 @@ function densest() {
   for (let i = 0, j = 0; i < s.length; i++) { while (k[i] - k[j] > 25) j++; if (i - j > best[0]) best = [i - j, (i + j) >> 1]; }
   return s[best[1]] || RUN[0];
 }
+document.getElementById('airGo').onclick = () => { stopTour(); if (live && live.g) select(live.g.userData.r.user); setMode('run'); updateWatch(); };   // 👟 see how they really run
 document.getElementById('qLead').onclick = () => goAerial(RUN[0].user);            // the same chase shot as on foot, from the air
 document.getElementById('qPack').onclick = () => goAerial(densest().user, 0.8);         // ...over the stretch with the most runners together
 document.getElementById('qMe').onclick = () => { if (me && RUN.some((r) => r.user === me)) { select(me); setMode('run'); updateWatch(); } };
@@ -2024,7 +2031,7 @@ document.getElementById('wNext').onclick = () => hop(1);
 setInterval(updateWatch, 500);
 // ⬇ one column at the bottom: the row of the moment, who you watch + clock, the four modes, the call to comment
 { const id = (x) => document.getElementById(x), b = document.createElement('div'), ctx = document.createElement('div');
-  b.id = 'bottom'; ctx.id = 'ctx'; ctx.append(id('quick'), id('lookBtn'), id('near'), id('angles'), id('vFollow')); b.append(ctx, id('boost'), id('hud'), id('dock'), id('cta')); document.body.append(b); }
+  b.id = 'bottom'; ctx.id = 'ctx'; ctx.append(id('airNote'), id('quick'), id('lookBtn'), id('near'), id('angles'), id('vFollow')); b.append(ctx, id('boost'), id('hud'), id('dock'), id('cta')); document.body.append(b); }
 // on smaller screens the runner card starts compact; a tap opens or closes the rest
 document.getElementById('card').addEventListener('click', (e) => { if (innerWidth <= 1300 && !e.target.closest('button, a, #cx')) document.getElementById('card').classList.toggle('open'); });
 // 📱 on a phone the board starts small (top 3); a tap opens the top 10
