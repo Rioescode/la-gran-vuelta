@@ -338,7 +338,11 @@
     body.cardOpen #bottom > :not(#dock) { display:none !important; }   /* the card needs the room; they come back when it closes */
     @media (max-height: 720px) { body.cardOpen #bottom { display:none !important; } }   /* short phones: the card gets the whole screen below the tab */
   }
-  @media (min-width: 761px) { #card { width:min(330px,40vw) !important; } #card::after { display:none !important; } }
+  @media (min-width: 761px) { #card { width:min(360px,40vw) !important; } #card::after { display:none !important; }
+    #card .pos { font-size:28px !important; } #card .who { font-size:14px !important; }
+    #card .row:has(#ckm) b { font-size:20px !important; }
+    #card .row:has(#ccom) b, #card .row:has(#cplace) b, #card .row:has(#cnext) b { white-space:normal !important; font-size:13px !important; }
+    #card .rival { font-size:12px !important; } #card #share, #card .iam { font-size:13px !important; } #card #sprintBtn { font-size:11px !important; } }   /* computer: room for bigger text and full names */
   @media all {
     #card > * { grid-column:1 / -1; margin:0 !important; }
     #card .x { position:absolute; right:7px; top:6px; width:26px; height:26px; display:grid; place-items:center; font-size:15px;
