@@ -2460,11 +2460,27 @@ function stepLive() {
     (d < 0 ? `⏩ poniéndose al día · hace ${span}` : '🔴 EN VIVO · tiempo real');
 }
 document.getElementById('vLive').onclick = () => (live ? stopLive() : startLive());
-// new data while the page is open: check every 3 minutes and offer a reload
-setInterval(async () => { try {
-  const t = await (await fetch('data.js?v=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/"updated":"([^"]+)"/);
-  if (m && window.LGV.updated && m[1] !== window.LGV.updated) document.getElementById('fresh').style.display = 'block';
-} catch (e) {} }, 180000);
+// new data while the page is open: every 3 minutes (and when you come back to the tab) it is merged in quietly —
+// no reload, no button: the board, the km and the runners on the globe just move on (the camera stays where it is)
+async function pullData() { try {
+  const t = await (await fetch('data.js?v=' + Date.now(), { cache: 'no-store' })).text();
+  const d = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+  if (!d.updated || d.updated === window.LGV.updated || !Array.isArray(d.runners)) return;
+  const by = new Map(RUN.map((r) => [r.user, r]));
+  for (const n of d.runners) {
+    const { pos, ...rest } = n;                                 // (the position comes from rerank, with the live km)
+    let r = by.get(n.user);
+    if (!r) { addNewRunner(n.user); r = RUN.find((x) => x.user === n.user); }
+    if (r) { Object.assign(r, rest); r.fresh = false; }
+  }
+  for (const k of ['kings', 'latest', 'source']) if (d[k] !== undefined) window.LGV[k] = d[k];
+  if (d.medals) { for (const k of Object.keys(MEDALS)) delete MEDALS[k]; Object.assign(MEDALS, d.medals); }
+  if (d.boosts) { Object.assign(BOOSTS, d.boosts); TURBOS.splice(0, TURBOS.length, ...(d.boosts.turbos || [])); }
+  window.LGV.updated = d.updated;
+  rerank(); renderBoard(); document.getElementById('sub').textContent = subTxt();
+} catch (e) {} }
+setInterval(pullData, 180000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pullData(); });
 document.getElementById('fresh').onclick = () => location.reload();
 document.getElementById('vReplay').onclick = () => {
   if (replay) return; stopLive();
