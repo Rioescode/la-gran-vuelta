@@ -190,6 +190,7 @@
     /* 👤 the runner card hides under the board; a small tab opens it */
     #card { left:auto !important; right:6px; width:min(260px,60vw) !important; }
     body:not(.cardOpen) #card { display:none !important; }
+    body.cardOpen #board { display:none !important; }   /* one or the other: the card open hides the board (closing it shows the board again) */
     #cardTab { display:none; position:fixed; z-index:12; right:6px; padding:4px 9px; font:900 10px "Arial Black", sans-serif; cursor:pointer; background:#fff; }
     #cardTab.has { display:block; } body.intro #cardTab, body.clean #cardTab { opacity:0; pointer-events:none; }
     #clean { display:block !important; left:auto; right:6px; width:40px; height:34px; padding:0; font-size:0; }   /* 🙈 under the FICHA tab */
@@ -1267,7 +1268,9 @@ function layoutTop() {
   const below = (rd.style.display === 'block' ? vb + rd.offsetHeight : vb) + GAP;
   for (const id of ['card', 'board']) document.getElementById(id).style.top = below + 'px';
   if (innerWidth < 760) {                                            // phone: the card tab sits right under the board, the card under the tab
-    const tab = document.getElementById('cardTab'), card = document.getElementById('card'), bb = document.getElementById('board').getBoundingClientRect().bottom;
+    const tab = document.getElementById('cardTab'), card = document.getElementById('card');
+    if (card.style.display !== 'block' && document.body.classList.contains('cardOpen')) { document.body.classList.remove('cardOpen'); tab.textContent = '👤 FICHA ▾'; }   // no card: the board comes back
+    const bb = document.body.classList.contains('cardOpen') ? below - 6 : document.getElementById('board').getBoundingClientRect().bottom;   // card open: the tab takes the board's place
     tab.classList.toggle('has', card.style.display === 'block'); tab.style.top = (bb + 6) + 'px'; card.style.top = (bb + 12 + tab.offsetHeight) + 'px';
     const cl = document.getElementById('clean'), under = tab.classList.contains('has') ? bb + 12 + tab.offsetHeight : bb + 6;
     cl.style.top = (document.body.classList.contains('cardOpen') && card.style.display === 'block' ? card.getBoundingClientRect().bottom + 6 : under) + 'px';
@@ -2270,7 +2273,7 @@ function renderEnergy() {
 $('vEnergy').onclick = () => { $('energy').style.display = 'grid'; renderEnergy(); loadEnergy(); };
 // 👤 phone: open / close the runner card from its tab under the board
 document.getElementById('cardTab').onclick = () => { const on = document.body.classList.toggle('cardOpen');
-  document.getElementById('cardTab').textContent = on ? '👤 FICHA ▴' : '👤 FICHA ▾'; layoutTop(); };
+  document.getElementById('cardTab').textContent = on ? '✕ CERRAR FICHA' : '👤 FICHA ▾'; layoutTop(); };
 setInterval(() => { if (innerWidth < 760) layoutTop(); }, 700);
 // 📱 ☰ menu on phones: the secondary buttons, built from the real ones so they do exactly the same thing
 { const btn = document.getElementById('menuBtn'), menu = document.getElementById('menu');
