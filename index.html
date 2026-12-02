@@ -123,6 +123,15 @@
   #intro .turboBig small { display:block; margin-top:8px; font:900 clamp(14px,3vw,26px) "Arial Black", sans-serif; color:#fff; -webkit-text-stroke:6px var(--ink); }
   @keyframes turboIn { 0% { opacity:0; transform:scale(.4) rotate(-6deg); } 12% { opacity:1; transform:scale(1.15) rotate(2deg); } 20% { transform:scale(1) rotate(0); }
     80% { opacity:1; } 100% { opacity:0; transform:scale(1.05); } }
+  #views, #search, #bottom, #board, #card, #radar { transition:opacity .6s; }
+  /* 🙈 clean view: everything hides except this button, to watch the map and the runners */
+  #clean { position:fixed; z-index:40; right:10px; top:10px; padding:6px 10px; font:900 12px "Arial Black", sans-serif; cursor:pointer; background:#fff; }
+  body.clean #clean { background:var(--yellow); }
+  body.clean #top, body.clean #views, body.clean #search, body.clean #sugg, body.clean #bottom, body.clean #board, body.clean #card,
+  body.clean #radar, body.clean #ghostcard, body.clean #vFollow { opacity:0 !important; pointer-events:none !important; }
+  body.intro #clean { opacity:0; pointer-events:none; }
+  @media (max-width: 760px) { #clean { top:6px; right:6px; padding:5px 8px; font-size:11px; } }
+  @media (max-width: 760px) { body.intro #views, body.intro #search, body.intro #bottom, body.intro #board, body.intro #card, body.intro #radar { opacity:0; pointer-events:none; } }
   #boost { display:none; padding:5px 12px; font:900 12px "Arial Black", sans-serif; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #boost.on { background:linear-gradient(90deg,#FF5A2A,#FFD23F); color:#fff; -webkit-text-stroke:3px var(--ink); paint-order:stroke; animation:pulse 1s ease-in-out infinite; }
   .sealife { font-size:22px; line-height:1; pointer-events:none; filter:drop-shadow(0 2px 0 rgba(26,10,16,.45)); animation:bob 4s ease-in-out infinite; }
@@ -279,7 +288,7 @@
 </div>
 <button id="vFollow" class="chip"></button>
 <div id="angles"><button class="chip" id="aMenu">🎬 CÁMARAS</button><span id="aList"><button class="chip" data-a="0">LADO</button><button class="chip" data-a="1">FRENTE</button><button class="chip" data-a="3">DETRÁS</button><button class="chip" data-a="2">ARRIBA</button><button class="chip" data-a="4">RAS DEL SUELO</button><button class="chip" data-a="5">👟 A PIE DE PISTA</button></span></div>
-<div id="intro"></div><div id="turboFx"></div><div id="near" class="chip"></div>
+<div id="intro"></div><div id="turboFx"></div><button id="clean" class="chip" title="Ocultar los botones para ver el mapa">🙈 OCULTAR</button><div id="near" class="chip"></div>
 <div id="radar" class="chip"><div class="rtrack"></div><span class="rside l">◀ ATRÁS</span><span class="rside r">ADELANTE ▶</span><div id="rdots"></div></div>
 <div id="welcome" class="chip"><span id="wx">✕</span><div class="wh">👋 ¡Bienvenido a La Gran Vuelta!</div>
   <p>Una carrera de verdad alrededor del mundo: <b>cada comentario en @lagranvuelta_ = 1 hora corriendo</b> a 40 km/h.</p>
@@ -379,7 +388,10 @@ const hash = (s, k = 0) => { let h = 2166136261 ^ k; for (const c of s) h = Math
 // ---------------------------------------------------------------- escena
 const R = 10;
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, logarithmicDepthBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const PHONE = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+// 📱 on a phone the buttons stay hidden while it loads and during the opening, and fade in a second after it
+document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), 25000);   // (safety net)
+renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 2));   // a 3x phone screen would draw 4x more pixels than needed
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 const labels = new CSS2DRenderer();
@@ -500,7 +512,7 @@ function paintLand(x, P, ppd, box, path) {
 }
 
 async function worldTexture() {
-  const W = 4096, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const W = PHONE ? 2048 : 4096, H = W / 2, c = document.createElement('canvas'); c.width = W; c.height = H;   // phones: half size, loads ~4x faster
   const x = c.getContext('2d');
   const sea = x.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, '#2F78D0'); sea.addColorStop(.5, '#4FA8E8'); sea.addColorStop(1, '#2F78D0');
   x.fillStyle = sea; x.fillRect(0, 0, W, H);
@@ -520,7 +532,7 @@ async function worldTexture() {
     }
     x.fillStyle = '#7CC86A'; x.fill(path); paintLand(x, P, W / 360, [-180, 180, -90, 90], path);
     x.lineJoin = 'round'; x.strokeStyle = '#1D3B6E'; x.lineWidth = 3; x.stroke(path);  // thin navy ink coast
-    const MW = 2048, MH = 1024, k = MW / W;
+    const MW = W / 2, MH = H / 2, k = MW / W;
     const mc = document.createElement('canvas'); mc.width = MW; mc.height = MH; const mx = mc.getContext('2d');
     mx.scale(k, k); mx.fillStyle = '#fff'; mx.fillRect(0, 0, W, H); mx.fillStyle = '#000'; mx.fill(path); mx.lineWidth = 14; mx.strokeStyle = '#000'; mx.stroke(path); // land a bit bigger in the mask so small islands stay visible
     const fc = document.createElement('canvas'); fc.width = MW; fc.height = MH; const fx = fc.getContext('2d');
@@ -867,9 +879,10 @@ function makeRunner(r, ghost = false) {
   body.position.y = .75; g.add(body);
   const head = outline(new THREE.Mesh(new THREE.SphereGeometry(.62, 20, 14), toon(skin)));
   head.position.y = 1.95; g.add(head);
+  const detail = [];
   for (const dx of [-.22, .22]) { // big chibi eyes with a shine
     const e = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 10), new THREE.MeshBasicMaterial({ color: 0x1A0A10 })); e.scale.set(.8, 1.15, .5); e.position.set(dx, 1.98, .56); g.add(e);
-    const sh = new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); sh.position.set(dx + .04, 2.05, .62); g.add(sh); }
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); sh.position.set(dx + .04, 2.05, .62); g.add(sh); detail.push(e, sh); }
   // hair a bit bigger than the head's ink outline (0.67), so the outline never shows through it as specks
   const hair = new THREE.Mesh(new THREE.SphereGeometry(.7, 20, 10, 0, Math.PI * 2, 0, Math.PI * .42), toon(0x2A1A14)); hair.position.y = 1.97; g.add(hair);
   const legs = [-.22, .22].map((dx) => { const l = outline(new THREE.Mesh(new THREE.CapsuleGeometry(.16, .3, 3, 8), toon(0x2A2F6A)), 1.15); l.position.set(dx, .05, 0); g.add(l); return l; });
@@ -877,10 +890,12 @@ function makeRunner(r, ghost = false) {
   for (const c of g.children) c.position.y += FEET;
   g.scale.setScalar(s);
   // position on the route: longitude comes from the km; latitude is spread so they don't overlap
-  g.userData = { r, legs, body, head, hair, shirt, skin, base: s, cap: top ? 4 : 1.7, phase: hash(r.user, 11) * 6.28, running: !ghost && isRunning(r), ghost };
+  legs.forEach((l) => detail.push(...l.children));                   // the legs' ink outlines
+  detail.push(...body.children, ...head.children);                   // body and head outlines (at 9 px they don't show)
+  g.userData = { r, legs, body, head, hair, shirt, skin, detail, base: s, cap: top ? 4 : 1.7, phase: hash(r.user, 11) * 6.28, running: !ghost && isRunning(r), ghost };
   if (!ghost) { // dust kicked up behind the feet, only while running
     const puffs = [0, 1, 2].map(() => { const m = new THREE.Mesh(PUFF_GEO, PUFF_MAT); g.add(m); return m; }); g.userData.puffs = puffs;
-    const sh = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.set(1, 0.8, 1); g.add(sh); }
+    const sh = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.set(1, 0.8, 1); g.add(sh); g.userData.detail.push(sh); }
   placeRunner(g);
   g.traverse((m) => (m.userData.runner = g));
   globe.add(g);
@@ -1703,6 +1718,7 @@ function endIntro() {
   if (!intro) return; intro.timers.forEach(clearTimeout); intro = null; $('intro').style.display = 'none';
   if (flight && flight.dur === 6.5) { const p = raceShotPose(); flight = null; camera.position.copy(p.to); controls.target.copy(p.tTo); setCamUp(p.up); }
   markMode('route'); updateWatch();                                  // the opening lands on the race's stretch of the route
+  setTimeout(() => document.body.classList.remove('intro'), 1000);
   showWelcome();
 }
 addEventListener('pointerdown', endIntro, { capture: true }); addEventListener('wheel', endIntro, { capture: true }); addEventListener('keydown', endIntro);
@@ -1916,6 +1932,11 @@ function renderEnergy() {
   }));
 }
 $('vEnergy').onclick = () => { $('energy').style.display = 'grid'; renderEnergy(); loadEnergy(); };
+// 🙈 hide / show all the buttons (remembered on this device)
+{ const b = document.getElementById('clean'), set = (on) => { document.body.classList.toggle('clean', on); b.textContent = on ? '👀 MOSTRAR' : '🙈 OCULTAR';
+    try { localStorage.setItem('lgv_clean', on ? '1' : ''); } catch (e) {} };
+  let saved = false; try { saved = !!localStorage.getItem('lgv_clean'); } catch (e) {}
+  set(saved); b.onclick = () => set(!document.body.classList.contains('clean')); }
 // ❓ how it works
 $('vHow').onclick = () => { $('hvideo').href = window.LGV.latest || IG; $('how').style.display = 'grid'; };
 $('hx').onclick = () => ($('how').style.display = 'none');
@@ -2040,7 +2061,7 @@ renderer.domElement.addEventListener('dblclick', (e) => {
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camera.userData.st = null; renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight); });
 
 // ---------------------------------------------------------------- loop
-const clock = new THREE.Clock(), WP = new THREE.Vector3(); let odoT = 0, frameN = 0, poolT = 0;
+const clock = new THREE.Clock(), WP = new THREE.Vector3(), NEAR = { t: 0, listT: -1, frame: 0, set: new Set(), list: [] }; let odoT = 0, frameN = 0, poolT = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
   // from far away the runners grow so they can be seen; close up they go back to their real size
@@ -2061,9 +2082,9 @@ renderer.setAnimationLoop(() => {
   // the size follows the camera: big enough to see from far away, small (real) when you zoom in,
   // so you can see the gaps between them and how they move
   if (dream) { dream.userData.ring.scale.setScalar(1 + 0.25 * Math.sin(t * 4)); dream.userData.body.position.y = .75 + FEET + 0.2 + 0.15 * Math.sin(t * 2); }
-  const camT = camera.position.distanceTo(controls.target);
+  const camT = camera.position.distanceTo(controls.target), PXK = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   for (const g of [...runners, ghost, ...(dream ? [dream] : [])]) { const u = g.userData, sp = u.running ? (TURBO_ON ? 22 : 12) : 5, a = Math.sin(t * sp + u.phase);
-    g.getWorldPosition(WP); const cd = camera.position.distanceTo(WP);
+    const cd = camera.position.distanceTo(g.position);                 // (the globe never moves: a runner's position is already its world position)
     // EN VIVO: they grow only a little as you back away, so zooming in and out really changes the view
     const k = live && focused ? THREE.MathUtils.clamp(0.009 + (cd - 0.03) * 0.13, 0.004, 0.12) : THREE.MathUtils.clamp(cd * 0.2, 0.004, u.cap);
     // 👟 at human scale (camera within ~300 m) everyone is life-size (~3.7 m with the cartoon head) next to the life-size
@@ -2071,6 +2092,9 @@ renderer.setAnimationLoop(() => {
     if (live && focused) { const sN = Math.min(u.base * k, cd * 0.07), f = THREE.MathUtils.smoothstep(camT, STREET_D, STREET_D * 4);
       g.scale.setScalar(THREE.MathUtils.lerp(Math.min(HUMAN_S, sN), sN, f)); }
     else g.scale.setScalar(u.base * k);
+    // 🚀 far away (under ~18 px tall) a runner skips its small details: eyes, shines, leg outlines, dust
+    if (u.detail) { const far = g.scale.x * 2.6 / Math.max(cd, 1e-9) * PXK < 18;
+      if (far !== u.far) { u.far = far; for (const d of u.detail) d.visible = !far; } }
     u.legs[0].rotation.x = a * (u.running ? 1.1 : .4); u.legs[1].rotation.x = -a * (u.running ? 1.1 : .4);
     if (u.arms) { const sw = u.running ? 0.95 : 0.35;                // arms swing against the legs, elbows bent while running
       u.arms[0].rotation.x = -a * sw; u.arms[1].rotation.x = a * sw; u.arms[0].rotation.z = u.arms[1].rotation.z = 0;
@@ -2078,7 +2102,7 @@ renderer.setAnimationLoop(() => {
     if (u.tail) { u.tail.rotation.z = Math.sin(t * sp * 0.5 + u.phase) * (u.running ? 0.35 : 0.1); u.tail.rotation.x = u.running ? 0.75 : 0.2; }   // the ponytail swings and flies back
     if (!u.dream) u.body.position.y = .75 + FEET + Math.abs(a) * (u.running ? .22 : .05);
     u.body.rotation.x = u.running ? 0.28 : 0;                     // leaning forward when running
-    if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay;
+    if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay && !u.far;
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); }); }
   { const on = !!turboNow();                                           // 🔥 TURBO in action
@@ -2126,16 +2150,19 @@ renderer.setAnimationLoop(() => {
     if (flight.t >= 1) flight = null; }
   else if (focused && camera.position.distanceTo(controls.target) > 8) { if (live) { live.free = true; live.glide = null; } flyHome(); followBtn(); markMode('space'); } // zoom out = back to the whole world (still EN VIVO)
   // hide labels on the far side of the globe; when close, a name over the nearest heads
-  const cam = camera.position.clone().normalize();
-  const near = new Set();
-  if (alt < 4.5) runners.map((g) => [g, g.getWorldPosition(new THREE.Vector3()).distanceToSquared(camera.position)])
-    .sort((a, b) => a[1] - b[1]).slice(0, 24).forEach(([g]) => near.add(g));
-  scene.traverse((o) => { if (!o.isCSS2DObject) return;
-    const w = o.getWorldPosition(new THREE.Vector3()), front = w.normalize().dot(cam) > Math.max(0.25, R / camera.position.length());
-    if (o.userData.kmTag) { o.element.style.visibility = front && o.userData.on ? 'visible' : 'hidden'; return; }
-    if (o === packSign) { o.element.style.visibility = front && alt > 4 ? 'visible' : 'hidden'; return; }
-    const g = o.parent, show = front && g.visible && (!o.userData.mini || (near.has(g) && !g.userData.label));
-    o.element.style.visibility = show ? 'visible' : 'hidden'; });
+  // (speed: who is near is re-sorted 4 times a second; the label pass runs every other frame on a list of labels that is
+  // refreshed twice a second, and only touches a label when it changes — hidden labels are skipped by the label renderer)
+  if (t - NEAR.t > 0.25) { NEAR.t = t; NEAR.set.clear();
+    if (alt < 4.5) runners.map((g) => [g, g.getWorldPosition(WP).distanceToSquared(camera.position)])
+      .sort((a, b) => a[1] - b[1]).slice(0, 24).forEach(([g]) => NEAR.set.add(g)); }
+  if (t - NEAR.listT > 0.5) { NEAR.listT = t; NEAR.list.length = 0; scene.traverse((o) => { if (o.isCSS2DObject) NEAR.list.push(o); }); }
+  if ((NEAR.frame = (NEAR.frame + 1) % 2) === 0) { const cam = camera.position.clone().normalize(), lim = Math.max(0.25, R / camera.position.length());
+    for (const o of NEAR.list) {
+      const front = o.getWorldPosition(WP).normalize().dot(cam) > lim; let show;
+      if (o.userData.kmTag) show = front && o.userData.on;
+      else if (o === packSign) show = front && alt > 4;
+      else { const g = o.parent; show = !!g && front && g.visible && (!o.userData.mini || (NEAR.set.has(g) && !g.userData.label)); }
+      if (o.visible !== show) { o.visible = show; o.element.style.visibility = show ? 'visible' : 'hidden'; } } }
   controls.update();
   { // never below the ground: neither the camera nor the point it looks at can sink under the road / land / sea
     const lonOf3 = (v) => ((Math.atan2(v.z, -v.x) * 180 / Math.PI) + 360) % 360 - 180;
