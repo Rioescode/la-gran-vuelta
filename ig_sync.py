@@ -58,6 +58,25 @@ def fill_tank(segs, stamps, sprints=()):
     return segs
 
 
+ENERGY_X = 1.5   # ⚡ energized (can or turbo stretch): 60 km/h instead of 40, without using hours
+
+
+def energize(segs, windows):
+    """⚡ Marks the running stretches inside each (start, end) window as [s, e, 1.5]. Walking time is not touched
+    (energy only works with hours in the tank) and a sprint keeps its 3 (the higher speed wins)."""
+    for a, b in windows:
+        out = []
+        for g in segs:
+            s, e, x = g[0], g[1], (g[2] if len(g) > 2 else 1)
+            lo, hi = max(s, a), min(e, b)
+            if lo >= hi:
+                out.append(g); continue
+            keep = lambda p, q: [p, q] if x == 1 else [p, q, x]
+            out += ([keep(s, lo)] if lo > s else []) + [[lo, hi, max(x, ENERGY_X)]] + ([keep(hi, e)] if e > hi else [])
+        segs = out
+    return segs
+
+
 def load_env():
     env = {}
     f = HERE / ".env"
@@ -149,6 +168,42 @@ class Api:
             if len(out) // 1000 > shown:
                 shown = len(out) // 1000; print(f"    {shown * 1000} comentarios leídos…", flush=True)
         return out
+
+    def post(self, path, body, token=None):
+        """POST with a JSON body. Returns (ok, message); never raises and never prints the token."""
+        url = f"{self.base}/{path}?" + urllib.parse.urlencode({"access_token": token or self.token})
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return True, json.load(r)
+        except urllib.error.HTTPError as e:
+            try:
+                return False, json.loads(e.read().decode("utf-8", "replace"))["error"]["message"]
+            except Exception:
+                return False, f"HTTP {e.code}"
+        except urllib.error.URLError as e:
+            return False, str(e.reason)
+
+    def page(self):
+        """The Facebook page linked to the Instagram account, with its own token (private replies go through it)."""
+        if not self.fb:
+            return None
+        try:
+            for pg in self.pages("me/accounts", {"fields": "id,access_token,instagram_business_account{id}", "limit": 50}):
+                if (pg.get("instagram_business_account") or {}).get("id") == self.ig or self.ig == "me":
+                    return pg.get("id"), pg.get("access_token")
+        except SystemExit:
+            pass
+        return None
+
+    def private_reply(self, page, comment_id, text):
+        """💬 1 private message to whoever wrote that comment (Instagram allows 1 per comment, within 7 days)."""
+        body = {"recipient": {"comment_id": comment_id}, "message": {"text": text}}
+        if page:
+            ok, r = self.post(f"{page[0]}/messages", body, page[1])
+            if ok:
+                return True, r
+        return self.post(f"{self.ig}/messages", body)
 
     def refresh_token(self):
         # los tokens de larga duración duran 60 días; renovarlo cada semana lo mantiene vivo
@@ -273,16 +328,23 @@ LAST_BOOSTS = {}
 
 
 def shares_of(src, posts):
-    """Total shares of the posts, or None when the token can't read insights (needs instagram_manage_insights)."""
+    """Total shares of the posts: the post's own shares_count (no extra permission needed); if a post doesn't give it,
+    its insights (those need instagram_manage_insights). None when neither can be read."""
     if not hasattr(src, "get"):
         return None
     total = 0
     for m in posts:
         try:
-            r = src.get(f"{m['id']}/insights", {"metric": "shares"})
+            n = src.get(m["id"], {"fields": "shares_count"}).get("shares_count")
         except SystemExit:
-            return None
-        total += sum(((d.get("values") or [{}])[0].get("value") or 0) for d in r.get("data", []))
+            n = None
+        if n is None:
+            try:
+                r = src.get(f"{m['id']}/insights", {"metric": "shares"})
+            except SystemExit:
+                return None
+            n = sum(((d.get("values") or [{}])[0].get("value") or 0) for d in r.get("data", []))
+        total += n
     return total
 
 
@@ -343,6 +405,10 @@ def standings(src, since, exclude, store, full=False):
                 if len(again) > len(cs):
                     cs = again
         cs = list({c["id"]: c for c in cs}.values())  # Instagram can repeat a comment between pages
+        for c in cs:   # 💬 who wrote CORRO (in the last 7 days): they get a welcome DM
+            u = (c.get("username") or "").strip().lower()
+            if u and u not in exclude and CORRO.search(c.get("text") or "") and epoch(c["timestamp"]) > time.time() - 7 * 86400:
+                CORRO_NEW.setdefault(u, c["id"])
         added = store.save(pid, cs)
         pruned = 0
         if not stop and len(cs) >= expected * 0.99 and len(cs) >= have[pid] * 0.97:
@@ -375,6 +441,13 @@ def standings(src, since, exclude, store, full=False):
                 sprints[u.lower()].append(int(t))
         except SystemExit as e:   # sprint.sql not run yet: the race goes on without sprints
             print(f"Sprints: no se pudieron leer ({e})")
+    energy = defaultdict(list)    # ⚡ energized windows (cans and turbo stretches from the website)
+    if not isinstance(store, MemoryStore):
+        try:
+            for u, a, b in store.rpc("lgv_energy_export"):
+                energy[u.lower()].append((int(a), int(b)))
+        except SystemExit as e:   # energizantes.sql not run yet
+            print(f"Energizantes: no se pudieron leer ({e})")
     now = time.time()
     # ❤️ / 📤 community boosts: turbo windows for the km, and +1 hour for every runner already in the race
     boosts = update_boosts(src, posts, now, save=not isinstance(store, MemoryStore))
@@ -388,18 +461,104 @@ def standings(src, since, exclude, store, full=False):
                 stamps[u].append((int(t), HOUR)); share_h[u] += 1
     out = []
     for u, vs in per.items():
-        n, segs = sum(vs), fill_tank([], stamps[u], sprints.get(u.lower(), ()))
+        n, segs = sum(vs), energize(fill_tank([], stamps[u], sprints.get(u.lower(), ())), energy.get(u.lower(), ()))
         km = km_at(segs, now)
         ran = sum(max(0, min(g[1], now) - g[0]) for g in segs) / HOUR
         row = {"user": u, "comments": n, "hours": n + bonus_h.get(u, 0) + share_h.get(u, 0), "km": int(km), "run_km": int(ran * RUN_KMH),
                "walk_km": int(km - ran * RUN_KMH), "tank_h": round(max(0, segs[-1][1] - now) / HOUR, 1),
                "since": iso(min(x if isinstance(x, int) else x[0] for x in stamps[u])), "last": vs[-1], "segs": segs,
-               "bonus_h": bonus_h.get(u, 0), "sprints": sum(len(g) > 2 for g in segs)}
+               "bonus_h": bonus_h.get(u, 0), "sprints": sum(len(g) > 2 and g[2] >= SPRINT_X for g in segs),
+               "energy_min": int(sum(g[1] - g[0] for g in segs if len(g) > 2 and g[2] < SPRINT_X) // 60)}
         row.update({f"v{i + 1}": v for i, v in enumerate(vs)})
         out.append(row)
     out.sort(key=lambda r: (-r["km"], r["since"]))  # empate: quien entró antes
     out = [{"pos": i, **r} for i, r in enumerate(out, 1)]
     return me, posts, out
+
+
+CORRO = re.compile(r"\bcorr[oó]\b", re.I)   # 💬 "CORRO" in a comment = wants in: welcome DM with their personal link
+CORRO_NEW = {}
+DM_MAX = 25                                    # at most this many DMs per run (the rest go next run)
+
+
+def send_dms(src, store, rows):
+    """💬 A private reply to whoever commented CORRO (once per person). The DM only reaches the person who
+    commented, so the link inside already signs them in (their own key, like MI LINK PERSONAL)."""
+    if not CORRO_NEW or not hasattr(src, "private_reply"):
+        return
+    try:
+        done = {u.lower() for u in store.rpc("lgv_dm_list")}
+    except SystemExit as e:
+        print(f"DM: aún no se puede ({e})")
+        return
+    todo = [(u, cid) for u, cid in CORRO_NEW.items() if u not in done][:DM_MAX]
+    if not todo:
+        return
+    page, pos, sent = src.page(), {r["user"].lower(): r["pos"] for r in rows}, 0
+    for u, cid in todo:
+        try:
+            k = store.rpc("lgv_dm_claim", p_user=u, p_comment=cid)
+        except SystemExit as e:
+            print(f"DM @{u}: {e}"); continue
+        link = f"https://lagranvuelta.com/?k={k}&u={urllib.parse.quote(u)}"
+        txt = (f"¡Hola @{u}! 🏃 Ya estás en La Gran Vuelta" + (f" y vas #{pos[u]}" if u in pos else "") + ".\n"
+               "Cada comentario = 1 hora corriendo a 40 km/h.\n\n"
+               "Mira a tu corredor en vivo, juega el ⚡ TRAMO TURBO y gana tu primera lata:\n" + link +
+               "\n\nEse link es tuyo: entras ya verificado. No lo compartas 🔑")
+        ok, r = src.private_reply(page, cid, txt)
+        if ok:
+            store.rpc("lgv_dm_mark", p_user=u, p_comment=cid); sent += 1
+        else:
+            print(f"DM @{u}: Instagram dijo «{r}»")
+            if "outside of allowed window" in str(r) or "already" in str(r).lower():
+                store.rpc("lgv_dm_mark", p_user=u, p_comment=cid)   # can't be sent anymore: don't retry forever
+    print(f"💬 DMs de bienvenida: {sent} de {len(todo)}")
+
+
+def send_pushes(store, env, old_rows, rows):
+    """🔔 Notices to players who turned them on: someone passed you, or your tank is almost empty."""
+    key = env.get("LGV_VAPID_PRIVATE")
+    if not key or not old_rows:
+        return
+    try:
+        from pywebpush import webpush, WebPushException
+    except ImportError:
+        print("Avisos: falta pywebpush"); return
+    try:
+        subs = store.rpc("lgv_push_export")
+    except SystemExit as e:
+        print(f"Avisos: aún no se puede ({e})"); return
+    if not subs:
+        return
+    old = {r["user"].lower(): r for r in old_rows}
+    new = {r["user"].lower(): r for r in rows}
+    msgs = {}
+    for u in {x[0] for x in subs}:
+        a, b = old.get(u), new.get(u)
+        if not a or not b:
+            continue
+        if b["pos"] > a["pos"]:
+            passers = [r["user"] for r in rows if r["pos"] < b["pos"] and old.get(r["user"].lower(), {}).get("pos", 10 ** 9) > a["pos"]]
+            who = f"@{passers[-1]}" if passers else "Alguien"
+            more = f" (y {len(passers) - 1} más)" if len(passers) > 1 else ""
+            msgs[u] = {"title": "😱 ¡Te rebasaron!", "body": f"{who}{more} te rebasó. Ahora vas #{b['pos']}. ¡Comenta para recuperar tu lugar!", "tag": "rebase"}
+        elif a.get("tank_h", 0) >= 2 > b.get("tank_h", 0) > 0:
+            msgs[u] = {"title": "⛽ Se te acaba el tanque", "body": f"Te quedan menos de 2 horas corriendo (vas #{b['pos']}). Comenta en el último video para llenarlo.", "tag": "tanque"}
+    sent = 0
+    for u, sub in subs:
+        if u not in msgs:
+            continue
+        try:
+            webpush(subscription_info=sub, data=json.dumps({**msgs[u], "url": "https://lagranvuelta.com/"}, ensure_ascii=False),
+                    vapid_private_key=key, vapid_claims={"sub": "https://lagranvuelta.com"}, ttl=3600)
+            sent += 1
+        except WebPushException as e:
+            if e.response is not None and e.response.status_code in (404, 410):   # they turned it off: forget it
+                store.rpc("lgv_push_drop", p_endpoint=sub.get("endpoint", ""))
+        except Exception as e:
+            print(f"Aviso a @{u}: {type(e).__name__}")
+    if sent:
+        print(f"🔔 Avisos enviados: {sent}")
 
 
 CDMX = datetime.timezone(datetime.timedelta(hours=-6))   # Mexico City, no daylight saving since 2022
@@ -493,10 +652,12 @@ def main():
     me, posts, rows = standings(src, since, exclude, store, "--full" in args or daily)
     if not isinstance(store, MemoryStore):   # a test run with --fixture never touches Supabase
         resolve_predictions(store, rows)
+        if env.get("LGV_DM") == "1":
+            send_dms(src, store, rows)
     kings = update_kings(rows, since, save=not isinstance(store, MemoryStore))
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
-    same = lambda rs: sorted((r["user"], r["comments"], r.get("bonus_h", 0), r.get("sprints", 0)) for r in rs)   # (and 🚀 sprints)   # energy from the website also counts as a change
+    same = lambda rs: sorted((r["user"], r["comments"], r.get("bonus_h", 0), r.get("sprints", 0), r.get("energy_min", 0)) for r in rs)   # (and 🚀 sprints)   # energy from the website also counts as a change
     boosts = {k: LAST_BOOSTS.get(k) for k in ("likes", "shares", "turbos", "share_hours")}
     if same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts) and prev.get("boosts") == boosts and prev.get("kings") == kings:
         print(f"Sin comentarios nuevos: el globo se queda como estaba ({len(rows)} corredores).")
@@ -505,6 +666,8 @@ def main():
             "updated": now, "runners": len(rows), "posts": [{"n": i + 1, "id": m["id"], "date": m["timestamp"], "url": m.get("permalink")} for i, m in enumerate(posts)],
             "boosts": boosts, "kings": kings, "standings": rows}
     (HERE / "standings_live.json").write_text(json.dumps(live, ensure_ascii=False, indent=1), encoding="utf-8")
+    if not isinstance(store, MemoryStore):
+        send_pushes(store, env, prev.get("standings", []), rows)
     build(rows, "instagram", now, posts[-1].get("permalink"), epoch(posts[-1]["timestamp"]), LAST_BOOSTS, kings)
     b = LAST_BOOSTS
     print(f"❤️ {b.get('likes')} likes (+{b.get('likes_new')} nuevos, {len(b.get('turbos', []))} turbos) · "

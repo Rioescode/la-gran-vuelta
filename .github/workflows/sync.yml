@@ -19,12 +19,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Instalar avisos push
+        run: pip install --quiet pywebpush
       - name: Leer Instagram
         run: python ig_sync.py
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           LGV_INGEST_SECRET: ${{ secrets.LGV_INGEST_SECRET }}
+          LGV_VAPID_PRIVATE: ${{ secrets.LGV_VAPID_PRIVATE }}   # 🔔 avisos push (sin este secreto no se mandan)
+          LGV_DM: "1"                                            # 💬 DM de bienvenida a quien comenta CORRO
           IG_SINCE: "2026-11-29"
           IG_EXCLUDE: "lagranvuelta_"
           PYTHONIOENCODING: utf-8

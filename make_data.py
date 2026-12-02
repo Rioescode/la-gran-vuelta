@@ -34,15 +34,15 @@ def run_pieces(a, b):
 
 def pieces(segs):
     """El recorrido en trozos (desde, hasta, km/h): corre en cada tramo, camina entre tramos y al final.
-    Un tramo [inicio, fin, 3] es un 🚀 SPRINT: va al triple, sin turbo encima."""
+    Un tramo [inicio, fin, x] va x veces más rápido: 3 = 🚀 SPRINT (120 km/h), 1.5 = ⚡ energizado (60 km/h).
+    Con el 🔥 TURBO de likes encima gana la velocidad más alta (nunca se suman)."""
     out, t = [], segs[0][0]
     for g in segs:
         s, e = g[0], g[1]
         if s > t:
             out.append((t, s, WALK_KMH))
         if len(g) > 2:
-            if e > max(s, t):
-                out.append((max(s, t), e, RUN_KMH * g[2]))
+            out.extend((p, q, max(v, RUN_KMH * g[2])) for p, q, v in run_pieces(max(s, t), e))
         else:
             out.extend(run_pieces(max(s, t), e))
         t = max(t, e)
