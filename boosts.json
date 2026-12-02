@@ -1,14 +1,16 @@
 {
  "base": {
   "likes": 3024,
-  "likes_since": "2026-12-02T04:53:41+0000"
+  "likes_since": "2026-12-02T04:53:41+0000",
+  "shares": 690,
+  "shares_since": "2026-12-02T23:35:40+0000"
  },
  "turbos": [],
  "share_hours": [],
- "likes": 3338,
- "shares": null,
- "likes_new": 314,
+ "likes": 3349,
+ "shares": 690,
+ "likes_new": 325,
  "likes_step": 500,
  "shares_step": 100,
- "shares_new": null
+ "shares_new": 0
 }
