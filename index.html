@@ -337,33 +337,34 @@
     #bottom #clock { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:44vw; }
   }
 
-  /* 📱 phone runner card: a clean sheet — header, a big km number, stat tiles, progress, status pills, buttons in pairs */
+  /* 📱 phone runner card: everything at a glance, no scrolling — header, 2×2 stat tiles, progress, pills, buttons in pairs */
   @media (max-width: 760px) {
-    body.cardOpen #card[style*="block"] { display:grid !important; grid-template-columns:1fr 1fr; gap:6px; align-content:start;
-      padding:12px 12px 14px; border-radius:18px; background:linear-gradient(180deg,#FFFFFF 0%,#FBF8FF 100%); }
+    body.cardOpen #card[style*="block"] { display:grid !important; grid-template-columns:1fr 1fr; gap:5px; align-content:start;
+      padding:9px 10px 10px; border-radius:16px; background:linear-gradient(180deg,#FFFFFF 0%,#FBF8FF 100%); max-height:none !important; overflow:visible !important; }
+    body.cardOpen #bottom #ctx, body.cardOpen #boost { display:none !important; }   /* the card needs the room; they come back when it closes */
     #card > * { grid-column:1 / -1; margin:0 !important; }
-    #card .x { position:absolute; right:8px; top:6px; width:30px; height:30px; display:grid; place-items:center; font-size:18px;
+    #card .x { position:absolute; right:7px; top:6px; width:26px; height:26px; display:grid; place-items:center; font-size:15px;
       background:#F1ECFF; border:2px solid var(--ink); border-radius:50%; }
-    #card .pos { font-size:30px; line-height:1; padding-right:36px; color:var(--ink); }
-    #card .who { font:900 15px "Arial Black", sans-serif; color:#6A3DE8; margin-top:-2px !important; word-break:break-all; padding-right:36px; }
+    #card .pos { font-size:21px; line-height:1; padding-right:32px; color:var(--ink); }
+    #card .who { font:900 12px "Arial Black", sans-serif; color:#6A3DE8; word-break:break-all; padding-right:32px; }
     #card .row:has(#ckm), #card .row:has(#ccom), #card .row:has(#cplace), #card .row:has(#cnext) {
-      display:flex; flex-direction:column; justify-content:center; gap:1px; padding:6px 9px; background:#F3F0FF; border:2px solid var(--ink); border-radius:12px; min-width:0; }
+      grid-column:auto; display:flex; flex-direction:column; justify-content:center; gap:0; padding:4px 8px; background:#F3F0FF; border:2px solid var(--ink); border-radius:10px; min-width:0; }
     #card .row:has(#ckm) { background:#E9FFE6; }
-    #card .row:has(#ccom), #card .row:has(#cnext) { grid-column:auto; }
     #card .row:has(#ckm) span, #card .row:has(#ccom) span, #card .row:has(#cplace) span, #card .row:has(#cnext) span {
-      font:900 9px "Arial Black", sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#6A6094; }
-    #card .row:has(#ckm) b { font:900 26px "Arial Black", sans-serif; color:#1E9E3A; line-height:1.1; }
-    #card .row:has(#ccom) b, #card .row:has(#cplace) b, #card .row:has(#cnext) b { font:900 14px "Arial Black", sans-serif; line-height:1.2; overflow-wrap:anywhere; }
-    #card .row:has(#ccom) { order:1; } #card .row:has(#cnext) { order:2; } #card .row:has(#cplace) { order:3; }
-    #card .bar { order:4; height:12px; margin-top:2px !important; } #card .row:has(#clap) { order:5; display:flex; justify-content:space-between; font:bold 11px Verdana, sans-serif; color:#6A6094; }
-    #card #cstate, #card #cmove { order:6; grid-column:auto; display:block; text-align:center; padding:5px 6px; font-size:12px; border-radius:10px; }
+      font:900 8px "Arial Black", sans-serif; letter-spacing:.05em; text-transform:uppercase; color:#6A6094; }
+    #card .row:has(#ckm) b { font:900 15px "Arial Black", sans-serif; color:#1E9E3A; line-height:1.15; white-space:nowrap; }
+    #card .row:has(#ccom) b, #card .row:has(#cplace) b, #card .row:has(#cnext) b { font:900 12px "Arial Black", sans-serif; line-height:1.15;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #card .row:has(#ckm) { order:1; } #card .row:has(#ccom) { order:2; } #card .row:has(#cnext) { order:3; } #card .row:has(#cplace) { order:4; }
+    #card .bar { order:5; height:9px; border-width:2px; } #card .row:has(#clap) { order:6; display:flex; justify-content:space-between; font:bold 10px Verdana, sans-serif; color:#6A6094; margin-top:-3px !important; }
+    #card #cstate, #card #cmove { order:7; grid-column:auto; display:block; text-align:center; padding:3px 4px; font-size:11px; line-height:1.2; border-width:2px; border-radius:9px; }
     #card #cmove:empty, #card #cstate:empty { display:none; }
-    #card .rival { order:7; font-size:12px; padding:7px 9px; }
-    #card .medals { order:8; } #card .medals span { font-size:11px; }
-    #card #share { order:9; font-size:12px; padding:9px 6px; border-radius:12px; }
+    #card .rival { order:8; font-size:11px; line-height:1.3; padding:5px 8px; border-width:2px; }
+    #card .medals { order:9; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } #card .medals span { font-size:10px; padding:2px 6px; white-space:nowrap; }
+    #card #share { order:10; font-size:11px; padding:7px 4px; border-width:3px; border-radius:11px; box-shadow:0 3px 0 var(--ink); -webkit-text-stroke:3px var(--ink); }
     #card:has(#sprintBtn[style*="block"]) #share { grid-column:auto; }
-    #card #sprintBtn { order:10; grid-column:auto; padding:9px 6px; border:4px solid var(--ink); border-radius:12px; box-shadow:0 4px 0 var(--ink); font-size:11px; }
-    #card .mine { order:11; } #card .iam { order:12; font-size:13px; padding:9px; }
+    #card #sprintBtn { order:11; grid-column:auto; padding:7px 4px; border:3px solid var(--ink); border-radius:11px; box-shadow:0 3px 0 var(--ink); font-size:10px; }
+    #card .mine { order:12; font-size:12px; padding:4px 8px; } #card .iam { order:13; font-size:12px; padding:7px; border-width:3px; box-shadow:0 3px 0 var(--ink); }
   }
 </style>
 </head>
