@@ -1267,7 +1267,7 @@ function layoutTop() {
     if (card.style.display !== 'block' && document.body.classList.contains('cardOpen')) { document.body.classList.remove('cardOpen'); }   // no card: the board comes back
     const who = card.style.display === 'block' ? document.getElementById('cwho').textContent : '';
     if (who !== layoutTop.who) {                                      // a new runner card: wait for the camera to arrive, then show it whole and hide the board
-      if (!layoutTop.pend || layoutTop.pend.who !== who) layoutTop.pend = { who, t: performance.now() };
+      if (!layoutTop.pend || layoutTop.pend.who !== who) { layoutTop.pend = { who, t: performance.now() }; document.body.classList.remove('cardOpen'); }   // while it flies: the board
       const cam = camera.position, still = layoutTop.cam && cam.distanceTo(layoutTop.cam) < 0.0015; layoutTop.cam = cam.clone();   // the camera has stopped moving
       const moving = flight || (live && live.smooth) || !still || performance.now() - layoutTop.pend.t < 500;
       if (!who) layoutTop.who = who; else if (!moving) { document.body.classList.add('cardOpen'); layoutTop.who = who; } } tab.textContent = document.body.classList.contains('cardOpen') ? '🏆 VAN PRIMERO' : '👤 FICHA';
