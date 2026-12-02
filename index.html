@@ -1266,8 +1266,10 @@ function layoutTop() {
     const tab = document.getElementById('cardTab'), card = document.getElementById('card');
     if (card.style.display !== 'block' && document.body.classList.contains('cardOpen')) { document.body.classList.remove('cardOpen'); }   // no card: the board comes back
     const who = card.style.display === 'block' ? document.getElementById('cwho').textContent : '';
-    if (who && who !== layoutTop.who && !flight) document.body.classList.add('cardOpen');   // a new runner card: once the camera arrives, show it whole and hide the board
-    if (!flight || !who) layoutTop.who = who; tab.textContent = document.body.classList.contains('cardOpen') ? '🏆 VAN PRIMERO' : '👤 FICHA';
+    if (who !== layoutTop.who) {                                      // a new runner card: wait for the camera to arrive, then show it whole and hide the board
+      if (!layoutTop.pend || layoutTop.pend.who !== who) layoutTop.pend = { who, t: performance.now() };
+      const moving = flight || (live && live.smooth) || performance.now() - layoutTop.pend.t < 500;
+      if (!who) layoutTop.who = who; else if (!moving) { document.body.classList.add('cardOpen'); layoutTop.who = who; } } tab.textContent = document.body.classList.contains('cardOpen') ? '🏆 VAN PRIMERO' : '👤 FICHA';
     const bb = document.body.classList.contains('cardOpen') ? below - 6 : document.getElementById('board').getBoundingClientRect().bottom;   // card open: the tab takes the board's place
     tab.classList.toggle('has', card.style.display === 'block'); tab.style.top = (bb + 6) + 'px'; card.style.top = (bb + 12 + tab.offsetHeight) + 'px'; card.style.maxHeight = Math.max(160, innerHeight - (bb + 12 + tab.offsetHeight) - (document.getElementById('bottom')?.offsetHeight || 150) - 14) + 'px';
     const cl = document.getElementById('clean'), under = tab.classList.contains('has') ? bb + 12 + tab.offsetHeight : bb + 6;
