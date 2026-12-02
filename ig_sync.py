@@ -271,7 +271,8 @@ class Store:
         for attempt in range(4):
             try:
                 with urllib.request.urlopen(req, timeout=120) as r:
-                    return json.load(r)
+                    body = r.read()
+                    return json.loads(body) if body.strip() else None   # (functions that return nothing)
             except urllib.error.HTTPError as e:
                 if e.code >= 500 and attempt < 3:
                     time.sleep(5 * (attempt + 1)); continue
@@ -507,7 +508,11 @@ def send_dms(src, store, rows):
                "\n\nEse link es tuyo: entras ya verificado. No lo compartas 🔑")
         ok, r = src.private_reply(page, cid, txt)
         if ok:
-            store.rpc("lgv_dm_mark", p_user=u, p_comment=cid); sent += 1
+            sent += 1
+            try:
+                store.rpc("lgv_dm_mark", p_user=u, p_comment=cid)
+            except Exception as e:   # never stop the race for this
+                print(f"DM @{u}: enviado, pero no se pudo anotar ({type(e).__name__})")
         else:
             print(f"DM @{u}: Instagram dijo «{r}»")
             if "outside of allowed window" in str(r) or "already" in str(r).lower():
@@ -653,7 +658,10 @@ def main():
     if not isinstance(store, MemoryStore):   # a test run with --fixture never touches Supabase
         resolve_predictions(store, rows)
         if env.get("LGV_DM") == "1":
-            send_dms(src, store, rows)
+            try:
+                send_dms(src, store, rows)
+            except Exception as e:   # 💬 a DM problem never stops the race
+                print(f"DM: falló ({type(e).__name__}: {str(e)[:120]})")
     kings = update_kings(rows, since, save=not isinstance(store, MemoryStore))
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
@@ -667,7 +675,10 @@ def main():
             "boosts": boosts, "kings": kings, "standings": rows}
     (HERE / "standings_live.json").write_text(json.dumps(live, ensure_ascii=False, indent=1), encoding="utf-8")
     if not isinstance(store, MemoryStore):
-        send_pushes(store, env, prev.get("standings", []), rows)
+        try:
+            send_pushes(store, env, prev.get("standings", []), rows)
+        except Exception as e:   # 🔔 same for the notices
+            print(f"Avisos: falló ({type(e).__name__}: {str(e)[:120]})")
     build(rows, "instagram", now, posts[-1].get("permalink"), epoch(posts[-1]["timestamp"]), LAST_BOOSTS, kings)
     b = LAST_BOOSTS
     print(f"❤️ {b.get('likes')} likes (+{b.get('likes_new')} nuevos, {len(b.get('turbos', []))} turbos) · "
