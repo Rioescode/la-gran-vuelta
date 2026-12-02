@@ -336,6 +336,35 @@
     #board, #card { top:200px; } #board { max-height:30vh; width:44vw; right:6px; } #card { left:6px; width:calc(56vw - 18px); max-height:calc(100vh - 430px); }
     #bottom #clock { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:44vw; }
   }
+
+  /* 📱 phone runner card: a clean sheet — header, a big km number, stat tiles, progress, status pills, buttons in pairs */
+  @media (max-width: 760px) {
+    body.cardOpen #card[style*="block"] { display:grid !important; grid-template-columns:1fr 1fr; gap:6px; align-content:start;
+      padding:12px 12px 14px; border-radius:18px; background:linear-gradient(180deg,#FFFFFF 0%,#FBF8FF 100%); }
+    #card > * { grid-column:1 / -1; margin:0 !important; }
+    #card .x { position:absolute; right:8px; top:6px; width:30px; height:30px; display:grid; place-items:center; font-size:18px;
+      background:#F1ECFF; border:2px solid var(--ink); border-radius:50%; }
+    #card .pos { font-size:30px; line-height:1; padding-right:36px; color:var(--ink); }
+    #card .who { font:900 15px "Arial Black", sans-serif; color:#6A3DE8; margin-top:-2px !important; word-break:break-all; padding-right:36px; }
+    #card .row:has(#ckm), #card .row:has(#ccom), #card .row:has(#cplace), #card .row:has(#cnext) {
+      display:flex; flex-direction:column; justify-content:center; gap:1px; padding:6px 9px; background:#F3F0FF; border:2px solid var(--ink); border-radius:12px; min-width:0; }
+    #card .row:has(#ckm) { background:#E9FFE6; }
+    #card .row:has(#ccom), #card .row:has(#cnext) { grid-column:auto; }
+    #card .row:has(#ckm) span, #card .row:has(#ccom) span, #card .row:has(#cplace) span, #card .row:has(#cnext) span {
+      font:900 9px "Arial Black", sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#6A6094; }
+    #card .row:has(#ckm) b { font:900 26px "Arial Black", sans-serif; color:#1E9E3A; line-height:1.1; }
+    #card .row:has(#ccom) b, #card .row:has(#cplace) b, #card .row:has(#cnext) b { font:900 14px "Arial Black", sans-serif; line-height:1.2; overflow-wrap:anywhere; }
+    #card .row:has(#ccom) { order:1; } #card .row:has(#cnext) { order:2; } #card .row:has(#cplace) { order:3; }
+    #card .bar { order:4; height:12px; margin-top:2px !important; } #card .row:has(#clap) { order:5; display:flex; justify-content:space-between; font:bold 11px Verdana, sans-serif; color:#6A6094; }
+    #card #cstate, #card #cmove { order:6; grid-column:auto; display:block; text-align:center; padding:5px 6px; font-size:12px; border-radius:10px; }
+    #card #cmove:empty, #card #cstate:empty { display:none; }
+    #card .rival { order:7; font-size:12px; padding:7px 9px; }
+    #card .medals { order:8; } #card .medals span { font-size:11px; }
+    #card #share { order:9; font-size:12px; padding:9px 6px; border-radius:12px; }
+    #card:has(#sprintBtn[style*="block"]) #share { grid-column:auto; }
+    #card #sprintBtn { order:10; grid-column:auto; padding:9px 6px; border:4px solid var(--ink); border-radius:12px; box-shadow:0 4px 0 var(--ink); font-size:11px; }
+    #card .mine { order:11; } #card .iam { order:12; font-size:13px; padding:9px; }
+  }
 </style>
 </head>
 <body class="intro">
