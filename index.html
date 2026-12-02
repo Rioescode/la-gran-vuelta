@@ -72,6 +72,20 @@
   @keyframes pulse { 50% { transform:scale(1.08); box-shadow:0 5px 0 var(--ink), 0 0 0 6px rgba(255,210,63,.45); } }
   #energy { position:fixed; inset:0; z-index:26; display:none; place-items:center; background:rgba(10,5,30,.75); }
   #energy .box { position:relative; width:min(420px,94vw); max-height:88vh; overflow:auto; padding:16px; font:14px Verdana, sans-serif; color:var(--ink); }
+  #away { position:fixed; z-index:27; left:50%; top:50%; transform:translate(-50%,-50%); width:min(380px,92vw); display:none; padding:16px; font:14px Verdana, sans-serif; color:var(--ink); }
+  #away .ah { font:900 20px "Arial Black", sans-serif; margin:0 24px 6px 0; } #away .ah small { font:bold 12px Verdana, sans-serif; color:#6A6094; }
+  #away p { margin:7px 0; line-height:1.35; } #away .up { color:#1E9E4A; font-weight:900; } #away .dn { color:#D9483B; font-weight:900; }
+  #away a.ebtn { display:block; text-align:center; text-decoration:none; margin-top:10px; } #away #awatch { width:100%; margin-top:6px; }
+  #ax { position:absolute; right:10px; top:8px; border:0; background:none; font-size:22px; cursor:pointer; }
+  #ideas { position:fixed; inset:0; z-index:26; display:none; place-items:center; background:rgba(10,5,30,.75); }
+  #ideas .box { position:relative; width:min(460px,94vw); max-height:88vh; overflow:auto; padding:16px; font:14px Verdana, sans-serif; color:var(--ink); }
+  #ideas h2 { margin:0 0 4px; font:900 24px "Arial Black", sans-serif; } #ix { position:absolute; right:10px; top:8px; border:0; background:none; font-size:24px; cursor:pointer; }
+  #ideas textarea { width:100%; min-height:64px; resize:vertical; font:14px Verdana, sans-serif; padding:8px; border:3px solid var(--ink); border-radius:12px; box-sizing:border-box; }
+  #ideas .irow { display:flex; gap:10px; align-items:flex-start; margin-top:8px; padding:8px 10px; background:#FFF4C8; border:3px solid var(--ink); border-radius:14px; }
+  #ideas .irow.done { background:#E9FBF1; } #ideas .irow.doing { background:#E6F2FF; }
+  #ideas .vote { flex:none; min-width:52px; padding:6px 4px; font:900 14px "Arial Black", sans-serif; border:3px solid var(--ink); border-radius:12px; background:#fff; cursor:pointer; line-height:1.1; }
+  #ideas .vote.mine { background:var(--orange); color:#fff; } #ideas .vote:disabled { cursor:default; opacity:.85; }
+  #ideas .itext { font-weight:bold; line-height:1.35; word-break:break-word; } #ideas .imeta { font-size:11px; color:#6A6094; margin-top:3px; }
   #how { position:fixed; inset:0; z-index:26; display:none; place-items:center; background:rgba(10,5,30,.75); }
   #how .box { position:relative; width:min(440px,94vw); max-height:88vh; overflow:auto; padding:16px; font:14px Verdana, sans-serif; color:var(--ink); }
   #how h2 { margin:0 0 8px; font:900 24px "Arial Black", sans-serif; } #hx { position:absolute; right:10px; top:8px; border:0; background:none; font-size:24px; cursor:pointer; }
@@ -94,6 +108,9 @@
   #angles { position:fixed; z-index:11; left:50%; bottom:198px; transform:translateX(-50%); display:flex; align-items:center; gap:6px; max-width:96vw; overflow-x:auto; padding:4px 2px 8px; }
   #angles button { font:900 13px "Arial Black", sans-serif; padding:6px 10px; cursor:pointer; white-space:nowrap; }
   #near { position:fixed; z-index:11; left:50%; bottom:196px; transform:translateX(-50%); display:none; padding:6px 12px; font:bold 13px Verdana, sans-serif; white-space:nowrap; max-width:94vw; overflow:hidden; text-overflow:ellipsis; }
+  #lookBtn { display:none; padding:7px 14px; font:900 13px "Arial Black", sans-serif; cursor:pointer; background:#D6F0FF; }
+  body.m-run #bottom #lookBtn { display:block; } body.m-run.lookback #bottom #lookBtn { background:var(--yellow); }
+  @media (max-width: 760px) { body.m-run #bottom #lookBtn { align-self:center; font-size:11px; padding:5px 10px; } }
   #aList { display:none; gap:6px; } #angles.open #aList { display:flex; } #aMenu { background:var(--yellow); }
   /* 📡 race radar: you in the middle, who is behind (left) and ahead (right), however far */
   #radar { position:fixed; z-index:20; left:50%; top:200px; transform:translateX(-50%); width:min(560px,94vw); height:58px; display:none; background:var(--panel); color:#fff; overflow:visible; }
@@ -109,6 +126,7 @@
     /* phone: keep the runner in view — the card shows just position + name, the board just its tabs until you tap */
     #card:not(.open) .row, #card:not(.open) #cstate { display:none !important; } #card:not(.open) .pos { font-size:15px !important; }
     #board.mini #list li { display:none; } #board.mini #list::after { content:"▾ VER TOP 10"; } }
+  #cloudFx { position:fixed; inset:0; z-index:6; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center, rgba(255,255,255,.75), #fff 75%); }
   /* 🔥 turbo on screen: speed lines rushing in from the edges and a warm glow */
   #turboFx { position:fixed; inset:0; z-index:5; pointer-events:none; display:none;
     background: radial-gradient(ellipse at center, transparent 50%, rgba(255,106,26,.38) 78%, rgba(255,60,0,.6) 100%); }
@@ -131,14 +149,52 @@
   body.clean #radar, body.clean #ghostcard, body.clean #vFollow { opacity:0 !important; pointer-events:none !important; }
   body.intro #clean { opacity:0; pointer-events:none; }
   @media (max-width: 760px) { #clean { top:6px; right:6px; padding:5px 8px; font-size:11px; } }
+  /* 📱 phone: only what matters on screen; the rest lives in the ☰ menu */
+  #menuBtn, #menu, #cardTab { display:none; }
+  @media (max-width: 760px) {
+    #views, #clean, #bottom #clock, #bottom #near { display:none !important; }
+    #menuBtn { display:block; position:fixed; z-index:41; right:6px; top:6px; width:40px; height:36px; padding:0; font:900 20px "Arial Black", sans-serif; cursor:pointer; background:#fff; }
+    body.intro #menuBtn { opacity:0; pointer-events:none; }
+    #menu { position:fixed; z-index:41; right:6px; top:48px; width:min(250px,80vw); padding:6px; flex-direction:column; gap:5px; }
+    #menu.open { display:flex; }
+    #menu button { text-align:left; padding:9px 10px; border:3px solid var(--ink); border-radius:12px; background:#fff; font:900 13px "Arial Black", sans-serif; color:var(--ink); cursor:pointer; }
+    #menu button:active { background:var(--yellow); }
+    #hud { justify-content:center !important; }
+    /* 👤 the runner card hides under the board; a small tab opens it */
+    #card { left:auto !important; right:6px; width:min(260px,60vw) !important; }
+    body:not(.cardOpen) #card { display:none !important; }
+    #cardTab { display:none; position:fixed; z-index:12; right:6px; padding:4px 9px; font:900 10px "Arial Black", sans-serif; cursor:pointer; background:#fff; }
+    #cardTab.has { display:block; } body.intro #cardTab, body.clean #cardTab { opacity:0; pointer-events:none; }
+    body.m-run #clean { display:block !important; top:6px; left:6px; right:auto; width:40px; height:36px; padding:0; font-size:0; }   /* 🙈 right there while you watch them run */
+    body.m-run #clean::after { content:"🙈"; font-size:18px; } body.m-run.clean #clean::after { content:"👀"; }
+    #top h1 { font-size:clamp(22px,6.4vw,30px) !important; -webkit-text-stroke-width:6px; }   /* (the title fits between the corner buttons) */
+    /* compact phone layout: one tab bar for the three ways to watch, a small board and a small likes chip */
+    #bottom #dock { background:#fff; border:4px solid var(--ink); border-radius:18px; box-shadow:0 4px 0 var(--ink); padding:4px; gap:4px; }
+    #bottom #dock button { border:0; box-shadow:none; border-radius:12px; background:transparent; flex-direction:row; justify-content:center; gap:5px; padding:8px 4px; transform:none !important; }
+    #bottom #dock button.on { background:var(--yellow); box-shadow:inset 0 0 0 3px var(--ink); }
+    #bottom #dock i { font-size:17px; } #bottom #dock b { font-size:0; } #bottom #dock b::after { content:attr(data-s); font:900 11px "Arial Black", sans-serif; }
+    #board { width:38vw !important; } #tabs button { font-size:9px !important; padding:5px 1px !important; -webkit-text-stroke:3px var(--ink); }
+    #board.mini #list::after { font-size:10px; padding:4px; }
+    #bottom #boost[style*="block"] { font-size:10px !important; padding:3px 6px !important; border-width:3px; }
+    #boost .golike { font-size:10px !important; padding:2px 7px !important; }
+    #watch { padding:2px 3px; } #watch button { width:26px; height:24px; } #bottom #boost[style*="block"] { display:flex !important; align-items:center; justify-content:space-between; font-size:11px; padding:4px 8px; }
+  }
   @media (max-width: 760px) { body.intro #views, body.intro #search, body.intro #bottom, body.intro #board, body.intro #card, body.intro #radar { opacity:0; pointer-events:none; } }
   #boost { display:none; padding:5px 12px; font:900 12px "Arial Black", sans-serif; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #boost { display:none; } #boost span { overflow:hidden; text-overflow:ellipsis; }
+  #boost .golike { margin-left:8px; padding:3px 9px; border-radius:10px; background:#E8407A; color:#fff; text-decoration:none; font:900 11px "Arial Black", sans-serif; white-space:nowrap; -webkit-text-stroke:0; }
   #boost.on { background:linear-gradient(90deg,#FF5A2A,#FFD23F); color:#fff; -webkit-text-stroke:3px var(--ink); paint-order:stroke; animation:pulse 1s ease-in-out infinite; }
   .sealife { font-size:22px; line-height:1; pointer-events:none; filter:drop-shadow(0 2px 0 rgba(26,10,16,.45)); animation:bob 4s ease-in-out infinite; }
   @keyframes bob { 0%,100% { translate:0 0; } 50% { translate:0 -5px; } }
   .lbl.nextstop { background:var(--yellow); font:900 13px "Arial Black", sans-serif; text-align:center; line-height:1.2; }
   .lbl.nextstop small { font:bold 11px Verdana, sans-serif; }
   #intro { position:fixed; inset:0; z-index:28; display:none; place-items:center; pointer-events:none; }
+  /* the opening lines: a compact label low on the screen (the globe stays in view), sliding up one after another */
+  #intro .introLine { position:absolute; left:50%; bottom:22%; transform:translateX(-50%); max-width:92vw; padding:10px 20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    font:900 clamp(15px,3.4vw,30px) "Arial Black", sans-serif; color:#fff; background:rgba(28,22,80,.78); border:4px solid var(--ink); border-radius:20px;
+    box-shadow:0 5px 0 var(--ink); -webkit-text-stroke:0; animation:lineIn 1.9s ease-out both; }
+  @keyframes lineIn { 0% { opacity:0; transform:translate(-50%, 24px); } 14% { opacity:1; transform:translate(-50%, 0); } 82% { opacity:1; transform:translate(-50%, 0); } 100% { opacity:0; transform:translate(-50%, -12px); } }
+  @media (max-width: 760px) { #intro .introLine { bottom:30%; padding:8px 14px; border-width:3px; } }
   #intro span { font:900 clamp(30px,7vw,72px) "Arial Black", sans-serif; color:#fff; text-align:center; padding:0 16px; -webkit-text-stroke:10px var(--ink); paint-order:stroke; animation:introIn 1.9s ease-out both; }
   @keyframes introIn { 0% { opacity:0; transform:scale(.8); } 15% { opacity:1; transform:scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:scale(1.05); } }
   #welcome { position:fixed; z-index:27; left:50%; top:50%; transform:translate(-50%,-50%); width:min(380px,92vw); display:none; padding:16px; font:14px Verdana, sans-serif; color:var(--ink); }
@@ -252,7 +308,7 @@
   }
 </style>
 </head>
-<body>
+<body class="intro">
 <div id="bg"></div><div id="sky"></div>
 <div id="loading">Cargando el mundo…</div>
 <div id="top"><h1>LA GRAN VUELTA</h1><p id="sub">Así va la carrera</p></div>
@@ -269,7 +325,7 @@
   <div class="medals" id="cmedals"></div>
   <span class="state" id="cstate"></span> <span class="state" id="cmove"></span>
   <button id="share">📸 COMPARTIR MI CORREDOR</button>
-  <div class="mine" id="cmine">✅ Este es tu corredor</div><button class="iam" id="iam">✋ SOY YO · VERIFICARME</button></div>
+  <div class="mine" id="cmine">✅ Este es tu corredor <button id="myLink" class="ebtn">🔗 MI LINK PERSONAL</button></div><button class="iam" id="iam">✋ SOY YO · VERIFICARME</button></div>
 <div id="ghostcard" class="chip"><span class="x" id="gx">✕</span>
   <div class="pos">¿Todavía no corres?</div><div class="who" id="gwho"></div>
   <p>Este corredor gris en CDMX <b>podrías ser tú</b>. Entrar es así:</p>
@@ -277,18 +333,19 @@
   <p class="small">Sin comentarios tu corredor camina, pero nunca se detiene.</p>
   <a id="gfollow" target="_blank" rel="noopener">SEGUIR A @lagranvuelta_</a>
   <button class="iam" id="giam">✋ ENTRAR A LA CARRERA</button></div>
-<div id="views"><button class="chip" id="vHow">❓ ¿CÓMO FUNCIONA?</button><button class="chip" id="vEnergy">⚡ ENERGÍA</button><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vLive">📺 EN VIVO</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="vDream">👻 ¿DÓNDE IRÍA YO?</button><button class="chip" id="meChip"></button></div>
+<div id="views"><button class="chip" id="vHow">❓ ¿CÓMO FUNCIONA?</button><button class="chip" id="vIdeas">💡 IDEAS</button><button class="chip" id="vEnergy">⚡ ENERGÍA</button><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vLive">📺 EN VIVO</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="vDream">👻 ¿DÓNDE IRÍA YO?</button><button class="chip" id="meChip"></button></div>
 <div id="toast" class="chip"></div>
 <button id="fresh" class="chip">🔄 Hay datos nuevos · toca para actualizar</button>
 <div id="boost" class="chip"></div><div id="hud"><div id="watch" class="chip"><button id="wPrev" title="Corredor anterior">◀</button><span id="wName">👀 —</span><button id="wNext" title="Siguiente corredor">▶</button></div><div id="clock" class="chip"></div></div>
 <div id="dock">
-  <button data-mode="space"><i>🌍</i><b>DESDE EL ESPACIO</b><small>el mundo entero</small></button>
-  <button data-mode="route"><i>🗺️</i><b>POR DÓNDE VA</b><small>su tramo y la próxima parada</small></button>
-  <button data-mode="run"><i>🏃</i><b>VERLO CORRER</b><small>a pie de pista, en vivo</small></button>
+  <button data-mode="space"><i>🌍</i><b data-s="ESPACIO">DESDE EL ESPACIO</b><small>el mundo entero</small></button>
+  <button data-mode="route"><i>🗺️</i><b data-s="RUTA">POR DÓNDE VA</b><small>su tramo y la próxima parada</small></button>
+  <button data-mode="run"><i>🏃</i><b data-s="CORRER">VERLO CORRER</b><small>a pie de pista, en vivo</small></button>
 </div>
 <button id="vFollow" class="chip"></button>
 <div id="angles"><button class="chip" id="aMenu">🎬 CÁMARAS</button><span id="aList"><button class="chip" data-a="0">LADO</button><button class="chip" data-a="1">FRENTE</button><button class="chip" data-a="3">DETRÁS</button><button class="chip" data-a="2">ARRIBA</button><button class="chip" data-a="4">RAS DEL SUELO</button><button class="chip" data-a="5">👟 A PIE DE PISTA</button></span></div>
-<div id="intro"></div><div id="turboFx"></div><button id="clean" class="chip" title="Ocultar los botones para ver el mapa">🙈 OCULTAR</button><div id="near" class="chip"></div>
+<div id="intro"></div><div id="turboFx"></div><div id="cloudFx"></div><button id="clean" class="chip" title="Ocultar los botones para ver el mapa">🙈 OCULTAR</button>
+<button id="menuBtn" class="chip" title="Menú">☰</button><button id="cardTab" class="chip">👤 FICHA ▾</button><div id="menu" class="chip"></div><div id="near" class="chip"></div><button id="lookBtn" class="chip">🔄 VER QUIÉN VIENE ATRÁS</button>
 <div id="radar" class="chip"><div class="rtrack"></div><span class="rside l">◀ ATRÁS</span><span class="rside r">ADELANTE ▶</span><div id="rdots"></div></div>
 <div id="welcome" class="chip"><span id="wx">✕</span><div class="wh">👋 ¡Bienvenido a La Gran Vuelta!</div>
   <p>Una carrera de verdad alrededor del mundo: <b>cada comentario en @lagranvuelta_ = 1 hora corriendo</b> a 40 km/h.</p>
@@ -307,12 +364,17 @@
 <div id="modal"><div class="box chip"><img id="shot" alt="Tu corredor"><div class="btns"><button id="doShare">COMPARTIR</button><button id="doSave">DESCARGAR</button><button id="doClose">✕</button></div>
   <p>Súbela a tu historia y menciona a <b>@lagranvuelta_</b>: compartir le da energía a tu corredor.</p></div></div>
 <div id="energy"><div class="box chip"><button id="ex">✕</button><h2>⚡ GANA ENERGÍA</h2><div id="ebody"></div></div></div>
+<div id="away" class="chip"></div>
+<div id="ideas"><div class="box chip"><button id="ix">✕</button><h2>💡 Ideas para el juego</h2>
+  <p class="small">Propón lo que te gustaría ver en La Gran Vuelta y vota las ideas de los demás. <b>La más votada se hace.</b></p>
+  <div id="iform"></div><div id="ilist"><p class="small">Cargando ideas…</p></div></div></div>
 <div id="how"><div class="box chip"><button id="hx">✕</button><h2>❓ ¿Cómo funciona?</h2>
   <div class="esec"><b>🌍 Una carrera alrededor del mundo</b><p>Cada seguidor de <b>@lagranvuelta_</b> es un corredor. La vuelta mide <b>40.000 km</b> y no hay meta: gana quien da más vueltas.</p></div>
   <div class="esec"><b>💬 Comenta = 1 hora corriendo</b><p>Cada comentario en los videos llena <b>1 hora</b> el tanque de tu corredor: corre a <b>40 km/h</b> en tiempo real. Sin horas en el tanque camina a 10 km/h, pero <b>nunca se detiene</b>.</p>
     <a id="hvideo" class="ebtn big" target="_blank" rel="noopener">💬 COMENTAR EN EL ÚLTIMO VIDEO</a></div>
   <div class="esec"><b>🏅 Medallas</b><p>Los 3 primeros en llegar a cada ciudad o isla de la ruta se llevan su medalla para siempre.</p></div>
   <div class="esec"><b>❤️ Likes y 📤 compartidos ayudan a todos</b><p>Cada <b>500 likes nuevos</b> → <b>🔥 TURBO x2</b> durante 1 hora: todos los que tengan horas en el tanque corren a <b>80 km/h</b>. Cada <b>100 compartidos nuevos</b> → <b>+1 hora</b> en el tanque de todos los corredores.</p></div>
+  <div class="esec"><b>👑 Rey del día</b><p>Quien corre más km en un día (hora de CDMX) se lleva la corona de ese día. Sale en su ficha para siempre.</p></div>
   <div class="esec"><b>⚡ Energía extra en la web</b><p>Verifica tu @ y gana horas: recarga diaria, invitar amigos y la predicción de quién irá #1.</p></div>
   <div class="esec"><b>👀 Cómo ver tu corredor</b><p>🌍 <b>Desde el espacio</b> · 🗺️ <b>Por dónde va</b> · 🏃 <b>Verlo correr</b> a pie de pista · 🎥 <b>Como en la tele</b>. Busca tu @ arriba; el radar te dice quién va adelante y atrás.</p></div>
 </div></div>
@@ -420,9 +482,15 @@ function spinBy(dx, dy) {
 }
 renderer.domElement.addEventListener('pointerdown', (e) => {
   spin.n++;
+  // far from the ground (over ~750 km up) a drag always spins the planet freely, even from a close-up view: the camera
+  // lets go of the spot it was looking at and becomes the world view (runs first, before OrbitControls sees the press)
+  if (focused && spin.n === 1 && !flight && !(e.pointerType === 'mouse' && e.button !== 0) && camera.position.length() - R > 1.2 &&
+      !(typeof street !== 'undefined' && street.grp.visible)) {
+    focused = false; controls.enableRotate = false; controls.enablePan = false; controls.minDistance = 11.2; controls.maxPolarAngle = Math.PI;
+    if (live) { live.free = true; live.glide = null; } if (typeof markMode === 'function') markMode('space'); followBtn(); }
   if (focused || spin.n > 1 || (e.pointerType === 'mouse' && e.button !== 0)) { spin.id = null; return; }
   spin.id = e.pointerId; spin.x = e.clientX; spin.y = e.clientY; spin.vx = spin.vy = 0; spin.t = performance.now(); controls.autoRotate = false; flight = null;
-});
+}, { capture: true });
 renderer.domElement.addEventListener('pointermove', (e) => {
   if (e.pointerId !== spin.id || focused) return;
   const now = performance.now(), ms = Math.max(8, now - spin.t), dx = e.clientX - spin.x, dy = e.clientY - spin.y;
@@ -497,7 +565,7 @@ function paintLand(x, P, ppd, box, path) {
   for (const lat of [-90, 90]) { const [, py] = P(0, lat * 0.78); x.fillStyle = '#FFFFFF'; // polar caps
     if (lat > 0) x.fillRect(ax, P(0, 90)[1], bx - ax, py - P(0, 90)[1]); else x.fillRect(ax, py, bx - ax, P(0, -90)[1] - py); }
   // mountains: little ink peaks with snow along each chain (only on the world view; up close there are 3D mountains)
-  if (ppd > 200) { x.restore(); return; }
+  if (ppd > 40) { x.restore(); return; }                             // (the close-up map pieces skip them: a flat drawing that big looks like a sticker)
   const pk = Math.max(5, ppd * 0.55), step = 1.4;
   x.lineJoin = 'round'; x.lineWidth = Math.max(1.5, pk * 0.16);
   for (const chain of RANGES) for (let i = 0; i < chain.length - 1; i++) {
@@ -505,9 +573,20 @@ function paintLand(x, P, ppd, box, path) {
     for (let j = 0; j < k; j++) { const t = (j + 0.5) / k, lon = a[0] + (b[0] - a[0]) * t + (hash('mx' + i + j + a[0]) - .5) * 0.6, lat = a[1] + (b[1] - a[1]) * t + (hash('my' + i + j + a[1]) - .5) * 0.6;
       if (lon < lo0 - 1 || lon > lo1 + 1 || lat < la0 - 1 || lat > la1 + 1) continue;
       const [px, py] = P(lon, lat), h = pk * (0.8 + hash('mh' + i + j) * 0.5);
-      x.fillStyle = '#9C8A73'; x.strokeStyle = '#1A0A10';
-      x.beginPath(); x.moveTo(px - h * 0.6, py + h * 0.35); x.lineTo(px, py - h * 0.65); x.lineTo(px + h * 0.6, py + h * 0.35); x.closePath(); x.fill(); x.stroke();
-      x.fillStyle = '#FFFFFF'; x.beginPath(); x.moveTo(px - h * 0.2, py - h * 0.3); x.lineTo(px, py - h * 0.65); x.lineTo(px + h * 0.2, py - h * 0.3); x.closePath(); x.fill(); } }
+      // ⛰️ a little cartoon range: two smaller peaks behind, a big one in front; each with a sunny and a shady side
+      // and a zigzag snow cap, all with an ink edge (reads as a mountain even when the globe is seen at an angle)
+      const peak = (cx, cy, s, sun, shade) => {
+        const L = [cx - s * 0.62, cy + s * 0.36], T = [cx, cy - s * 0.66], Rt = [cx + s * 0.62, cy + s * 0.36];
+        x.beginPath(); x.moveTo(...L); x.lineTo(...T); x.lineTo(cx + s * 0.05, cy + s * 0.36); x.closePath(); x.fillStyle = sun; x.fill();
+        x.beginPath(); x.moveTo(...T); x.lineTo(...Rt); x.lineTo(cx + s * 0.05, cy + s * 0.36); x.closePath(); x.fillStyle = shade; x.fill();
+        x.beginPath(); x.moveTo(cx - s * 0.25, cy - s * 0.24); x.lineTo(...T); x.lineTo(cx + s * 0.25, cy - s * 0.24);   // snow, zigzag edge
+        x.lineTo(cx + s * 0.12, cy - s * 0.16); x.lineTo(cx + s * 0.02, cy - s * 0.27); x.lineTo(cx - s * 0.1, cy - s * 0.15); x.closePath();
+        x.fillStyle = '#FFFFFF'; x.fill();
+        x.beginPath(); x.moveTo(...L); x.lineTo(...T); x.lineTo(...Rt); x.closePath(); x.strokeStyle = '#1A0A10'; x.stroke(); };
+      x.fillStyle = 'rgba(90,140,70,.55)'; x.beginPath(); x.ellipse(px, py + h * 0.34, h * 0.95, h * 0.2, 0, 0, Math.PI * 2); x.fill();   // foothills
+      peak(px - h * 0.45, py + h * 0.08, h * 0.62, '#A88E70', '#7E654F');
+      peak(px + h * 0.42, py + h * 0.1, h * 0.55, '#A88E70', '#7E654F');
+      peak(px, py, h, '#C2A27E', '#8E7058'); } }
   x.restore();
 }
 
@@ -636,12 +715,13 @@ function buildRoadside() {
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setIndex(ri); rg.computeVertexNormals();
   ROADSIDE.add(new THREE.Mesh(rg, toon(0xF4F1E8, { side: THREE.DoubleSide })));
   // 3) scenery by region, both sides of the road, only on land
-  const kinds = { cactus: [], palmT: [], palmC: [], dune: [], mount: [], snow: [], temple: [], rock: [] };
+  const kinds = { cactus: [], palmT: [], palmC: [], dune: [], mount: [], snow: [], temple: [], rock: [], side: [], sideSnow: [], hill: [] };
   for (let lon = -180; lon < 180; lon += 0.11) { const km = kmOfLon(lon), b = biome(km);
     for (const s of [-1, 1]) { const off = ROAD_W + 0.07 + hash('o' + lon.toFixed(2) + s) * 0.55, lat = LAT + s * off, jl = lon + (hash('j' + lon.toFixed(2) + s) - .5) * 0.08;
       if (!isLand(lat, jl) || liftAt(jl) > 0.05) continue;
       const o = pose(lat, jl, R), rnd = hash('k' + lon.toFixed(2) + s);
-      if (b === 'mexico') { if (rnd < 0.55) kinds.cactus.push(o); else if (rnd < 0.75 && off > ROAD_W + 0.35) { kinds.mount.push(o); kinds.snow.push(o); } else kinds.rock.push(o); }
+      if (b === 'mexico') { if (rnd < 0.55) kinds.cactus.push(o); else if (rnd < 0.75 && off > ROAD_W + 0.35) { kinds.mount.push(o); kinds.snow.push(o); kinds.hill.push(o);
+        for (const d of [-1, 1]) { const so = pose(lat + d * 0.035 + s * 0.02, jl + d * 0.05, R); kinds.side.push(so); kinds.sideSnow.push(so); } } else kinds.rock.push(o); }
       else if (b === 'caribe' || b === 'pacifico') { if (rnd < 0.75) { kinds.palmT.push(o); kinds.palmC.push(o); } else kinds.rock.push(o); }
       else if (b === 'desierto') { if (rnd < 0.7) kinds.dune.push(o); else if (rnd < 0.85) kinds.cactus.push(o); else kinds.rock.push(o); }
       else if (b === 'asia') { if (rnd < 0.45) { kinds.palmT.push(o); kinds.palmC.push(o); } else if (rnd < 0.65) kinds.temple.push(o); else kinds.rock.push(o); } } }
@@ -650,10 +730,18 @@ function buildRoadside() {
   instanced(new THREE.CylinderGeometry(0.07, 0.11, 1.5, 6), 0x8B5A2B, kinds.palmT, (o) => { const k = sz(o, 'p') * U; return [k, k, k]; }, (o, s) => 0.75 * s[1]);
   instanced(new THREE.SphereGeometry(0.6, 8, 6), 0x2FB35A, kinds.palmC, (o) => { const k = sz(o, 'p') * U; return [k, k * 0.45, k]; }, (o, s) => 1.5 * s[0]);
   instanced(new THREE.SphereGeometry(1, 12, 8), 0xE9C27A, kinds.dune, (o) => { const k = sz(o, 'd') * U * 1.6; return [k * 1.3, k * 0.35, k]; }, () => 0);
-  instanced(new THREE.ConeGeometry(1, 1.4, 7), 0x8C7A6B, kinds.mount, (o) => { const k = sz(o, 'm') * U * 1.9; return [k, k, k]; }, (o, s) => 0.7 * s[1]);
-  instanced(new THREE.ConeGeometry(0.36, 0.5, 7), 0xFFFFFF, kinds.snow, (o) => { const k = sz(o, 'm') * U * 1.9; return [k, k, k]; }, (o, s) => 1.18 * s[1]);
+  // ⛰️ cartoon mountain ranges: a big peak with two smaller ones beside it, warm rocky slopes, a snow cap that follows the
+  // slope, and a green hill at the foot (rounder and more faceted so the toon light shows their shape)
+  const mk = (o) => { const k = sz(o, 'm') * U * 1.9; return [k, k, k]; }, sk = (o) => { const k = sz(o, 'n') * U * 1.25; return [k, k, k]; };
+  instanced(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0x7CB85A, kinds.hill, (o) => { const k = sz(o, 'm') * U * 1.9; return [k * 1.5, k * 0.28, k * 1.5]; }, () => 0);
+  instanced(new THREE.ConeGeometry(1, 1.6, 9), 0xB08E6A, kinds.mount, mk, (o, s) => 0.8 * s[1]);
+  instanced(new THREE.ConeGeometry(0.42, 0.62, 9), 0xFFFFFF, kinds.snow, mk, (o, s) => 1.29 * s[1]);
+  instanced(new THREE.ConeGeometry(1, 1.4, 9), 0x9C7C5E, kinds.side, sk, (o, s) => 0.7 * s[1]);
+  instanced(new THREE.ConeGeometry(0.33, 0.44, 9), 0xF4F7FF, kinds.sideSnow, sk, (o, s) => 1.18 * s[1]);
   instanced(new THREE.ConeGeometry(0.55, 1.0, 4), 0xD9483B, kinds.temple, (o) => { const k = sz(o, 't') * U * 1.2; return [k, k, k]; }, (o, s) => 0.5 * s[1]);
-  instanced(new THREE.DodecahedronGeometry(0.4), 0x9A9489, kinds.rock, (o) => { const k = sz(o, 'r') * U * 0.8; return [k, k * 0.7, k]; }, () => 0);
+  // (what used to be grey rocks — they read as odd grey triangles from above — are now round green hills with a bush on top)
+  instanced(new THREE.SphereGeometry(0.5, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), 0x6DBE55, kinds.rock, (o) => { const k = sz(o, 'r') * U * 0.9; return [k * 1.3, k * 0.55, k]; }, () => 0);
+  instanced(new THREE.SphereGeometry(0.22, 10, 8), 0x3E9E4A, kinds.rock, (o) => { const k = sz(o, 'r') * U * 0.9; return [k, k, k]; }, (o, s) => 0.3 * s[1]);
   // 4) start / finish line: checkered strip across the road in CDMX (km 0 = km 40,000)
   const cc = document.createElement('canvas'); cc.width = 64; cc.height = 512; const cx = cc.getContext('2d');
   for (let y = 0; y < 16; y++) for (let xx = 0; xx < 2; xx++) { cx.fillStyle = (x0 => (y + xx) % 2 ? '#111' : '#fff')(); cx.fillRect(xx * 32, y * 32, 32, 32); }
@@ -695,7 +783,7 @@ function updateRoadsidePool() {
   const alt = camera.position.length() - R, near = alt < 1.6;
   postMesh.visible = postTop.visible = lampPole.visible = lampBulb.visible = near && alt < 1.6; logos.forEach((l) => (l.visible = near));
   kmTags.forEach((o) => (o.userData.on = near));
-  ROADSIDE.children.forEach((c) => { if (c.isInstancedMesh && ![postMesh, postTop, lampPole, lampBulb].includes(c)) c.visible = alt < 2.5 && !live; });
+  ROADSIDE.children.forEach((c) => { if (c.isInstancedMesh && ![postMesh, postTop, lampPole, lampBulb].includes(c)) c.visible = alt < 2.5 && !(typeof street !== 'undefined' && street.grp.visible); });   // (also EN VIVO, which is always on now; not at human scale)
   if (!near) return;
   const d = (focused ? controls.target : camera.position).clone().normalize();
   const lon = ((Math.atan2(d.z, -d.x) * 180 / Math.PI) + 360) % 360 - 180, ckm = kmOfLon(lon);
@@ -784,7 +872,7 @@ async function buildPatch(lat0, lon0, HL = 4) {
     const rings = await loadLand50();
     // half size in degrees: it grows with the altitude, so the land is always sharp (the world image alone is blurry up close)
     const WL = Math.min(80, HL / Math.max(0.3, Math.cos(lat0 * Math.PI / 180)));
-    const S = HL > 4 ? 3072 : 2048, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    const S = PHONE ? (HL > 4 ? 1536 : 1024) : 2048, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');   // (smaller = no hitch while zooming)
     const P = (lo, la) => [(lo - (lon0 - WL)) / (2 * WL) * S, ((lat0 + HL) - la) / (2 * HL) * S];
     const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, seaAt(lat0 + HL)); g.addColorStop(1, seaAt(lat0 - HL));
     x.fillStyle = g; x.fillRect(0, 0, S, S);
@@ -800,7 +888,7 @@ async function buildPatch(lat0, lon0, HL = 4) {
     x.globalCompositeOperation = 'destination-in';
     const r = x.createRadialGradient(S / 2, S / 2, S * 0.36, S / 2, S / 2, S * 0.5); r.addColorStop(0, '#000'); r.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = r; x.fillRect(0, 0, S, S);
-    const MS = HL > 4 ? 2048 : 1024, mc = document.createElement('canvas'); mc.width = mc.height = MS; const mx = mc.getContext('2d');
+    const MS = PHONE ? 512 : 1024, mc = document.createElement('canvas'); mc.width = mc.height = MS; const mx = mc.getContext('2d');
     mx.scale(MS / S, MS / S);
     const fc = document.createElement('canvas'); fc.width = fc.height = MS; const fx = fc.getContext('2d');
     fx.fillStyle = '#000'; fx.fillRect(0, 0, MS, MS); fx.filter = 'blur(14px)'; fx.scale(MS / S, MS / S);
@@ -822,9 +910,14 @@ async function buildPatch(lat0, lon0, HL = 4) {
   } catch (e) { console.warn('mapa detallado', e); }
   patchBusy = false;
 }
+const PW = { alt: 0, t: 0 };
 function updatePatch(alt) {
   if (patch) patch.mesh.visible = patch.water.visible = alt < 5;
   if (alt >= 5 || patchBusy) return;
+  // 🧈 only redraw the detailed map once the zoom has settled: drawing it mid-zoom is what made the camera stutter
+  const now = performance.now();
+  if (Math.abs(alt - PW.alt) > PW.alt * 0.03 || flight) { PW.alt = alt; PW.t = now; return; }
+  if (now - PW.t < 350) return;
   const d = controls.target.lengthSq() > 1 ? controls.target.clone().normalize() : camera.position.clone().normalize();
   const lat = 90 - Math.acos(d.y) * 180 / Math.PI, lon = ((Math.atan2(d.z, -d.x) * 180 / Math.PI) + 360) % 360 - 180;
   const HL = alt < 0.5 ? 4 : alt < 1.4 ? 9 : alt < 2.6 ? 16 : 26;
@@ -1002,7 +1095,7 @@ const street = (() => {
   const trunks = inst(new THREE.CylinderGeometry(0.2, 0.32, 1, 7), toon(0x8A5A34), 120);
   const leaves = inst(ball, toon(0x3E9E4A), 900);
   const poles = inst(box, toon(0x5A5F7A), 80), bulbs = inst(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xFFE27A }), 40);
-  const far = Array.from({ length: 5 }, () => { const d = document.createElement('div'); d.className = 'lbl fartag'; const o = new CSS2DObject(d); o.userData.kmTag = true; grp.add(o); return o; });
+  const far = Array.from({ length: 10 }, () => { const d = document.createElement('div'); d.className = 'lbl fartag'; const o = new CSS2DObject(d); o.userData.kmTag = true; grp.add(o); return o; });
   const boards = Array.from({ length: 6 }, () => { const d = document.createElement('div'); d.className = 'lbl kmtag'; const o = new CSS2DObject(d); o.userData.kmTag = true; grp.add(o); return o; });
   return { grp, skyMat, floor, dash, kerb, sides, hills, deck, pillars, hulls, sails, isles, isleTops, gulls, far, sea: false, posts, banners, people, heads, hands, trunks, leaves, poles, bulbs, boards, crowd: [], g: null, km: -1e9 };
 })();
@@ -1011,6 +1104,80 @@ const SKINS = [0xF2C9A0, 0xE2A878, 0xC68A5A, 0x8D5A3B];
 const sMx = new THREE.Matrix4(), sQ = new THREE.Quaternion(), sP = new THREE.Vector3(), sS = new THREE.Vector3(), sC = new THREE.Color();
 const sPut = (im, n, x, y, z, sx, sy, sz, col) => { sP.set(x * M_U, y * M_U, z * M_U); sS.set(sx * M_U, sy * M_U, sz * M_U);
   im.setMatrixAt(n, sMx.compose(sP, sQ, sS)); if (col !== undefined) im.setColorAt(n, sC.set(col)); };
+// 🚀 trip from space to the ground: the camera rises to orbit (stars, the whole globe), turns towards the runner, and dives
+// straight down — the sky turns blue, it crosses a layer of clouds with a white flash — and lands on the track behind them.
+// Heights are blended on a log scale, so 3,000 km and 20 m both get their share of the trip.
+const CLOUD_TEX = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  for (const [cx, cy, r] of [[64, 70, 44], [40, 76, 30], [88, 74, 32], [60, 50, 30], [82, 56, 24]]) {
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.6, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const clouds = Array.from({ length: 46 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: CLOUD_TEX, transparent: true, depthWrite: false, fog: false }));
+  m.visible = false; m.raycast = () => {}; globe.add(m); return m; });
+const KM_U = R / 6371;                                              // one kilometre in world units
+function startDive(to, look, up) {
+  const east = Y.clone().cross(up).normalize(), north = up.clone().cross(east).normalize(), base = look.clone().normalize().multiplyScalar(R * ROAD_H);
+  clouds.forEach((c, i) => {                                         // a cloud layer 3–7 km above the track, around the runner
+    const a = hash('c' + i) * Math.PI * 2, d = Math.sqrt(hash('d' + i)) * 30 * KM_U, h = (3 + hash('h' + i) * 4) * KM_U, sz = (4 + hash('s' + i) * 7) * KM_U;
+    c.position.copy(base).addScaledVector(east, Math.cos(a) * d).addScaledVector(north, Math.sin(a) * d).addScaledVector(up, h);
+    c.scale.set(sz, sz * 0.6, 1); c.material.opacity = 0.95; c.visible = true; });
+  // the landing approach: the final shot's direction, split into "up" and "along the ground"
+  const off = to.clone().sub(look), Dend = off.length(); off.normalize();
+  const fu = off.dot(up), hz = off.clone().addScaledVector(up, -fu).normalize();
+  flight = { dive: true, from: camera.position.clone(), to, look, tFrom: controls.target.clone(), upFrom: camera.up.clone(), up, hz, fu, Dend,
+    D0: 4.5, t: 0, dur: 5.6 };
+  flight.B0 = diveB(flight, 0);
+  controls.maxPolarAngle = Math.PI;
+}
+const easeO = (k) => 1 - (1 - k) ** 3;
+const lgI = (a, b, s) => Math.exp(THREE.MathUtils.lerp(Math.log(a), Math.log(b), s));
+// on the way down: distance to the runner shrinks on a log scale (3,000 km → 25 m), and the view flattens from steep
+// (almost straight down, from behind) to the final low shot only in the second half — like a plane coming in to land
+function diveB(f, s) {
+  const D = lgI(f.D0, f.Dend, s), U = THREE.MathUtils.lerp(0.93, f.fu, THREE.MathUtils.smoothstep(s, 0.45, 1));
+  return f.look.clone().addScaledVector(f.up, U * D).addScaledVector(f.hz, Math.sqrt(Math.max(0, 1 - U * U)) * D);
+}
+function stepDive(dt) {
+  const f = flight, k = (f.t = Math.min(1, f.t + dt / f.dur)), A = 0.28;
+  if (k < A) {                                                       // 1) up to orbit, swinging round to behind the runner
+    const s = easeIO(k / A), a0 = Math.max(f.from.length() - R, 1e-6), a1 = Math.max(f.B0.length() - R, 1e-6);
+    const dir = f.from.clone().normalize().lerp(f.B0.clone().normalize(), s).normalize();
+    camera.position.copy(dir.multiplyScalar(R + lgI(a0, a1, s)));
+    controls.target.lerpVectors(f.tFrom, f.look, s);
+    setCamUp(f.upFrom.clone().lerp(f.up, s).normalize());
+  } else {                                                           // 2) the long smooth descent and landing
+    const s = easeO((k - A) / (1 - A));
+    camera.position.copy(k >= 1 ? f.to : diveB(f, s)); controls.target.copy(f.look); setCamUp(f.up);
+  }
+  // crossing the clouds (3–7 km up): a soft white veil
+  const altKm = (camera.position.length() - R * ROAD_H) / KM_U, fx = document.getElementById('cloudFx');
+  fx.style.opacity = (k > A ? Math.max(0, 1 - Math.abs(altKm - 5) / 3.5) * 0.7 : 0).toFixed(3);
+  if (k >= 1) { flight = null; clouds.forEach((c) => (c.visible = false)); fx.style.opacity = 0; }
+}
+// 👋 "mientras no estabas…": for a verified player coming back, what happened since their last visit (kept in this browser)
+function awayReport() {
+  if (!me || awayReport.done) return; awayReport.done = true;
+  const r = RUN.find((x) => x.user === me); if (!r) return;
+  let prev = null; try { prev = JSON.parse(localStorage.getItem('lgv_last') || 'null'); } catch (e) {}
+  const save = () => { const i = RUN.indexOf(r); try { localStorage.setItem('lgv_last', JSON.stringify({ t: Date.now(), km: kmNow(r), pos: r.pos,
+    behind: RUN.slice(i + 1, i + 40).map((x) => x.user) })); } catch (e) {} };
+  if (prev && Date.now() - prev.t > 30 * 60e3) {
+    const i = RUN.indexOf(r), passed = (prev.behind || []).filter((u) => { const j = RUN.findIndex((x) => x.user === u); return j >= 0 && j < i; });
+    const mins = Math.round((Date.now() - prev.t) / 60e3), ago = mins >= 1440 ? `${Math.round(mins / 1440)} días` : mins >= 60 ? `${Math.round(mins / 60)} h` : `${mins} min`;
+    const k = r.km % LAP, nx = PLACES.find((q) => q[0] > k) || [LAP, 'CDMX'], dPos = prev.pos - r.pos;
+    const esc = (x) => String(x).replace(/[&<>"]/g, '');
+    $('away').innerHTML = `<button id="ax">✕</button><div class="ah">👋 Mientras no estabas <small>(hace ${ago})</small></div>
+      <p>🏃 Avanzaste <b>${fmt(Math.max(0, kmNow(r) - (prev.km || 0)))} km</b> · ahora vas <b>#${r.pos}</b>${dPos > 0 ? ` <span class="up">▲${dPos}</span>` : dPos < 0 ? ` <span class="dn">▼${-dPos}</span>` : ''}</p>
+      ${passed.length ? `<p>😤 Te rebasaron <b>${passed.slice(0, 3).map((u) => '@' + esc(u)).join(', ')}</b>${passed.length > 3 ? ` y ${passed.length - 3} más` : ''}</p>` : '<p>💪 Nadie te rebasó</p>'}
+      <p>📍 Te faltan <b>${fmt(nx[0] - k)} km</b> para <b>${nx[1]}</b></p>
+      <a class="ebtn big" href="${window.LGV.latest || 'https://www.instagram.com/lagranvuelta_/'}" target="_blank" rel="noopener">💬 COMENTA PARA RECUPERAR TU LUGAR</a>
+      <button id="awatch" class="ebtn">🏃 VER MI CORREDOR</button>`;
+    $('away').style.display = 'block';
+    $('ax').onclick = () => ($('away').style.display = 'none');
+    $('awatch').onclick = () => { $('away').style.display = 'none'; select(me); setMode('run'); updateWatch(); };
+  }
+  save(); setInterval(save, 60e3); addEventListener('visibilitychange', save);
+}
 // 🔥 TURBO effect: fire streaks and sparks on the runners, speed lines and a warm glow on the screen, and a big banner when it starts
 let TURBO_ON = false;
 function turboAnnounce() {
@@ -1024,7 +1191,9 @@ function updateBoost() {
   const tw = turboNow(), n = (x) => Number(x).toLocaleString('es-MX');
   if (tw) { const m = Math.max(1, Math.round(tw[1] - nowMin())); el.textContent = `🔥 TURBO x2 · todos a 80 km/h · quedan ${m} min`; el.classList.add('on'); }
   else { el.classList.remove('on'); const step = BOOSTS.likes_step || 500, left = step - ((BOOSTS.likes_new || 0) % step);
-    el.textContent = `❤️ faltan ${n(left)} likes para 🔥 TURBO x2` + (BOOSTS.shares != null ? ` · 📤 faltan ${n((BOOSTS.shares_step || 100) - ((BOOSTS.shares_new || 0) % (BOOSTS.shares_step || 100)))} compartidos para +1 h a todos` : ''); }
+    // the link to the latest video, so people go and like it (that is what brings the turbo)
+    el.innerHTML = `<span>❤️ faltan ${n(left)} likes para 🔥 TURBO x2` + (BOOSTS.shares != null ? ` · 📤 faltan ${n((BOOSTS.shares_step || 100) - ((BOOSTS.shares_new || 0) % (BOOSTS.shares_step || 100)))} compartidos para +1 h a todos` : '') +
+      `</span><a class="golike" href="${window.LGV.latest || 'https://www.instagram.com/lagranvuelta_/'}" target="_blank" rel="noopener">${innerWidth < 760 ? '❤️ LIKE ▶' : '❤️ DAR LIKE AL VIDEO ▶'}</a>`; }
   el.style.display = 'block';
 }
 updateBoost(); setInterval(updateBoost, 15000);
@@ -1034,12 +1203,18 @@ const kmTxt = (x) => (x < 1 ? `${Math.round(x * 1000)} m` : x < 100 ? `${x.toFix
 let radarT = 0, radarShown = null;
 // the top stacks like the bottom: buttons, then the radar (when it shows), then the card and the board, never on top of each other
 function layoutTop() {
-  const vb = document.getElementById('views').getBoundingClientRect().bottom + 8, rd = document.getElementById('radar');
+  const GAP = 14, vw = document.getElementById('views'), sb = document.getElementById('search').getBoundingClientRect().bottom;
+  let anchorB = sb;
+  if (getComputedStyle(vw).display !== 'none') { vw.style.top = (sb + GAP) + 'px'; anchorB = sb + GAP + vw.offsetHeight; }   // (phones hide the button row)
+  const vb = anchorB + GAP, rd = document.getElementById('radar');
   rd.style.top = vb + 'px';
-  const below = (rd.style.display === 'block' ? vb + rd.offsetHeight : vb) + 8;
+  const below = (rd.style.display === 'block' ? vb + rd.offsetHeight : vb) + GAP;
   for (const id of ['card', 'board']) document.getElementById(id).style.top = below + 'px';
+  if (innerWidth < 760) {                                            // phone: the card tab sits right under the board, the card under the tab
+    const tab = document.getElementById('cardTab'), card = document.getElementById('card'), bb = document.getElementById('board').getBoundingClientRect().bottom;
+    tab.classList.toggle('has', card.style.display === 'block'); tab.style.top = (bb + 6) + 'px'; card.style.top = (bb + 12 + tab.offsetHeight) + 'px'; }
 }
-addEventListener('resize', layoutTop);
+addEventListener('resize', layoutTop); setTimeout(layoutTop, 300); setTimeout(layoutTop, 2500);   // (also once fonts are in)
 function updateRadar(t) {
   const el = document.getElementById('radar'), show = !!(live && focused && mode !== 'space');
   el.style.display = show ? 'block' : 'none';
@@ -1097,9 +1272,10 @@ function updateStreet(t) {
   // 🏳️ the runners ahead who are too far to see float as signs further up the road, with their @ and how far
   const rz0 = (kmAt(r, live.tSim) - street.km) * 1000, i0 = RUN.indexOf(r), k0 = kmNow(r);
   const ahead = RUN.slice(Math.max(0, i0 - 5), i0).reverse().filter((x) => kmNow(x) - k0 > 0.3);
-  street.far.forEach((o, j) => { const x = ahead[j]; o.userData.on = !!x; if (!x) return;
-    o.position.set(((streetLat(x) - streetBase) * 111195) * M_U, (4 + j * 1.6) * M_U, (rz0 + 140 + j * 55) * M_U);
-    o.element.innerHTML = `⬆️ @${x.user}<br><small>${kmTxt(kmNow(x) - k0)} adelante</small>`; });
+  const behind = RUN.slice(i0 + 1, i0 + 6).filter((x) => k0 - kmNow(x) > 0.3);       // and those coming from behind (seen when you look back)
+  street.far.forEach((o, j) => { const back = j >= 5, x = back ? behind[j - 5] : ahead[j], q = back ? j - 5 : j; o.userData.on = !!x; if (!x) return;
+    o.position.set(((streetLat(x) - streetBase) * 111195) * M_U, (4 + q * 1.6) * M_U, (rz0 + (back ? -1 : 1) * (140 + q * 55)) * M_U);
+    o.element.innerHTML = back ? `⬇️ @${x.user}<br><small>viene a ${kmTxt(k0 - kmNow(x))}</small>` : `⬆️ @${x.user}<br><small>${kmTxt(kmNow(x) - k0)} adelante</small>`; });
 }
 function layStreet(g, r, km) {
   street.g = g; street.km = km;
@@ -1464,7 +1640,7 @@ function renderBoard() {
       (boardMode === 'top' ? `<span class="k">${fmt(r.km)} km</span>` : `<span class="k">+${fmt(r.last)} h</span>`) +
       `<span class="m ${m.cls}">${m.txt}</span>`;
     li.classList.toggle('sel', selected && selected.userData.r.user === r.user);
-    li.onclick = () => select(r.user); list.appendChild(li);
+    li.onclick = () => { stopTour(); select(r.user); setMode('run'); updateWatch(); }; list.appendChild(li);   // straight down to watch them run
   });
 }
 document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => {
@@ -1495,7 +1671,8 @@ function select(user) {
   mv.textContent = m.txt === '=' ? '= IGUAL' : m.txt; mv.style.background = { upc: '#7CFF6A', dnc: '#FF8A8A', nwc: '#FFD23F', eqc: '#C9D3E6' }[m.cls];
   document.getElementById('crival').innerHTML = rivalText(r);
   const md = medalsOf(r.user);
-  document.getElementById('cmedals').innerHTML = md.length ? md.map(([i, p]) => `<span title="${MEDAL_TXT[i]} en llegar a ${p}">${MEDAL[i]} ${p}</span>`).join('') : '<em>Llega primero a un lugar y gana tu medalla</em>';
+  const kd = (window.LGV.kings || []).filter((q) => q[1] === r.user).length;
+  document.getElementById('cmedals').innerHTML = (kd ? `<span title="Días que corrió más km que nadie">👑 Rey del día ×${kd}</span>` : '') + (md.length ? md.map(([i, p]) => `<span title="${MEDAL_TXT[i]} en llegar a ${p}">${MEDAL[i]} ${p}</span>`).join('') : '<em>Llega primero a un lugar y gana tu medalla</em>');
   hideGhost(); clearDream();
   document.getElementById("cmine").style.display = me === r.user ? "block" : "none";
   document.getElementById("iam").style.display = ONLINE && me !== r.user ? "block" : "none";
@@ -1548,7 +1725,8 @@ const ANGLES = [
   { u: 0.82, n: -0.48, e: -0.30, d: 0.080, ahead: 0.004 },    // from above: the runner and the ones around
   { u: 0.57, n: -0.25, e: -0.78, d: 0.050, ahead: 0.006 },    // behind, chasing them, the road ahead of them
   { u: 0.24, n: 0.93,  e: 0.27,  d: 0.036, ahead: 0.002 },    // low, from the other side of the track
-  { u: 0.28, n: -0.40, e: -0.87, d: 3.2e-5, ahead: 7e-6, street: true },   // 👟 human scale, ~25 m behind, inside the track: real speed you can see
+  { u: 0.28, n: -0.40, e: -0.87, d: 3.2e-5, ahead: 7e-6, street: true },
+  { u: 0.26, n: -0.30, e: 0.92,  d: 3.4e-5, ahead: -9e-6, street: true, back: true },   // 🔄 in front of them, looking back: who is coming   // 👟 human scale, ~25 m behind, inside the track: real speed you can see
 ];
 // 🎥 TOUR (also on opening the page): the camera visits runners on its own, each with another angle, until you touch the screen
 function tourList() {
@@ -1619,8 +1797,9 @@ function stepLive() {
     controls.minDistance = Math.min(SHOT_NEAR, A.d); focused = true;
     controls.maxPolarAngle = Math.PI * 0.47; controls.enablePan = true;   // always looking from above the track, never from under it
     if (live.smooth) {                                              // 🎥 fly there: a dive from space, or a hop from runner to runner
-      live.smooth = false; const far = camera.position.distanceTo(to);
-      flight = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: look, t: 0, upFrom: camera.up.clone(), upTo: up,
+      live.smooth = false; const far = camera.position.distanceTo(to), high = camera.position.length() - R > 0.05;
+      if (A.street && (high || far > 0.5)) { startDive(to, look, up); }   // 🚀 up to space, then down through the clouds
+      else flight = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: look, t: 0, upFrom: camera.up.clone(), upTo: up,
         dur: far > 5 ? 3.2 : 1.8, hop: far > 5 ? 0 : Math.min(3, far * 0.6) };
     } else { flight = null; controls.target.copy(look); camera.position.copy(to); setCamUp(up); }
   } else if (flight) {                                              // flying to the shot: nothing to follow yet
@@ -1710,14 +1889,19 @@ function startIntro() {
   const lead = RUN[0];
   camera.position.copy(toVec(LAT + 28, lonOf(lead.km % LAP) - 95, 1).normalize().multiplyScalar(95)); controls.target.set(0, 0, 0); setCamUp(Y.clone());
   raceShot(6.5);
-  const box = $('intro'), lines = ['40.000 km alrededor del mundo', `${fmt(RUN.length)} corredores`, `Va ganando @${lead.user}`];
-  intro = { timers: lines.map((t, i) => setTimeout(() => { box.innerHTML = `<span>${t}</span>`; box.style.display = 'grid'; }, 300 + i * 2000)) };
+  const box = $('intro'), lines = ['🌍 Una carrera alrededor del mundo', `🏃 ${fmt(RUN.length)} corredores · 40.000 km por vuelta`, `🏆 Va ganando @${lead.user}`];
+  intro = { timers: lines.map((t, i) => setTimeout(() => { box.innerHTML = `<span class="introLine">${t}</span>`; box.style.display = 'grid'; }, 300 + i * 2000)) };
   intro.timers.push(setTimeout(endIntro, 6600));
 }
 function endIntro() {
   if (!intro) return; intro.timers.forEach(clearTimeout); intro = null; $('intro').style.display = 'none';
   if (flight && flight.dur === 6.5) { const p = raceShotPose(); flight = null; camera.position.copy(p.to); controls.target.copy(p.tTo); setCamUp(p.up); }
   markMode('route'); updateWatch();                                  // the opening lands on the race's stretch of the route
+  setTimeout(awayReport, 1200);
+  { const K = window.LGV.kings || [], y = K[K.length - 1];                  // 👑 once a day: yesterday's king
+    let seen = ''; try { seen = localStorage.getItem('lgv_king') || ''; } catch (e) {}
+    if (y && seen !== y[0]) setTimeout(() => { toast(`👑 Rey del día (${y[0].slice(8, 10)}/${y[0].slice(5, 7)}): @${y[1]} con ${fmt(y[2])} km`, 5000);
+      try { localStorage.setItem('lgv_king', y[0]); } catch (e) {} }, 2600); }
   setTimeout(() => document.body.classList.remove('intro'), 1000);
   showWelcome();
 }
@@ -1737,6 +1921,7 @@ let mode = null;
 const watched = () => (live && live.g) || selected || liveTarget();
 function markMode(m) {
   mode = m; document.querySelectorAll('#dock button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
+  document.body.classList.toggle('m-run', m === 'run');                // (phones show the 🙈 button while watching them run)
   document.getElementById('angles').classList.toggle('open', m === 'tv');
 }
 function useAngle(i) {                                              // fly to the watched runner with that shot and stay EN VIVO there
@@ -1750,10 +1935,18 @@ function setMode(m) {
   if (m === 'space') { live.free = true; live.glide = null; flyHome(); followBtn(); return; }
   if (m === 'route') {                                              // their stretch of the route from above, looking ahead to the next stop
     select(g.userData.r.user); live.cut = false; live.free = true; live.glide = null; flyTo(g.position, 1.3, 0.35); followBtn(); return; }
+  if (m === 'run') { document.body.classList.remove('lookback'); document.getElementById('lookBtn').textContent = '🔄 VER QUIÉN VIENE ATRÁS'; }
   useAngle(m === 'run' ? 5 : 0);
 }
 document.querySelectorAll('#dock button').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
 document.querySelectorAll('#aList button').forEach((b) => (b.onclick = () => { markMode(+b.dataset.a === 5 ? 'run' : 'tv'); useAngle(+b.dataset.a); }));
+// 🔄 look back / look ahead while watching them run (a quick turn of the camera, staying on the track)
+function setLook(back) {
+  document.body.classList.toggle('lookback', back);
+  document.getElementById('lookBtn').textContent = back ? '🔄 VER HACIA ADELANTE' : '🔄 VER QUIÉN VIENE ATRÁS';
+  if (live && mode === 'run') { live.angle = ANGLES[back ? 6 : 5]; live.smooth = true; live.cut = true; live.free = false; live.hold = false; }
+}
+document.getElementById('lookBtn').onclick = () => setLook(!document.body.classList.contains('lookback'));
 // 👀 who you are watching, with ◀ ▶ to go through the ranking (keeping the same way of watching)
 function updateWatch() { const g = watched(); if (g) $('wName').textContent = `👀 #${g.userData.r.pos} @${g.userData.r.user}`; }
 const hop = (d) => { stopTour(); step(d); setMode('run'); updateWatch(); };   // straight down to the track, watching them run
@@ -1762,7 +1955,7 @@ document.getElementById('wNext').onclick = () => hop(1);
 setInterval(updateWatch, 500);
 // ⬇ one column at the bottom: the row of the moment, who you watch + clock, the four modes, the call to comment
 { const id = (x) => document.getElementById(x), b = document.createElement('div'), ctx = document.createElement('div');
-  b.id = 'bottom'; ctx.id = 'ctx'; ctx.append(id('near'), id('angles'), id('vFollow')); b.append(ctx, id('boost'), id('hud'), id('dock'), id('cta')); document.body.append(b); }
+  b.id = 'bottom'; ctx.id = 'ctx'; ctx.append(id('lookBtn'), id('near'), id('angles'), id('vFollow')); b.append(ctx, id('boost'), id('hud'), id('dock'), id('cta')); document.body.append(b); }
 // on smaller screens the runner card starts compact; a tap opens or closes the rest
 document.getElementById('card').addEventListener('click', (e) => { if (innerWidth <= 1300 && !e.target.closest('button, a, #cx')) document.getElementById('card').classList.toggle('open'); });
 // 📱 on a phone the board starts small (top 3); a tap opens the top 10
@@ -1845,6 +2038,17 @@ showMe();
 // ---------------------------------------------------------------- ⚡ ENERGÍA: daily check-in with streak, invite a friend, vote
 // The token is the id of the code this browser verified with: only this browser ever saw it.
 let token = localStorage.getItem('lgv_token');
+// 🔗 personal link (lagranvuelta.com/?k=…&u=…): opening it on another phone or browser enters already verified
+{ const qs = new URLSearchParams(location.search), k = qs.get('k'), u = (qs.get('u') || '').toLowerCase().replace(/^@+/, '');
+  if (k && /^[0-9a-f-]{36}$/i.test(k) && /^[a-z0-9._]{1,30}$/.test(u)) {
+    token = k; me = u; try { localStorage.setItem('lgv_token', k); localStorage.setItem('lgv_me', u); } catch (e) {}
+    showMe(); history.replaceState(null, '', location.pathname); setTimeout(() => toast(`✅ Entraste como @${u}`, 4000), 3000); } }
+function copyMyLink() {
+  if (!token || !me) return toast('🔒 Primero verifica tu @', 3000);
+  const link = `https://lagranvuelta.com/?k=${token}&u=${encodeURIComponent(me)}`;
+  const done = () => toast('🔗 Link copiado. Ábrelo en tu otro teléfono o navegador para entrar ya verificado. No lo compartas: es tu llave 🔑', 6500);
+  if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, () => prompt('Tu link personal (no lo compartas):', link)); else prompt('Tu link personal (no lo compartas):', link);
+}
 { const ref = new URLSearchParams(location.search).get('r');   // arrived through a friend's link
   if (ref && ref.toLowerCase() !== (me || '').toLowerCase()) localStorage.setItem('lgv_ref', ref.toLowerCase()); }
 const REWARD = (day) => (day >= 7 ? 3 : day >= 3 ? 2 : 1);
@@ -1932,11 +2136,49 @@ function renderEnergy() {
   }));
 }
 $('vEnergy').onclick = () => { $('energy').style.display = 'grid'; renderEnergy(); loadEnergy(); };
+// 👤 phone: open / close the runner card from its tab under the board
+document.getElementById('cardTab').onclick = () => { const on = document.body.classList.toggle('cardOpen');
+  document.getElementById('cardTab').textContent = on ? '👤 FICHA ▴' : '👤 FICHA ▾'; layoutTop(); };
+setInterval(() => { if (innerWidth < 760) layoutTop(); }, 700);
+// 📱 ☰ menu on phones: the secondary buttons, built from the real ones so they do exactly the same thing
+{ const btn = document.getElementById('menuBtn'), menu = document.getElementById('menu');
+  const items = () => [['vHow', '❓ ¿Cómo funciona?'], ['vIdeas', '💡 Ideas para el juego'], ['vEnergy', '⚡ Energía'], ['vLead', '🏆 Ver al líder'], ['vPack', '👥 Ver el pelotón'],
+    ...(document.getElementById('meChip').style.display !== 'none' && document.getElementById('meChip').textContent ? [['meChip', '✅ Mi corredor'], ['myLink', '🔗 Mi link personal']] : []),
+    ['clean', document.body.classList.contains('clean') ? '👀 Mostrar botones' : '🙈 Ocultar botones']];
+  btn.onclick = (e) => { e.stopPropagation();
+    if (menu.classList.toggle('open')) { menu.innerHTML = '';
+      for (const [id, label] of items()) { const b = document.createElement('button'); b.textContent = label;
+        b.onclick = () => { menu.classList.remove('open'); document.getElementById(id).click(); }; menu.appendChild(b); } } };
+  addEventListener('pointerdown', (e) => { if (menu.classList.contains('open') && !menu.contains(e.target) && e.target !== btn) menu.classList.remove('open'); }); }
 // 🙈 hide / show all the buttons (remembered on this device)
 { const b = document.getElementById('clean'), set = (on) => { document.body.classList.toggle('clean', on); b.textContent = on ? '👀 MOSTRAR' : '🙈 OCULTAR';
     try { localStorage.setItem('lgv_clean', on ? '1' : ''); } catch (e) {} };
   let saved = false; try { saved = !!localStorage.getItem('lgv_clean'); } catch (e) {}
   set(saved); b.onclick = () => set(!document.body.classList.contains('clean')); }
+// 💡 ideas box: players propose things for the game and vote; the most voted gets made (the creator marks them in Supabase)
+let ideasT = 0;
+async function loadIdeas() {
+  const list = $('ilist'), form = $('iform'), esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  form.innerHTML = meState ? `<textarea id="itext" maxlength="180" placeholder="Mi idea es… (por ejemplo: que haya carreras de equipos)"></textarea>
+      <button id="isend" class="ebtn big">💡 ENVIAR MI IDEA</button>`
+    : '<p class="small">🔒 Para proponer y votar, verifica tu @ (es gratis y toma un minuto).</p><button id="iver" class="ebtn big">✅ VERIFICARME</button>';
+  if ($('iver')) $('iver').onclick = () => { $('ideas').style.display = 'none'; startVerify(me || ''); };
+  if ($('isend')) $('isend').onclick = async () => { const t = $('itext').value.trim(); if (t.length < 8) return toast('✍️ Escribe un poquito más'); $('isend').disabled = true;
+    try { await rpc('lgv_idea_add', { p_token: token, p_text: t }); toast('💡 ¡Idea enviada! Que voten los demás', 3500); loadIdeas(); } catch (e) { toast('⚠️ ' + e.message); $('isend').disabled = false; } };
+  let items;
+  try { items = await rpc('lgv_ideas', { p_token: token || null }); } catch (e) { list.innerHTML = '<p class="small">El buzón de ideas abre muy pronto 🙌</p>'; return; }
+  if (!items.length) { list.innerHTML = '<p class="small">Todavía no hay ideas. ¡Sé el primero!</p>'; return; }
+  const ST = { nueva: '', haciendo: ' · ⚙️ en proceso', hecha: ' · ✅ ¡ya está en el juego!' };
+  list.innerHTML = items.map((i) => `<div class="irow ${i.status === 'hecha' ? 'done' : i.status === 'haciendo' ? 'doing' : ''}">
+      <button class="vote ${i.mine ? 'mine' : ''}" data-id="${i.id}" ${!meState || i.status === 'hecha' ? 'disabled' : ''}>▲<br>${i.votes}</button>
+      <div><div class="itext">${esc(i.text)}</div><div class="imeta">@${esc(i.username)}${ST[i.status] || ''}</div></div></div>`).join('');
+  list.querySelectorAll('.vote').forEach((b) => (b.onclick = async () => { b.disabled = true;
+    try { await rpc('lgv_idea_vote', { p_token: token, p_idea: +b.dataset.id }); } catch (e) { toast('⚠️ ' + e.message); } loadIdeas(); }));
+}
+$('vIdeas').onclick = () => { $('ideas').style.display = 'grid'; loadIdeas(); };
+$('ix').onclick = () => ($('ideas').style.display = 'none');
+$('ideas').onclick = (e) => { if (e.target.id === 'ideas') $('ideas').style.display = 'none'; };
+$('myLink').onclick = (e) => { e.stopPropagation(); copyMyLink(); };
 // ❓ how it works
 $('vHow').onclick = () => { $('hvideo').href = window.LGV.latest || IG; $('how').style.display = 'grid'; };
 $('hx').onclick = () => ($('how').style.display = 'none');
@@ -2003,12 +2245,18 @@ function storyCard(g) {
   // stats
   box(80, 1490, 920, 300, '#1E2A66');
   T(fmt(r.km) + ' KM', 540, 1555, 92, '#7CFF6A', { stroke: 16 });
-  T((r.pos === 1 ? 'PRIMER LUGAR · ' : `PUESTO #${r.pos} · `) + placeAt(r.km), 540, 1650, 44, '#FFFFFF', { stroke: 10 });
+  { const k = r.km % LAP, nx = PLACES.find((q) => q[0] > k) || [LAP, 'CDMX'];
+    T((r.pos === 1 ? '#1 · ' : `#${r.pos} · `) + `RUMBO A ${nx[1]} · ${fmt(nx[0] - k)} KM`, 540, 1650, 40, '#FFFFFF', { stroke: 10 }); }
   const pct = (r.km % LAP) / LAP; x.fillStyle = '#ddd'; x.lineWidth = 7; x.strokeStyle = INK; x.beginPath(); x.roundRect(170, 1715, 740, 40, 20); x.fill(); x.stroke();
   x.fillStyle = '#7CFF6A'; x.beginPath(); x.roundRect(174, 1719, Math.max(40, 732 * pct), 32, 16); x.fill();
   T(`VUELTA ${Math.floor(r.km / LAP) + 1} · ${(pct * 100).toFixed(1)}%`, 540, 1736, 26, INK, { stroke: 0 });
-  // call to action
-  box(60, 1815, 960, 90, '#F2741E', 26); fitT(`SIGUE A @${ACC} Y COMENTA CORRO`, 540, 1861, 46, 900, '#FFFFFF', { stroke: 10 });
+  // call to action: who they chase, and the invitation to run together
+  const rv = rivalOf(r), kings = (window.LGV.kings || []).filter((q) => q[1] === r.user).length;
+  if (rv) T(`🎯 A ${fmt(rv.gap)} KM DE @${rv.a.user}`, 540, 445, 40, '#FFFFFF', { stroke: 10 });
+  if (kings) T(`👑 REY DEL DÍA ×${kings}`, 540, rv ? 510 : 445, 44, '#FFD23F', { stroke: 11 });
+  box(60, 1795, 960, 110, '#F2741E', 26);
+  fitT('¡CORRE CONMIGO EN LAGRANVUELTA.COM!', 540, 1832, 44, 900, '#FFFFFF', { stroke: 10 });
+  fitT(`COMENTA EN @${ACC} = 1 HORA CORRIENDO`, 540, 1880, 28, 900, '#FFD23F', { stroke: 7 });
   return c;
 }
 let cardBlob = null;
@@ -2021,7 +2269,7 @@ const download = () => { const a = document.createElement('a'); a.href = URL.cre
 document.getElementById('doSave').onclick = download;
 document.getElementById('doShare').onclick = async () => {
   const file = new File([cardBlob], fileName(), { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: `Voy #${selected.userData.r.pos} en La Gran Vuelta 🏃 @${ACC}` }); } catch (e) {} }
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: `Voy #${selected.userData.r.pos} en La Gran Vuelta 🏃 ¡Corre conmigo! lagranvuelta.com @${ACC}` }); } catch (e) {} }
   else download(); // on a computer there is no share sheet: download it
 };
 document.getElementById('doClose').onclick = () => (document.getElementById('modal').style.display = 'none');
@@ -2142,7 +2390,8 @@ renderer.setAnimationLoop(() => {
       document.querySelectorAll('#board li[data-live="1"]').forEach((li) => { const r = RUN.find((x) => x.user === li.dataset.user);
         if (r) li.querySelector('.k').textContent = kmNow(r).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' km'; });
     } }
-  if (flight) { flight.t = Math.min(1, flight.t + dt / (flight.dur || 1.6)); const k = flight.t < .5 ? 2 * flight.t * flight.t : 1 - (-2 * flight.t + 2) ** 2 / 2;
+  if (flight && flight.dive) stepDive(dt);
+  else if (flight) { flight.t = Math.min(1, flight.t + dt / (flight.dur || 1.6)); const k = flight.t < .5 ? 2 * flight.t * flight.t : 1 - (-2 * flight.t + 2) ** 2 / 2;
     const len = THREE.MathUtils.lerp(flight.from.length(), flight.to.length(), k) + (flight.hop || 0) * Math.sin(Math.PI * k);   // hop: an arc over the world
     camera.position.copy(flight.from.clone().normalize().lerp(flight.to.clone().normalize(), k).normalize().multiplyScalar(len));
     controls.target.lerpVectors(flight.tFrom, flight.tTo, k);
@@ -2169,7 +2418,7 @@ renderer.setAnimationLoop(() => {
     const floorC = roadTop(lonOf3(camera.position)) + Math.min(0.004, camera.position.distanceTo(controls.target) * 0.3), floorT = R * ROAD_H;
     if (camera.position.length() < floorC) camera.position.setLength(floorC);
     // the farther you zoom out, the more the camera looks down, so behind the horizon you never see the empty space under the world
-    if (focused && !flight) controls.maxPolarAngle = Math.PI * (0.47 - 0.2 * THREE.MathUtils.clamp((camera.position.distanceTo(controls.target) - 0.05) / 0.5, 0, 1));
+    if (focused && !flight) controls.maxPolarAngle = Math.PI * (0.47 - 0.07 * THREE.MathUtils.clamp((camera.position.distanceTo(controls.target) - 0.05) / 0.5, 0, 1));
     if (focused && !flight && controls.target.length() < floorT) controls.target.setLength(floorT);   // (world view looks at the centre)
     if (street.grp.visible && !flight) {                              // 👟 the camera stays over the track: within the lanes, at least 1.5 m up
       street.grp.updateMatrixWorld(); const lc = street.grp.worldToLocal(camera.position.clone()), m = 1 / M_U;

@@ -66,7 +66,7 @@ def reached_at(segs, k):
         km += step
 
 
-def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None):
+def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None, kings=None):
     """rows: lista ordenada con pos, user, comments, km, last y (si viene de Instagram) segs."""
     now = time.time()
     runners = []
@@ -113,6 +113,8 @@ def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None
         out["latest"] = latest
     if updated:  # solo los datos de Instagram dicen "actualizado hace…"; los conteos a mano no
         out["updated"] = updated
+    if kings:  # 👑 rey del día: [fecha, @, km] de los últimos 60 días
+        out["kings"] = [[d, u, k] for d, (u, k) in sorted(kings.items())[-60:]]
     if boosts:  # ❤️ likes / 📤 compartidos de la comunidad: turbos y horas para todos (en minutos, como los segs)
         out["boosts"] = {k: boosts[k] for k in ("likes", "likes_new", "likes_step", "shares", "shares_new", "shares_step") if k in boosts}
         out["boosts"]["turbos"] = [[int(s // 60), int(e // 60)] for s, e in TURBOS]

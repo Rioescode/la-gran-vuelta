@@ -410,6 +410,28 @@ def resolve_predictions(store, rows):
             print(f"🔮 Predicción {day}: #1 a las 9 pm = @{w} · {r.get('winners', 0)} acertaron (+1 h)")
 
 
+KINGS_F = HERE / "kings.json"
+
+
+def update_kings(rows, since, save=True):
+    """👑 King of the day: who ran the most km each finished day (Mexico City time). Like the medals, a day is
+    decided once, the first run after it ends, and is kept in kings.json for good."""
+    kings = json.load(open(KINGS_F, encoding="utf-8")) if KINGS_F.exists() else {}
+    today, d = datetime.datetime.now(CDMX).date(), datetime.date.fromisoformat(since)
+    while d < today:
+        key = d.isoformat()
+        if key not in kings:
+            a = datetime.datetime(d.year, d.month, d.day, tzinfo=CDMX).timestamp(); b = a + 86400
+            best = max(((km_at(r["segs"], b) - km_at(r["segs"], a), r["user"]) for r in rows if r.get("segs")), default=None)
+            if best and best[0] > 0:
+                kings[key] = [best[1], round(best[0], 1)]
+                print(f"👑 Rey del día {key}: @{best[1]} con {best[0]:,.0f} km")
+        d += datetime.timedelta(days=1)
+    if save:
+        KINGS_F.write_text(json.dumps(kings, ensure_ascii=False, indent=1), encoding="utf-8")
+    return kings
+
+
 def compare(rows, path):
     old = {r["user"]: r["comments"] for r in json.load(open(path, encoding="utf-8"))["standings"]}
     new = {r["user"]: r["comments"] for r in rows}
@@ -445,18 +467,19 @@ def main():
     me, posts, rows = standings(src, since, exclude, store, "--full" in args or daily)
     if not isinstance(store, MemoryStore):   # a test run with --fixture never touches Supabase
         resolve_predictions(store, rows)
+    kings = update_kings(rows, since, save=not isinstance(store, MemoryStore))
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
     same = lambda rs: sorted((r["user"], r["comments"], r.get("bonus_h", 0)) for r in rs)   # energy from the website also counts as a change
     boosts = {k: LAST_BOOSTS.get(k) for k in ("likes", "shares", "turbos", "share_hours")}
-    if same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts) and prev.get("boosts") == boosts:
+    if same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts) and prev.get("boosts") == boosts and prev.get("kings") == kings:
         print(f"Sin comentarios nuevos: el globo se queda como estaba ({len(rows)} corredores).")
         return
     live = {"source": f"Instagram @{me.get('username')} ({len(posts)} posts desde {since})", "rule": "1 comentario = 1 hora corriendo a 40 km/h; sin horas camina a 10 km/h",
             "updated": now, "runners": len(rows), "posts": [{"n": i + 1, "id": m["id"], "date": m["timestamp"], "url": m.get("permalink")} for i, m in enumerate(posts)],
-            "boosts": boosts, "standings": rows}
+            "boosts": boosts, "kings": kings, "standings": rows}
     (HERE / "standings_live.json").write_text(json.dumps(live, ensure_ascii=False, indent=1), encoding="utf-8")
-    build(rows, "instagram", now, posts[-1].get("permalink"), epoch(posts[-1]["timestamp"]), LAST_BOOSTS)
+    build(rows, "instagram", now, posts[-1].get("permalink"), epoch(posts[-1]["timestamp"]), LAST_BOOSTS, kings)
     b = LAST_BOOSTS
     print(f"❤️ {b.get('likes')} likes (+{b.get('likes_new')} nuevos, {len(b.get('turbos', []))} turbos) · "
           f"📤 {'sin permiso para leer compartidos' if b.get('shares') is None else str(b.get('shares')) + ' compartidos'}")
