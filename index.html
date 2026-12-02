@@ -1270,7 +1270,7 @@ function layoutTop() {
       if (!layoutTop.pend || layoutTop.pend.who !== who) { layoutTop.pend = { who, t: performance.now() }; document.body.classList.remove('cardOpen'); }   // while it flies: the board
       const cam = camera.position, still = layoutTop.cam && cam.distanceTo(layoutTop.cam) < 0.0015; layoutTop.cam = cam.clone();   // the camera has stopped moving
       const moving = flight || (live && live.smooth) || !still || performance.now() - layoutTop.pend.t < 500;
-      if (!who) layoutTop.who = who; else if (!moving) { document.body.classList.add('cardOpen'); layoutTop.who = who; } } tab.textContent = document.body.classList.contains('cardOpen') ? '🏆 VAN PRIMERO' : '👤 FICHA';
+      if (!who) layoutTop.who = who; else if (!moving) { if (mode !== 'run') document.body.classList.add('cardOpen'); layoutTop.who = who; } }   // watching them run: the runner stays in view, 👤 FICHA opens it tab.textContent = document.body.classList.contains('cardOpen') ? '🏆 VAN PRIMERO' : '👤 FICHA';
     const bb = document.body.classList.contains('cardOpen') ? below - 6 : document.getElementById('board').getBoundingClientRect().bottom;   // card open: the tab takes the board's place
     tab.classList.toggle('has', card.style.display === 'block'); tab.style.top = (bb + 6) + 'px'; card.style.top = (bb + 12 + tab.offsetHeight) + 'px'; card.style.maxHeight = Math.max(160, innerHeight - (bb + 12 + tab.offsetHeight) - (document.getElementById('bottom')?.offsetHeight || 150) - 14) + 'px';
     const cl = document.getElementById('clean'), under = tab.classList.contains('has') ? bb + 12 + tab.offsetHeight : bb + 6;
