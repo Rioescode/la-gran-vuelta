@@ -72,6 +72,10 @@
   @keyframes pulse { 50% { transform:scale(1.08); box-shadow:0 5px 0 var(--ink), 0 0 0 6px rgba(255,210,63,.45); } }
   #energy { position:fixed; inset:0; z-index:26; display:none; place-items:center; background:rgba(10,5,30,.75); }
   #energy .box { position:relative; width:min(420px,94vw); max-height:88vh; overflow:auto; padding:16px; font:14px Verdana, sans-serif; color:var(--ink); }
+  #how { position:fixed; inset:0; z-index:26; display:none; place-items:center; background:rgba(10,5,30,.75); }
+  #how .box { position:relative; width:min(440px,94vw); max-height:88vh; overflow:auto; padding:16px; font:14px Verdana, sans-serif; color:var(--ink); }
+  #how h2 { margin:0 0 8px; font:900 24px "Arial Black", sans-serif; } #hx { position:absolute; right:10px; top:8px; border:0; background:none; font-size:24px; cursor:pointer; }
+  #hvideo { display:block; text-align:center; text-decoration:none; margin-top:6px; }
   #energy h2 { margin:0 0 8px; font:900 24px "Arial Black", sans-serif; }
   #ex { position:absolute; right:10px; top:8px; border:0; background:none; font-size:24px; cursor:pointer; }
   .esec { margin-top:10px; padding:10px 12px; background:#FFF4C8; border:3px solid var(--ink); border-radius:14px; }
@@ -91,6 +95,20 @@
   #angles button { font:900 13px "Arial Black", sans-serif; padding:6px 10px; cursor:pointer; white-space:nowrap; }
   #near { position:fixed; z-index:11; left:50%; bottom:196px; transform:translateX(-50%); display:none; padding:6px 12px; font:bold 13px Verdana, sans-serif; white-space:nowrap; max-width:94vw; overflow:hidden; text-overflow:ellipsis; }
   #aList { display:none; gap:6px; } #angles.open #aList { display:flex; } #aMenu { background:var(--yellow); }
+  /* 📡 race radar: you in the middle, who is behind (left) and ahead (right), however far */
+  #radar { position:fixed; z-index:20; left:50%; top:200px; transform:translateX(-50%); width:min(560px,94vw); height:58px; display:none; background:var(--panel); color:#fff; overflow:visible; }
+  #radar .rtrack { position:absolute; left:14px; right:14px; top:30px; height:6px; border-radius:3px; background:repeating-linear-gradient(90deg,#F2654A 0 14px,#FF8A6B 14px 28px); }
+  #radar .rside { position:absolute; top:4px; font:900 9px "Arial Black", sans-serif; color:#9AA6D8; } #radar .l { left:10px; } #radar .r { right:10px; }
+  #rdots .d { position:absolute; top:27px; width:12px; height:12px; margin-left:-6px; border-radius:50%; border:2px solid var(--ink); background:#C9D3E6; cursor:pointer; }
+  #rdots .d.run { background:var(--green); } #rdots .d.me { width:18px; height:18px; top:24px; margin-left:-9px; background:var(--yellow); z-index:2; }
+  #rdots .t { position:absolute; top:41px; transform:translateX(-50%); font:bold 9px Verdana, sans-serif; white-space:nowrap; color:#fff; pointer-events:none; }
+  #rdots .t.up { top:13px; } #rdots .t b { color:var(--yellow); }
+  .lbl.fartag { background:rgba(255,255,255,.88); font:900 12px "Arial Black", sans-serif; text-align:center; line-height:1.2; border-style:dashed; }
+  .lbl.fartag small { font:bold 10px Verdana, sans-serif; color:#6A6094; }
+  @media (max-width: 760px) { #radar { height:54px; }
+    /* phone: keep the runner in view — the card shows just position + name, the board just its tabs until you tap */
+    #card:not(.open) .row, #card:not(.open) #cstate { display:none !important; } #card:not(.open) .pos { font-size:15px !important; }
+    #board.mini #list li { display:none; } #board.mini #list::after { content:"▾ VER TOP 10"; } }
   .sealife { font-size:22px; line-height:1; pointer-events:none; filter:drop-shadow(0 2px 0 rgba(26,10,16,.45)); animation:bob 4s ease-in-out infinite; }
   @keyframes bob { 0%,100% { translate:0 0; } 50% { translate:0 -5px; } }
   .lbl.nextstop { background:var(--yellow); font:900 13px "Arial Black", sans-serif; text-align:center; line-height:1.2; }
@@ -120,7 +138,8 @@
   #watch span { padding:0 8px; max-width:240px; overflow:hidden; text-overflow:ellipsis; }
   #watch button { border:0; background:var(--orange); color:#fff; font:900 14px "Arial Black", sans-serif; width:30px; height:28px; border-radius:10px; cursor:pointer; }
   #clock { display:none; padding:6px 14px; font:900 15px "Arial Black", sans-serif; background:var(--yellow); }
-  #vLive, #vPrev, #vNext, #vTour, #aMenu, #home { display:none !important; }
+  #vLive, #vPrev, #vNext, #vTour, #aMenu, #home, #vReplay, #vDream, #cta { display:none !important; }
+  #vHow { background:#D6F0FF; }
   #vFollow { position:fixed; z-index:30; left:50%; bottom:196px; transform:translateX(-50%); display:none; padding:8px 16px; font:900 16px "Arial Black", sans-serif; background:#fff; cursor:pointer; }
   #toast { position:fixed; z-index:30; left:50%; top:22%; transform:translateX(-50%); display:none; padding:12px 18px; font:900 18px "Arial Black", sans-serif; text-align:center; }
   #modal { position:fixed; inset:0; z-index:20; display:none; place-items:center; background:rgba(10,5,30,.75); }
@@ -191,8 +210,8 @@
   #bottom #ctx > *, #bottom > * { position:static; transform:none; left:auto; right:auto; bottom:auto; pointer-events:auto; max-width:100%; }
   #bottom #cta { pointer-events:none; }
   #bottom #angles { padding:0; } #bottom #angles:not(.open) { display:none; }
-  #board { top:196px; transform:none; max-height:calc(100vh - 470px); overflow:auto; }
-  #card { top:196px; bottom:auto; width:min(300px,92vw); max-height:calc(100vh - 210px); overflow:auto; }
+  #board { top:256px; transform:none; max-height:calc(100vh - 520px); overflow:auto; }
+  #card { top:256px; bottom:auto; width:min(300px,92vw); max-height:calc(100vh - 270px); overflow:auto; }
   @media (max-width: 1300px) {   /* the card starts compact (position, name, km, running) unless you open it */
     #card:not(.open) .row:not(:nth-of-type(3)), #card:not(.open) .bar, #card:not(.open) .rival, #card:not(.open) .medals, #card:not(.open) #cmove,
     #card:not(.open) #share, #card:not(.open) .mine, #card:not(.open) .iam, #card:not(.open) > p, #card:not(.open) > em { display:none !important; }
@@ -233,7 +252,7 @@
   <p class="small">Sin comentarios tu corredor camina, pero nunca se detiene.</p>
   <a id="gfollow" target="_blank" rel="noopener">SEGUIR A @lagranvuelta_</a>
   <button class="iam" id="giam">✋ ENTRAR A LA CARRERA</button></div>
-<div id="views"><button class="chip" id="vEnergy">⚡ ENERGÍA</button><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vLive">📺 EN VIVO</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="vDream">👻 ¿DÓNDE IRÍA YO?</button><button class="chip" id="meChip"></button></div>
+<div id="views"><button class="chip" id="vHow">❓ ¿CÓMO FUNCIONA?</button><button class="chip" id="vEnergy">⚡ ENERGÍA</button><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vLive">📺 EN VIVO</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="vDream">👻 ¿DÓNDE IRÍA YO?</button><button class="chip" id="meChip"></button></div>
 <div id="toast" class="chip"></div>
 <button id="fresh" class="chip">🔄 Hay datos nuevos · toca para actualizar</button>
 <div id="hud"><div id="watch" class="chip"><button id="wPrev" title="Corredor anterior">◀</button><span id="wName">👀 —</span><button id="wNext" title="Siguiente corredor">▶</button></div><div id="clock" class="chip"></div></div>
@@ -241,11 +260,11 @@
   <button data-mode="space"><i>🌍</i><b>DESDE EL ESPACIO</b><small>el mundo entero</small></button>
   <button data-mode="route"><i>🗺️</i><b>POR DÓNDE VA</b><small>su tramo y la próxima parada</small></button>
   <button data-mode="run"><i>🏃</i><b>VERLO CORRER</b><small>a pie de pista, en vivo</small></button>
-  <button data-mode="tv"><i>🎥</i><b>COMO EN LA TELE</b><small>lado, frente, arriba…</small></button>
 </div>
 <button id="vFollow" class="chip"></button>
 <div id="angles"><button class="chip" id="aMenu">🎬 CÁMARAS</button><span id="aList"><button class="chip" data-a="0">LADO</button><button class="chip" data-a="1">FRENTE</button><button class="chip" data-a="3">DETRÁS</button><button class="chip" data-a="2">ARRIBA</button><button class="chip" data-a="4">RAS DEL SUELO</button><button class="chip" data-a="5">👟 A PIE DE PISTA</button></span></div>
 <div id="intro"></div><div id="near" class="chip"></div>
+<div id="radar" class="chip"><div class="rtrack"></div><span class="rside l">◀ ATRÁS</span><span class="rside r">ADELANTE ▶</span><div id="rdots"></div></div>
 <div id="welcome" class="chip"><span id="wx">✕</span><div class="wh">👋 ¡Bienvenido a La Gran Vuelta!</div>
   <p>Una carrera de verdad alrededor del mundo: <b>cada comentario en @lagranvuelta_ = 1 hora corriendo</b> a 40 km/h.</p>
   <div class="wb"><button id="wfind">🔍 BÚSCATE</button><button id="wrun">🏃 ¿CÓMO ENTRO?</button></div>
@@ -263,6 +282,14 @@
 <div id="modal"><div class="box chip"><img id="shot" alt="Tu corredor"><div class="btns"><button id="doShare">COMPARTIR</button><button id="doSave">DESCARGAR</button><button id="doClose">✕</button></div>
   <p>Súbela a tu historia y menciona a <b>@lagranvuelta_</b>: compartir le da energía a tu corredor.</p></div></div>
 <div id="energy"><div class="box chip"><button id="ex">✕</button><h2>⚡ GANA ENERGÍA</h2><div id="ebody"></div></div></div>
+<div id="how"><div class="box chip"><button id="hx">✕</button><h2>❓ ¿Cómo funciona?</h2>
+  <div class="esec"><b>🌍 Una carrera alrededor del mundo</b><p>Cada seguidor de <b>@lagranvuelta_</b> es un corredor. La vuelta mide <b>40.000 km</b> y no hay meta: gana quien da más vueltas.</p></div>
+  <div class="esec"><b>💬 Comenta = 1 hora corriendo</b><p>Cada comentario en los videos llena <b>1 hora</b> el tanque de tu corredor: corre a <b>40 km/h</b> en tiempo real. Sin horas en el tanque camina a 10 km/h, pero <b>nunca se detiene</b>.</p>
+    <a id="hvideo" class="ebtn big" target="_blank" rel="noopener">💬 COMENTAR EN EL ÚLTIMO VIDEO</a></div>
+  <div class="esec"><b>🏅 Medallas</b><p>Los 3 primeros en llegar a cada ciudad o isla de la ruta se llevan su medalla para siempre.</p></div>
+  <div class="esec"><b>⚡ Energía extra en la web</b><p>Verifica tu @ y gana horas: recarga diaria, invitar amigos y la predicción de quién irá #1.</p></div>
+  <div class="esec"><b>👀 Cómo ver tu corredor</b><p>🌍 <b>Desde el espacio</b> · 🗺️ <b>Por dónde va</b> · 🏃 <b>Verlo correr</b> a pie de pista · 🎥 <b>Como en la tele</b>. Busca tu @ arriba; el radar te dice quién va adelante y atrás.</p></div>
+</div></div>
 <div id="cta" class="chip">COMENTA = 1 HORA CORRIENDO</div>
 
 <script src="config.js"></script>
@@ -795,6 +822,8 @@ let LANE_SCALE = 1;
 let streetBase = null;
 const LANE_SPAN = (ROWS - 1) / 2 * (ROAD_W * 1.7 / ROWS) + 0.006, STREET_HALF = 10 / 111195;   // degrees: lane spread, 10 m
 const streetLat = (r) => streetBase + (laneOf(r) - LAT) / LANE_SPAN * STREET_HALF;
+// the track's centre line for whoever you follow: they keep their own spot, the others fit in the 5 lanes around them
+const baseFor = (r) => LAT + (laneOf(r) - LAT) * LANE_SCALE - (laneOf(r) - LAT) / LANE_SPAN * STREET_HALF;
 function placeRunner(g, km = g.userData.r.km, tMin = nowMin()) {
   const r = g.userData.r, ghost = g.userData.ghost;
   const lat = ghost ? LAT + 7.6 : streetBase !== null ? streetLat(r) : LAT + (laneOf(r) - LAT) * LANE_SCALE;
@@ -937,14 +966,45 @@ const street = (() => {
   const trunks = inst(new THREE.CylinderGeometry(0.2, 0.32, 1, 7), toon(0x8A5A34), 120);
   const leaves = inst(ball, toon(0x3E9E4A), 900);
   const poles = inst(box, toon(0x5A5F7A), 80), bulbs = inst(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xFFE27A }), 40);
+  const far = Array.from({ length: 5 }, () => { const d = document.createElement('div'); d.className = 'lbl fartag'; const o = new CSS2DObject(d); o.userData.kmTag = true; grp.add(o); return o; });
   const boards = Array.from({ length: 6 }, () => { const d = document.createElement('div'); d.className = 'lbl kmtag'; const o = new CSS2DObject(d); o.userData.kmTag = true; grp.add(o); return o; });
-  return { grp, skyMat, floor, dash, kerb, sides, hills, deck, pillars, hulls, sails, isles, isleTops, gulls, sea: false, posts, banners, people, heads, hands, trunks, leaves, poles, bulbs, boards, crowd: [], g: null, km: -1e9 };
+  return { grp, skyMat, floor, dash, kerb, sides, hills, deck, pillars, hulls, sails, isles, isleTops, gulls, far, sea: false, posts, banners, people, heads, hands, trunks, leaves, poles, bulbs, boards, crowd: [], g: null, km: -1e9 };
 })();
 const SHIRTS = [0xFF5A5A, 0x3EC4B4, 0xFFD23F, 0x7CFF6A, 0xB48CE8, 0xF29A4A, 0x4FA3EC, 0xffffff, 0xE8407A];
 const SKINS = [0xF2C9A0, 0xE2A878, 0xC68A5A, 0x8D5A3B];
 const sMx = new THREE.Matrix4(), sQ = new THREE.Quaternion(), sP = new THREE.Vector3(), sS = new THREE.Vector3(), sC = new THREE.Color();
 const sPut = (im, n, x, y, z, sx, sy, sz, col) => { sP.set(x * M_U, y * M_U, z * M_U); sS.set(sx * M_U, sy * M_U, sz * M_U);
   im.setMatrixAt(n, sMx.compose(sP, sQ, sS)); if (col !== undefined) im.setColorAt(n, sC.set(col)); };
+// 📡 race radar: the runner you watch in the middle, the closest 6 behind (left) and 6 ahead (right), on a distance scale
+// that squeezes far ones in (so someone 300 km away still shows up), each with their @ and how far; tap one to watch them
+const kmTxt = (x) => (x < 1 ? `${Math.round(x * 1000)} m` : x < 100 ? `${x.toFixed(1).replace('.', ',')} km` : `${fmt(x)} km`);
+let radarT = 0, radarShown = null;
+// the top stacks like the bottom: buttons, then the radar (when it shows), then the card and the board, never on top of each other
+function layoutTop() {
+  const vb = document.getElementById('views').getBoundingClientRect().bottom + 8, rd = document.getElementById('radar');
+  rd.style.top = vb + 'px';
+  const below = (rd.style.display === 'block' ? vb + rd.offsetHeight : vb) + 8;
+  for (const id of ['card', 'board']) document.getElementById(id).style.top = below + 'px';
+}
+addEventListener('resize', layoutTop);
+function updateRadar(t) {
+  const el = document.getElementById('radar'), show = !!(live && focused && mode !== 'space');
+  el.style.display = show ? 'block' : 'none';
+  if (show !== radarShown) { radarShown = show; layoutTop(); }
+  if (!show || t - radarT < 0.5) return; radarT = t; layoutTop();
+  const me0 = live.g.userData.r, k0 = kmNow(me0), i0 = RUN.indexOf(me0);
+  const ahead = RUN.slice(Math.max(0, i0 - 6), i0).reverse(), behind = RUN.slice(i0 + 1, i0 + 7);
+  const all = [...ahead.map((r) => [r, kmNow(r) - k0]), ...behind.map((r) => [r, kmNow(r) - k0])];
+  const maxD = Math.max(1, ...all.map(([, d]) => Math.abs(d))), W = el.clientWidth / 2 - 22;
+  const X = (d) => el.clientWidth / 2 + Math.sign(d) * W * Math.log10(1 + Math.abs(d) * 9 / maxD);
+  let h = `<span class="d me" style="left:${el.clientWidth / 2}px" title="@${me0.user}"></span><span class="t up" style="left:${el.clientWidth / 2}px"><b>@${me0.user}</b></span>`;
+  all.forEach(([r, d], j) => { const x = X(d), near = j === 0 || j === ahead.length;           // names for the closest one on each side
+    h += `<span class="d ${isRunning(r) ? 'run' : ''}" style="left:${x}px" data-u="${r.user}" title="@${r.user} · ${kmTxt(Math.abs(d))}"></span>`;
+    if (near) h += `<span class="t ${d > 0 ? '' : ''}" style="left:${THREE.MathUtils.clamp(x, 60, el.clientWidth - 60)}px">${d > 0 ? '⬆️' : '⬇️'} @${r.user} · ${kmTxt(Math.abs(d))}</span>`; });
+  if (!ahead.length) h += `<span class="t" style="left:${el.clientWidth - 70}px">🏆 va primero</span>`;
+  document.getElementById('rdots').innerHTML = h;
+}
+document.getElementById('rdots').addEventListener('click', (e) => { const u = e.target.dataset && e.target.dataset.u; if (u) { select(u); setMode('run'); updateWatch(); } });
 // 👟 who is around: the runner just ahead and just behind (and how far), and how many are within 300 m
 let nearT = 0;
 function updateNear(t, on) {
@@ -956,9 +1016,9 @@ function updateNear(t, on) {
 }
 function updateStreet(t) {
   const on = !!(live && focused && camera.position.distanceTo(controls.target) < STREET_D);
-  street.grp.visible = on; road.visible = !on; street.boards.forEach((o) => (o.userData.on = on)); updateNear(t, on);
+  street.grp.visible = on; road.visible = !on; street.boards.forEach((o) => (o.userData.on = on)); if (!on) street.far.forEach((o) => (o.userData.on = false)); updateNear(t, on);
   // lanes at human scale: the followed runner keeps their spot, everyone else moves into the 5 real lanes around them
-  const base = on ? LAT + (laneOf(live.g.userData.r) - LAT) * LANE_SCALE - (laneOf(live.g.userData.r) - LAT) / LANE_SPAN * STREET_HALF : null;
+  const base = on ? baseFor(live.g.userData.r) : null;
   if (base !== streetBase) { streetBase = base; if (live) live.nearAt = 0; street.g = null; }
   if (!on) return;
   const g = live.g, r = g.userData.r, km = kmAt(r, live.tSim);
@@ -981,6 +1041,12 @@ function updateStreet(t) {
           .multiply(new THREE.Matrix4().makeTranslation(s * 0.55, 0, 0)).multiply(new THREE.Matrix4().makeScale(1.1, 1, 1));
         street.gulls.setMatrixAt(ng++, m); } } }
   street.gulls.count = ng; street.gulls.instanceMatrix.needsUpdate = true;
+  // 🏳️ the runners ahead who are too far to see float as signs further up the road, with their @ and how far
+  const rz0 = (kmAt(r, live.tSim) - street.km) * 1000, i0 = RUN.indexOf(r), k0 = kmNow(r);
+  const ahead = RUN.slice(Math.max(0, i0 - 5), i0).reverse().filter((x) => kmNow(x) - k0 > 0.3);
+  street.far.forEach((o, j) => { const x = ahead[j]; o.userData.on = !!x; if (!x) return;
+    o.position.set(((streetLat(x) - streetBase) * 111195) * M_U, (4 + j * 1.6) * M_U, (rz0 + 140 + j * 55) * M_U);
+    o.element.innerHTML = `⬆️ @${x.user}<br><small>${kmTxt(kmNow(x) - k0)} adelante</small>`; });
 }
 function layStreet(g, r, km) {
   street.g = g; street.km = km;
@@ -1490,6 +1556,7 @@ function stepLive() {
   const lookFor = () => P.clone().addScaledVector(east, dist * 0.16).addScaledVector(up, Math.min(dist * 0.067, 0.002));
   if (live.cut) {                                                   // first shot (or another runner chosen)
     live.cut = false; live.glide = null; live.free = false; followBtn();
+    if (streetBase !== null) { streetBase = baseFor(live.g.userData.r); street.g = null; }   // up close already: lanes around the new runner first
     placeRunner(live.g, kmAtT(live.g), t); live.nearAt = 0;          // from far away they are placed once a second: aim at where they are now
     const A = live.angle || ANGLES[0], nn = A.street && camera.aspect < 1 ? A.n * 0.35 : A.n;   // on a vertical phone: right behind them
     const off = up.clone().multiplyScalar(A.u).addScaledVector(north, nn).addScaledVector(east, A.e).normalize();
@@ -1543,7 +1610,7 @@ document.getElementById('cx').onclick = () => { document.getElementById('card').
 document.getElementById('home').onclick = () => flyHome();
 
 // quick camera buttons
-document.getElementById('vLead').onclick = () => { stopTour(); select(RUN[0].user); if (mode === 'route' || mode === 'space') setMode('route'); };
+document.getElementById('vLead').onclick = () => { stopTour(); select(RUN[0].user); setMode('run'); };
 const step = (d) => { const i = selected ? RUN.findIndex((r) => r.user === selected.userData.r.user) : -1;
   select(RUN[(i + d + RUN.length) % RUN.length].user); };
 document.getElementById('vPrev').onclick = () => { stopTour(); step(-1); };
@@ -1633,7 +1700,7 @@ document.querySelectorAll('#dock button').forEach((b) => (b.onclick = () => setM
 document.querySelectorAll('#aList button').forEach((b) => (b.onclick = () => { markMode(+b.dataset.a === 5 ? 'run' : 'tv'); useAngle(+b.dataset.a); }));
 // 👀 who you are watching, with ◀ ▶ to go through the ranking (keeping the same way of watching)
 function updateWatch() { const g = watched(); if (g) $('wName').textContent = `👀 #${g.userData.r.pos} @${g.userData.r.user}`; }
-const hop = (d) => { stopTour(); step(d); if (mode === 'route' || mode === 'space') setMode('route'); updateWatch(); };
+const hop = (d) => { stopTour(); step(d); setMode('run'); updateWatch(); };   // straight down to the track, watching them run
 document.getElementById('wPrev').onclick = () => hop(-1);
 document.getElementById('wNext').onclick = () => hop(1);
 setInterval(updateWatch, 500);
@@ -1809,6 +1876,10 @@ function renderEnergy() {
   }));
 }
 $('vEnergy').onclick = () => { $('energy').style.display = 'grid'; renderEnergy(); loadEnergy(); };
+// ❓ how it works
+$('vHow').onclick = () => { $('hvideo').href = window.LGV.latest || IG; $('how').style.display = 'grid'; };
+$('hx').onclick = () => ($('how').style.display = 'none');
+$('how').onclick = (e) => { if (e.target.id === 'how') $('how').style.display = 'none'; };
 $('ex').onclick = () => ($('energy').style.display = 'none');
 $('energy').onclick = (e) => { if (e.target.id === 'energy') $('energy').style.display = 'none'; };
 if (!ONLINE) $('vEnergy').style.display = 'none';
@@ -1970,7 +2041,7 @@ renderer.setAnimationLoop(() => {
     if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay;
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); }); }
-  updateStreaks(t); updateStreet(t);
+  updateStreaks(t); updateStreet(t); updateRadar(t);
   { // the camera's near/far planes follow the zoom: down at human scale it needs to see things a metre away
     // (a tight near/far range keeps the depth precise, so clothes and bib never flicker through the shirt)
     const cdn = camera.position.distanceTo(controls.target), st = cdn < STREET_D;
