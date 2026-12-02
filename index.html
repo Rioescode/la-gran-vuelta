@@ -65,7 +65,7 @@
   #verify .btns button { flex:1; padding:11px 6px; font:900 15px "Arial Black", sans-serif; border:4px solid var(--ink); border-radius:14px; cursor:pointer; }
   #vsent { color:#fff; background:var(--ink); } #vnot { background:#eee; color:var(--ink); }
   .iam { display:block; width:100%; margin-top:8px; padding:9px; font:900 15px "Arial Black", sans-serif; color:var(--ink); background:var(--yellow); border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; }
-  #sprintBtn { display:block; width:100%; margin-top:6px; background:linear-gradient(90deg,#FF5A1F,#FFB01F); color:#fff; font:900 12px "Arial Black", sans-serif;
+  #sprintBtn { display:none; width:100%; margin-top:8px; background:linear-gradient(90deg,#FF5A1F,#FFB01F); color:#fff; font:900 12px "Arial Black", sans-serif;
     -webkit-text-stroke:3px var(--ink); paint-order:stroke; }
   #sprintBtn:disabled { background:#D9D3E6; -webkit-text-stroke:0; color:#6A6094; cursor:default; }
   .mine { display:none; margin-top:8px; padding:6px 10px; text-align:center; font:bold 14px Verdana, sans-serif; background:#B9FFB0; border:3px solid var(--ink); border-radius:12px; }
@@ -359,7 +359,7 @@
   <div class="medals" id="cmedals"></div>
   <span class="state" id="cstate"></span> <span class="state" id="cmove"></span>
   <button id="share">📸 COMPARTIR MI CORREDOR</button>
-  <div class="mine" id="cmine">✅ Este es tu corredor <button id="myLink" class="ebtn">🔗 MI LINK PERSONAL</button><button id="sprintBtn" class="ebtn">🚀 SPRINT</button></div><button class="iam" id="iam">✋ SOY YO · VERIFICARME</button></div>
+  <div class="mine" id="cmine">✅ Este es tu corredor <button id="myLink" class="ebtn">🔗 MI LINK PERSONAL</button></div><button id="sprintBtn" class="ebtn">🚀 SPRINT</button><button class="iam" id="iam">✋ SOY YO · VERIFICARME</button></div>
 <div id="ghostcard" class="chip"><span class="x" id="gx">✕</span>
   <div class="pos">¿Todavía no corres?</div><div class="who" id="gwho"></div>
   <p>Este corredor gris en CDMX <b>podrías ser tú</b>. Entrar es así:</p>
@@ -1765,7 +1765,9 @@ function stateTxt(r) {
 }
 // 🚀 the sprint button, on your own runner's card
 function sprintBtn(r) {
-  const b = document.getElementById('sprintBtn'); if (!b || me !== r.user) return;
+  const b = document.getElementById('sprintBtn'); if (!b) return;
+  b.style.display = !me || me === r.user ? 'block' : 'none';         // not verified: shown on every card, and asks to verify
+  if (me !== r.user) { b.disabled = false; b.textContent = '🚀 SPRINT · quema 50 h → 1 h a 120 km/h'; return; }
   const sp = sprintNow(r), left = tankLeft(r) / 60;
   b.disabled = !!sp || sprintToday(r) || left < SPRINT_H;
   b.textContent = sp ? `🚀 EN SPRINT · quedan ${Math.max(1, Math.round(sp[1] - nowMin()))} min`
@@ -1774,7 +1776,8 @@ function sprintBtn(r) {
     : '🚀 SPRINT · quema 50 h → 1 h a 120 km/h';
 }
 async function doSprint() {
-  const r = RUN.find((x) => x.user === me); if (!r || !token) return toast('🔒 Primero verifica tu @', 3000);
+  if (!me || !token) { toast('🔒 Para usar el 🚀 SPRINT primero verifica que este corredor eres tú', 4500); document.getElementById('iam').click(); return; }
+  const r = RUN.find((x) => x.user === me); if (!r) return toast('🔒 Primero verifica tu @', 3000);
   const left = tankLeft(r) / 60;
   if (left < SPRINT_H) return toast(`🚀 Necesitas ${SPRINT_H} h en el tanque (tienes ${Math.floor(left)} h)`, 4000);
   if (!confirm(`🚀 ¿Quemar ${SPRINT_H} horas de tu tanque para correr 1 hora a ${SPRINT_KMH} km/h?\n\nTe quedarán ${fmtLeft((left - SPRINT_H) * 60)} en el tanque. Solo puedes usar 1 sprint al día.`)) return;
