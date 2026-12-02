@@ -422,8 +422,10 @@ def update_kings(rows, since, save=True):
         key = d.isoformat()
         if key not in kings:
             a = datetime.datetime(d.year, d.month, d.day, tzinfo=CDMX).timestamp(); b = a + 86400
-            best = max(((km_at(r["segs"], b) - km_at(r["segs"], a), r["user"]) for r in rows if r.get("segs")), default=None)
+            # a tie (several ran the whole 24 h) goes to whoever is further ahead in the race at the end of the day
+            best = max(((round(km_at(r["segs"], b) - km_at(r["segs"], a), 3), km_at(r["segs"], b), r["user"]) for r in rows if r.get("segs")), default=None)
             if best and best[0] > 0:
+                best = (best[0], best[2])
                 kings[key] = [best[1], round(best[0], 1)]
                 print(f"👑 Rey del día {key}: @{best[1]} con {best[0]:,.0f} km")
         d += datetime.timedelta(days=1)
