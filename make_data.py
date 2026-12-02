@@ -19,13 +19,26 @@ MEDAL_PLACES = [(314, "VERACRUZ"), (994, "MÉRIDA"), (1750, "LA HABANA"), (2803,
                 (16412, "OMÁN"), (17991, "MUMBAI"), (20146, "MYANMAR"), (21035, "LAOS"), (23303, "FILIPINAS"), (26251, "ISLAS MARIANAS"), (28745, "ISLA WAKE"), (31598, "ATOLÓN JOHNSTON"), (33269, "HAWÁI"), (38586, "REVILLAGIGEDO"), (39260, "PUERTO VALLARTA")]
 
 
+# ❤️ TURBO: ventanas (inicio, fin) en segundos epoch en las que todo el que corre va al doble (80 km/h).
+# ig_sync.py las llena desde boosts.json antes de calcular; vacías = sin turbo.
+TURBOS = []
+
+
+def run_pieces(a, b):
+    """Un tramo corriendo, partido donde empiezan y terminan los turbos (dentro de ellos va al doble)."""
+    if b <= a:
+        return []
+    cuts = sorted({a, b, *[x for w in TURBOS for x in w if a < x < b]})
+    return [(p, q, RUN_KMH * (2 if any(s <= p and q <= e for s, e in TURBOS) else 1)) for p, q in zip(cuts, cuts[1:])]
+
+
 def pieces(segs):
     """El recorrido en trozos (desde, hasta, km/h): corre en cada tramo, camina entre tramos y al final."""
     out, t = [], segs[0][0]
     for s, e in segs:
         if s > t:
             out.append((t, s, WALK_KMH))
-        out.append((max(s, t), e, RUN_KMH))
+        out.extend(run_pieces(max(s, t), e))
         t = max(t, e)
     out.append((t, float("inf"), WALK_KMH))
     return out
@@ -53,7 +66,7 @@ def reached_at(segs, k):
         km += step
 
 
-def build(rows, source, updated=None, latest=None, latest_time=None):
+def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None):
     """rows: lista ordenada con pos, user, comments, km, last y (si viene de Instagram) segs."""
     now = time.time()
     runners = []
@@ -100,6 +113,10 @@ def build(rows, source, updated=None, latest=None, latest_time=None):
         out["latest"] = latest
     if updated:  # solo los datos de Instagram dicen "actualizado hace…"; los conteos a mano no
         out["updated"] = updated
+    if boosts:  # ❤️ likes / 📤 compartidos de la comunidad: turbos y horas para todos (en minutos, como los segs)
+        out["boosts"] = {k: boosts[k] for k in ("likes", "likes_new", "likes_step", "shares", "shares_new", "shares_step") if k in boosts}
+        out["boosts"]["turbos"] = [[int(s // 60), int(e // 60)] for s, e in TURBOS]
+        out["boosts"]["share_hours"] = [int(t // 60) for t in boosts.get("share_hours", [])]
     p = HERE / "data.js"
     p.write_text("window.LGV = " + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
     return out

@@ -109,6 +109,22 @@
     /* phone: keep the runner in view — the card shows just position + name, the board just its tabs until you tap */
     #card:not(.open) .row, #card:not(.open) #cstate { display:none !important; } #card:not(.open) .pos { font-size:15px !important; }
     #board.mini #list li { display:none; } #board.mini #list::after { content:"▾ VER TOP 10"; } }
+  /* 🔥 turbo on screen: speed lines rushing in from the edges and a warm glow */
+  #turboFx { position:fixed; inset:0; z-index:5; pointer-events:none; display:none;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(255,106,26,.38) 78%, rgba(255,60,0,.6) 100%); }
+  #turboFx::before { content:""; position:absolute; inset:-20%; opacity:.9;
+    background: repeating-conic-gradient(from 0deg at 50% 55%, rgba(255,255,255,.0) 0deg 4deg, rgba(255,240,210,.85) 4deg 4.8deg, rgba(255,255,255,0) 4.6deg 9deg);
+    -webkit-mask: radial-gradient(circle at 50% 55%, transparent 32%, #000 70%); mask: radial-gradient(circle at 50% 55%, transparent 32%, #000 70%);
+    animation: rush .35s linear infinite; }
+  @keyframes rush { from { transform:scale(1) rotate(0deg); } to { transform:scale(1.06) rotate(2deg); } }
+  body.turbo #turboFx { display:block; }
+  #intro .turboBig { font:900 clamp(40px,9vw,96px) "Arial Black", sans-serif; color:#FFD23F; text-align:center; -webkit-text-stroke:12px var(--ink); paint-order:stroke;
+    animation: turboIn 3.8s ease-out both; line-height:1; }
+  #intro .turboBig small { display:block; margin-top:8px; font:900 clamp(14px,3vw,26px) "Arial Black", sans-serif; color:#fff; -webkit-text-stroke:6px var(--ink); }
+  @keyframes turboIn { 0% { opacity:0; transform:scale(.4) rotate(-6deg); } 12% { opacity:1; transform:scale(1.15) rotate(2deg); } 20% { transform:scale(1) rotate(0); }
+    80% { opacity:1; } 100% { opacity:0; transform:scale(1.05); } }
+  #boost { display:none; padding:5px 12px; font:900 12px "Arial Black", sans-serif; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #boost.on { background:linear-gradient(90deg,#FF5A2A,#FFD23F); color:#fff; -webkit-text-stroke:3px var(--ink); paint-order:stroke; animation:pulse 1s ease-in-out infinite; }
   .sealife { font-size:22px; line-height:1; pointer-events:none; filter:drop-shadow(0 2px 0 rgba(26,10,16,.45)); animation:bob 4s ease-in-out infinite; }
   @keyframes bob { 0%,100% { translate:0 0; } 50% { translate:0 -5px; } }
   .lbl.nextstop { background:var(--yellow); font:900 13px "Arial Black", sans-serif; text-align:center; line-height:1.2; }
@@ -255,7 +271,7 @@
 <div id="views"><button class="chip" id="vHow">❓ ¿CÓMO FUNCIONA?</button><button class="chip" id="vEnergy">⚡ ENERGÍA</button><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vLive">📺 EN VIVO</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="vDream">👻 ¿DÓNDE IRÍA YO?</button><button class="chip" id="meChip"></button></div>
 <div id="toast" class="chip"></div>
 <button id="fresh" class="chip">🔄 Hay datos nuevos · toca para actualizar</button>
-<div id="hud"><div id="watch" class="chip"><button id="wPrev" title="Corredor anterior">◀</button><span id="wName">👀 —</span><button id="wNext" title="Siguiente corredor">▶</button></div><div id="clock" class="chip"></div></div>
+<div id="boost" class="chip"></div><div id="hud"><div id="watch" class="chip"><button id="wPrev" title="Corredor anterior">◀</button><span id="wName">👀 —</span><button id="wNext" title="Siguiente corredor">▶</button></div><div id="clock" class="chip"></div></div>
 <div id="dock">
   <button data-mode="space"><i>🌍</i><b>DESDE EL ESPACIO</b><small>el mundo entero</small></button>
   <button data-mode="route"><i>🗺️</i><b>POR DÓNDE VA</b><small>su tramo y la próxima parada</small></button>
@@ -263,7 +279,7 @@
 </div>
 <button id="vFollow" class="chip"></button>
 <div id="angles"><button class="chip" id="aMenu">🎬 CÁMARAS</button><span id="aList"><button class="chip" data-a="0">LADO</button><button class="chip" data-a="1">FRENTE</button><button class="chip" data-a="3">DETRÁS</button><button class="chip" data-a="2">ARRIBA</button><button class="chip" data-a="4">RAS DEL SUELO</button><button class="chip" data-a="5">👟 A PIE DE PISTA</button></span></div>
-<div id="intro"></div><div id="near" class="chip"></div>
+<div id="intro"></div><div id="turboFx"></div><div id="near" class="chip"></div>
 <div id="radar" class="chip"><div class="rtrack"></div><span class="rside l">◀ ATRÁS</span><span class="rside r">ADELANTE ▶</span><div id="rdots"></div></div>
 <div id="welcome" class="chip"><span id="wx">✕</span><div class="wh">👋 ¡Bienvenido a La Gran Vuelta!</div>
   <p>Una carrera de verdad alrededor del mundo: <b>cada comentario en @lagranvuelta_ = 1 hora corriendo</b> a 40 km/h.</p>
@@ -287,6 +303,7 @@
   <div class="esec"><b>💬 Comenta = 1 hora corriendo</b><p>Cada comentario en los videos llena <b>1 hora</b> el tanque de tu corredor: corre a <b>40 km/h</b> en tiempo real. Sin horas en el tanque camina a 10 km/h, pero <b>nunca se detiene</b>.</p>
     <a id="hvideo" class="ebtn big" target="_blank" rel="noopener">💬 COMENTAR EN EL ÚLTIMO VIDEO</a></div>
   <div class="esec"><b>🏅 Medallas</b><p>Los 3 primeros en llegar a cada ciudad o isla de la ruta se llevan su medalla para siempre.</p></div>
+  <div class="esec"><b>❤️ Likes y 📤 compartidos ayudan a todos</b><p>Cada <b>500 likes nuevos</b> → <b>🔥 TURBO x2</b> durante 1 hora: todos los que tengan horas en el tanque corren a <b>80 km/h</b>. Cada <b>100 compartidos nuevos</b> → <b>+1 hora</b> en el tanque de todos los corredores.</p></div>
   <div class="esec"><b>⚡ Energía extra en la web</b><p>Verifica tu @ y gana horas: recarga diaria, invitar amigos y la predicción de quién irá #1.</p></div>
   <div class="esec"><b>👀 Cómo ver tu corredor</b><p>🌍 <b>Desde el espacio</b> · 🗺️ <b>Por dónde va</b> · 🏃 <b>Verlo correr</b> a pie de pista · 🎥 <b>Como en la tele</b>. Busca tu @ arriba; el radar te dice quién va adelante y atrás.</p></div>
 </div></div>
@@ -327,13 +344,17 @@ const RUN = window.LGV.runners;
 const RUN_KM = 40, WALK_KMH = 10;  // series rule (2026-12-01): running = 40 km/h, walking = 10 km/h
 const nowMin = () => Date.now() / 60000;
 function kmNow(r) { return kmAt(r, nowMin()); }
+// ❤️ community TURBO windows [start, end] in minutes: whoever is running goes at double speed inside them
+const BOOSTS = window.LGV.boosts || {}, TURBOS = BOOSTS.turbos || [];
+const turboMin = (a, b) => { let m = 0; for (const [s, e] of TURBOS) m += Math.max(0, Math.min(b, e) - Math.max(a, s)); return m; };
+const turboNow = () => { const t = nowMin(); return TURBOS.find(([s, e]) => t >= s && t < e) || null; };
 function kmAt(r, t) {
   if (!r.segs) return r.since ? Math.max(0, (t - Date.parse(r.since) / 60000) / 60 * WALK_KMH) : r.km;
   let km = 0, at = r.segs[0][0];
   for (const [s, e] of r.segs) {
     if (t <= at) break;
     if (s > at) { km += (Math.min(t, s) - at) / 60 * WALK_KMH; at = s; }
-    if (t > at) km += (Math.min(t, e) - at) / 60 * RUN_KM;
+    if (t > at) km += (Math.min(t, e) - at) / 60 * RUN_KM + turboMin(at, Math.min(t, e)) / 60 * RUN_KM;   // ❤️ turbo: double
     at = Math.max(at, e);
   }
   if (t > at) km += (t - at) / 60 * WALK_KMH;
@@ -975,6 +996,23 @@ const SKINS = [0xF2C9A0, 0xE2A878, 0xC68A5A, 0x8D5A3B];
 const sMx = new THREE.Matrix4(), sQ = new THREE.Quaternion(), sP = new THREE.Vector3(), sS = new THREE.Vector3(), sC = new THREE.Color();
 const sPut = (im, n, x, y, z, sx, sy, sz, col) => { sP.set(x * M_U, y * M_U, z * M_U); sS.set(sx * M_U, sy * M_U, sz * M_U);
   im.setMatrixAt(n, sMx.compose(sP, sQ, sS)); if (col !== undefined) im.setColorAt(n, sC.set(col)); };
+// 🔥 TURBO effect: fire streaks and sparks on the runners, speed lines and a warm glow on the screen, and a big banner when it starts
+let TURBO_ON = false;
+function turboAnnounce() {
+  const box = document.getElementById('intro'), tw = turboNow(), m = tw ? Math.max(1, Math.round(tw[1] - nowMin())) : 60;
+  box.innerHTML = `<span class="turboBig">🔥 ¡TURBO x2! 🔥<small>todos los que corren van a 80 km/h · ${m} min</small></span>`; box.style.display = 'grid';
+  clearTimeout(turboAnnounce.t); turboAnnounce.t = setTimeout(() => { if (!intro) box.style.display = 'none'; }, 3800);
+}
+// 🔥 community boosts chip: the TURBO while it lasts, otherwise how many likes (and shares) are missing for the next one
+function updateBoost() {
+  const el = document.getElementById('boost'); if (BOOSTS.likes == null) return;
+  const tw = turboNow(), n = (x) => Number(x).toLocaleString('es-MX');
+  if (tw) { const m = Math.max(1, Math.round(tw[1] - nowMin())); el.textContent = `🔥 TURBO x2 · todos a 80 km/h · quedan ${m} min`; el.classList.add('on'); }
+  else { el.classList.remove('on'); const step = BOOSTS.likes_step || 500, left = step - ((BOOSTS.likes_new || 0) % step);
+    el.textContent = `❤️ faltan ${n(left)} likes para 🔥 TURBO x2` + (BOOSTS.shares != null ? ` · 📤 faltan ${n((BOOSTS.shares_step || 100) - ((BOOSTS.shares_new || 0) % (BOOSTS.shares_step || 100)))} compartidos para +1 h a todos` : ''); }
+  el.style.display = 'block';
+}
+updateBoost(); setInterval(updateBoost, 15000);
 // 📡 race radar: the runner you watch in the middle, the closest 6 behind (left) and 6 ahead (right), on a distance scale
 // that squeezes far ones in (so someone 300 km away still shows up), each with their @ and how far; tap one to watch them
 const kmTxt = (x) => (x < 1 ? `${Math.round(x * 1000)} m` : x < 100 ? `${x.toFixed(1).replace('.', ',')} km` : `${fmt(x)} km`);
@@ -1132,8 +1170,10 @@ function updateStreaks(t) {
     const list = camera.position.length() - R > 3 || replay ? [] : runners.filter((g) => g.visible && g.userData.running)
       .map((g) => [g, g.getWorldPosition(WP2).distanceToSquared(camera.position)]).sort((a, b) => a[1] - b[1]).slice(0, streaks.length);
     streaks.forEach((s, i) => { const it = list[i]; if (!it) { s.visible = false; return; } if (s.parent !== it[0]) it[0].add(s); s.visible = true; }); }
-  for (const s of streaks) if (s.visible) for (const m of s.userData.lines) { const f = (t * 2.4 + m.userData.ph) % 1;
-    m.position.set(m.userData.x, m.userData.y, -0.8 - f * 3.6); m.scale.z = 0.8 + f * 2.2; m.material.opacity = 0.95 * (1 - f) * Math.min(1, f * 6); }
+  const tb = TURBO_ON, sp = tb ? 4.2 : 2.4, len = tb ? 6.5 : 3.6;    // 🔥 turbo: fire-coloured, longer and faster
+  for (const s of streaks) if (s.visible) for (const m of s.userData.lines) { const f = (t * sp + m.userData.ph) % 1;
+    m.material.color.setHex(tb ? (m.userData.ph % 0.25 < 0.125 ? 0xFF6A1A : 0xFFD23F) : 0xffffff);
+    m.position.set(m.userData.x, m.userData.y, -0.8 - f * len); m.scale.z = (0.8 + f * 2.2) * (tb ? 1.8 : 1); m.material.opacity = 0.95 * (1 - f) * Math.min(1, f * 6); }
 }
 
 // orientation helper: stand on the ground at lat/lon, looking along +east (like the runners)
@@ -1706,7 +1746,7 @@ document.getElementById('wNext').onclick = () => hop(1);
 setInterval(updateWatch, 500);
 // ⬇ one column at the bottom: the row of the moment, who you watch + clock, the four modes, the call to comment
 { const id = (x) => document.getElementById(x), b = document.createElement('div'), ctx = document.createElement('div');
-  b.id = 'bottom'; ctx.id = 'ctx'; ctx.append(id('near'), id('angles'), id('vFollow')); b.append(ctx, id('hud'), id('dock'), id('cta')); document.body.append(b); }
+  b.id = 'bottom'; ctx.id = 'ctx'; ctx.append(id('near'), id('angles'), id('vFollow')); b.append(ctx, id('boost'), id('hud'), id('dock'), id('cta')); document.body.append(b); }
 // on smaller screens the runner card starts compact; a tap opens or closes the rest
 document.getElementById('card').addEventListener('click', (e) => { if (innerWidth <= 1300 && !e.target.closest('button, a, #cx')) document.getElementById('card').classList.toggle('open'); });
 // 📱 on a phone the board starts small (top 3); a tap opens the top 10
@@ -2022,7 +2062,7 @@ renderer.setAnimationLoop(() => {
   // so you can see the gaps between them and how they move
   if (dream) { dream.userData.ring.scale.setScalar(1 + 0.25 * Math.sin(t * 4)); dream.userData.body.position.y = .75 + FEET + 0.2 + 0.15 * Math.sin(t * 2); }
   const camT = camera.position.distanceTo(controls.target);
-  for (const g of [...runners, ghost, ...(dream ? [dream] : [])]) { const u = g.userData, sp = u.running ? 12 : 5, a = Math.sin(t * sp + u.phase);
+  for (const g of [...runners, ghost, ...(dream ? [dream] : [])]) { const u = g.userData, sp = u.running ? (TURBO_ON ? 22 : 12) : 5, a = Math.sin(t * sp + u.phase);
     g.getWorldPosition(WP); const cd = camera.position.distanceTo(WP);
     // EN VIVO: they grow only a little as you back away, so zooming in and out really changes the view
     const k = live && focused ? THREE.MathUtils.clamp(0.009 + (cd - 0.03) * 0.13, 0.004, 0.12) : THREE.MathUtils.clamp(cd * 0.2, 0.004, u.cap);
@@ -2041,6 +2081,9 @@ renderer.setAnimationLoop(() => {
     if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay;
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); }); }
+  { const on = !!turboNow();                                           // 🔥 TURBO in action
+    if (on !== TURBO_ON) { TURBO_ON = on; PUFF_MAT.color.setHex(on ? 0xFF8A2A : 0xF6EAD0); PUFF_MAT.opacity = on ? 0.95 : 0.8;
+      document.body.classList.toggle('turbo', on); if (on) turboAnnounce(); } }
   updateStreaks(t); updateStreet(t); updateRadar(t);
   { // the camera's near/far planes follow the zoom: down at human scale it needs to see things a metre away
     // (a tight near/far range keeps the depth precise, so clothes and bib never flicker through the shirt)
@@ -2071,7 +2114,7 @@ renderer.setAnimationLoop(() => {
       el.textContent = fmtKm(kmNow(r)); el.classList.toggle('run', isRunning(r)); }
     if (t - (odoT || 0) > 0.2) { odoT = t;                          // the meters tick up as they run (11 m every second at 40 km/h)
       for (const g of runners) { const lbl = g.userData.label, r = g.userData.r;
-        if (lbl && lbl.element.style.visibility !== 'hidden') lbl.element.textContent = (isRunning(r) ? '🏃 @' : '🚶 @') + r.user + ' · ' + fmtKm(kmNow(r)) + (isRunning(r) ? ' · 40 km/h' : ' · 10 km/h'); }
+        if (lbl && lbl.element.style.visibility !== 'hidden') lbl.element.textContent = (isRunning(r) ? '🏃 @' : '🚶 @') + r.user + ' · ' + fmtKm(kmNow(r)) + (isRunning(r) ? (turboNow() ? ' · 🔥 80 km/h' : ' · 40 km/h') : ' · 10 km/h'); }
       document.querySelectorAll('#board li[data-live="1"]').forEach((li) => { const r = RUN.find((x) => x.user === li.dataset.user);
         if (r) li.querySelector('.k').textContent = kmNow(r).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' km'; });
     } }

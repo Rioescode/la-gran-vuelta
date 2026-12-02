@@ -21,6 +21,7 @@ from collections import defaultdict
 HERE = pathlib.Path(__file__).parent
 sys.path.insert(0, str(HERE))
 from make_data import build, ACCOUNT, km_at, RUN_KMH  # noqa: E402
+import make_data  # noqa: E402  (make_data.TURBOS: the ❤️ turbo windows)
 
 HOUR = 3600  # cada comentario = 1 hora en el tanque
 
@@ -112,7 +113,7 @@ class Api:
                          "(o pon IG_USER_ID en .env).")
 
     def media(self):
-        return list(self.pages(f"{self.ig}/media", {"fields": "id,caption,timestamp,permalink,media_type,comments_count", "limit": 50}))
+        return list(self.pages(f"{self.ig}/media", {"fields": "id,caption,timestamp,permalink,media_type,comments_count,like_count", "limit": 50}))
 
     def comments(self, media_id, stop_before=None):
         """All comments + replies of a post, newest first. With stop_before (a timestamp) it stops
@@ -244,6 +245,53 @@ class MemoryStore(Store):
         return {"rows": [list(v) for v in self.d.values()], "newest": {k: iso(v) for k, v in newest.items()}}
 
 
+# ---------------------------------------------------------------- ❤️ likes and 📤 shares of the community
+# Every 500 new likes  -> TURBO x2 for 1 hour for everyone who has hours in the tank (80 km/h instead of 40).
+# Every 100 new shares -> +1 hour in the tank of every runner.
+# "New" = since the rule started (the counts of the first run are the base). Each event is stored with the time
+# it happened in boosts.json, so km already run never change; turbos in a row follow one another.
+BOOSTS_F = HERE / "boosts.json"
+LIKES_STEP, SHARES_STEP, TURBO_S = 500, 100, HOUR
+LAST_BOOSTS = {}
+
+
+def shares_of(src, posts):
+    """Total shares of the posts, or None when the token can't read insights (needs instagram_manage_insights)."""
+    if not hasattr(src, "get"):
+        return None
+    total = 0
+    for m in posts:
+        try:
+            r = src.get(f"{m['id']}/insights", {"metric": "shares"})
+        except SystemExit:
+            return None
+        total += sum(((d.get("values") or [{}])[0].get("value") or 0) for d in r.get("data", []))
+    return total
+
+
+def update_boosts(src, posts, now, save=True):
+    st = json.load(open(BOOSTS_F, encoding="utf-8")) if BOOSTS_F.exists() else {}
+    likes = sum(int(m.get("like_count") or 0) for m in posts)
+    shares = shares_of(src, posts)
+    base = st.setdefault("base", {})
+    if "likes" not in base:
+        base["likes"], base["likes_since"] = likes, iso(now)
+    if shares is not None and "shares" not in base:
+        base["shares"], base["shares_since"] = shares, iso(now)
+    turbos = st.setdefault("turbos", [])
+    while len(turbos) < max(0, likes - base["likes"]) // LIKES_STEP:   # never taken back if likes go down
+        turbos.append(int(max(now, turbos[-1] + TURBO_S) if turbos else now))
+    sh = st.setdefault("share_hours", [])
+    if shares is not None:
+        while len(sh) < max(0, shares - base["shares"]) // SHARES_STEP:
+            sh.append(int(now))
+    st.update(likes=likes, shares=shares, likes_new=max(0, likes - base["likes"]), likes_step=LIKES_STEP, shares_step=SHARES_STEP,
+              shares_new=None if shares is None else max(0, shares - base["shares"]))
+    if save:
+        BOOSTS_F.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+    return st
+
+
 def standings(src, since, exclude, store, full=False):
     """1) For each post, read from Instagram only the comments newer than the newest one saved
     (minus 10 min) and save them. If the saved total doesn't match Instagram's own total for that post
@@ -304,12 +352,22 @@ def standings(src, since, exclude, store, full=False):
         stamps[u].append((int(t), int(float(h) * HOUR)))
         bonus_h[u] += float(h)
     now = time.time()
+    # ❤️ / 📤 community boosts: turbo windows for the km, and +1 hour for every runner already in the race
+    boosts = update_boosts(src, posts, now, save=not isinstance(store, MemoryStore))
+    LAST_BOOSTS.clear(); LAST_BOOSTS.update(boosts)
+    make_data.TURBOS[:] = [(t, t + TURBO_S) for t in boosts.get("turbos", [])]
+    share_h = defaultdict(float)
+    for t in boosts.get("share_hours", []):
+        for u in per:
+            first = min((x if isinstance(x, int) else x[0]) for x in stamps[u]) if stamps[u] else None
+            if first is not None and first <= t:
+                stamps[u].append((int(t), HOUR)); share_h[u] += 1
     out = []
     for u, vs in per.items():
         n, segs = sum(vs), fill_tank([], stamps[u])
         km = km_at(segs, now)
         ran = sum(max(0, min(e, now) - s) for s, e in segs) / HOUR
-        row = {"user": u, "comments": n, "hours": n + bonus_h.get(u, 0), "km": int(km), "run_km": int(ran * RUN_KMH),
+        row = {"user": u, "comments": n, "hours": n + bonus_h.get(u, 0) + share_h.get(u, 0), "km": int(km), "run_km": int(ran * RUN_KMH),
                "walk_km": int(km - ran * RUN_KMH), "tank_h": round(max(0, segs[-1][1] - now) / HOUR, 1),
                "since": iso(min(x if isinstance(x, int) else x[0] for x in stamps[u])), "last": vs[-1], "segs": segs,
                "bonus_h": bonus_h.get(u, 0)}
@@ -390,14 +448,18 @@ def main():
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
     same = lambda rs: sorted((r["user"], r["comments"], r.get("bonus_h", 0)) for r in rs)   # energy from the website also counts as a change
-    if same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts):
+    boosts = {k: LAST_BOOSTS.get(k) for k in ("likes", "shares", "turbos", "share_hours")}
+    if same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts) and prev.get("boosts") == boosts:
         print(f"Sin comentarios nuevos: el globo se queda como estaba ({len(rows)} corredores).")
         return
     live = {"source": f"Instagram @{me.get('username')} ({len(posts)} posts desde {since})", "rule": "1 comentario = 1 hora corriendo a 40 km/h; sin horas camina a 10 km/h",
             "updated": now, "runners": len(rows), "posts": [{"n": i + 1, "id": m["id"], "date": m["timestamp"], "url": m.get("permalink")} for i, m in enumerate(posts)],
-            "standings": rows}
+            "boosts": boosts, "standings": rows}
     (HERE / "standings_live.json").write_text(json.dumps(live, ensure_ascii=False, indent=1), encoding="utf-8")
-    build(rows, "instagram", now, posts[-1].get("permalink"), epoch(posts[-1]["timestamp"]))
+    build(rows, "instagram", now, posts[-1].get("permalink"), epoch(posts[-1]["timestamp"]), LAST_BOOSTS)
+    b = LAST_BOOSTS
+    print(f"❤️ {b.get('likes')} likes (+{b.get('likes_new')} nuevos, {len(b.get('turbos', []))} turbos) · "
+          f"📤 {'sin permiso para leer compartidos' if b.get('shares') is None else str(b.get('shares')) + ' compartidos'}")
     print(f"@{me.get('username')}: {len(posts)} posts, {len(rows)} corredores, {sum(r['comments'] for r in rows)} comentarios.")
     for r in rows[:5]:
         print(f"  #{r['pos']} @{r['user']}: {r['comments']} {'comentario' if r['comments'] == 1 else 'comentarios'} = {r['km']:,} km")
