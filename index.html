@@ -65,6 +65,9 @@
   #verify .btns button { flex:1; padding:11px 6px; font:900 15px "Arial Black", sans-serif; border:4px solid var(--ink); border-radius:14px; cursor:pointer; }
   #vsent { color:#fff; background:var(--ink); } #vnot { background:#eee; color:var(--ink); }
   .iam { display:block; width:100%; margin-top:8px; padding:9px; font:900 15px "Arial Black", sans-serif; color:var(--ink); background:var(--yellow); border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; }
+  #sprintBtn { display:block; width:100%; margin-top:6px; background:linear-gradient(90deg,#FF5A1F,#FFB01F); color:#fff; font:900 12px "Arial Black", sans-serif;
+    -webkit-text-stroke:3px var(--ink); paint-order:stroke; }
+  #sprintBtn:disabled { background:#D9D3E6; -webkit-text-stroke:0; color:#6A6094; cursor:default; }
   .mine { display:none; margin-top:8px; padding:6px 10px; text-align:center; font:bold 14px Verdana, sans-serif; background:#B9FFB0; border:3px solid var(--ink); border-radius:12px; }
   #meChip { display:none; background:#B9FFB0; }
   #vEnergy { background:#B9FFB0; }
@@ -356,7 +359,7 @@
   <div class="medals" id="cmedals"></div>
   <span class="state" id="cstate"></span> <span class="state" id="cmove"></span>
   <button id="share">📸 COMPARTIR MI CORREDOR</button>
-  <div class="mine" id="cmine">✅ Este es tu corredor <button id="myLink" class="ebtn">🔗 MI LINK PERSONAL</button></div><button class="iam" id="iam">✋ SOY YO · VERIFICARME</button></div>
+  <div class="mine" id="cmine">✅ Este es tu corredor <button id="myLink" class="ebtn">🔗 MI LINK PERSONAL</button><button id="sprintBtn" class="ebtn">🚀 SPRINT</button></div><button class="iam" id="iam">✋ SOY YO · VERIFICARME</button></div>
 <div id="ghostcard" class="chip"><span class="x" id="gx">✕</span>
   <div class="pos">¿Todavía no corres?</div><div class="who" id="gwho"></div>
   <p>Este corredor gris en CDMX <b>podrías ser tú</b>. Entrar es así:</p>
@@ -405,6 +408,7 @@
     <a id="hvideo" class="ebtn big" target="_blank" rel="noopener">💬 COMENTAR EN EL ÚLTIMO VIDEO</a></div>
   <div class="esec"><b>🏅 Medallas</b><p>Los 3 primeros en llegar a cada ciudad o isla de la ruta se llevan su medalla para siempre.</p></div>
   <div class="esec"><b>❤️ Likes y 📤 compartidos ayudan a todos</b><p>Cada <b>500 likes nuevos</b> → <b>🔥 TURBO x2</b> durante 1 hora: todos los que tengan horas en el tanque corren a <b>80 km/h</b>. Cada <b>100 compartidos nuevos</b> → <b>+1 hora</b> en el tanque de todos los corredores.</p></div>
+  <div class="esec"><b>🚀 Sprint</b><p>Si estás verificado y tienes <b>50 horas</b> en el tanque, puedes quemarlas para correr <b>1 hora a 120 km/h</b> (el triple). Sale caro: pierdes km en total, pero sirve para <b>llegar primero</b> a una medalla, ganar el 👑 Rey del día o rebasar a alguien justo a tiempo. Solo <b>1 sprint al día</b>. Está en tu ficha.</p></div>
   <div class="esec"><b>👑 Rey del día</b><p>Quien corre más km en un día (hora de CDMX) se lleva la corona de ese día. Sale en su ficha para siempre.</p></div>
   <div class="esec"><b>⚡ Energía extra en la web</b><p>Verifica tu @ y gana horas: recarga diaria, invitar amigos y la predicción de quién irá #1.</p></div>
   <div class="esec"><b>👀 Cómo ver tu corredor</b><p>🌍 <b>Desde el espacio</b> · 🗺️ <b>Por dónde va</b> · 🏃 <b>Verlo correr</b> a pie de pista · 🎥 <b>Como en la tele</b>. Busca tu @ arriba; el radar te dice quién va adelante y atrás.</p></div>
@@ -453,10 +457,11 @@ const turboNow = () => { const t = nowMin(); return TURBOS.find(([s, e]) => t >=
 function kmAt(r, t) {
   if (!r.segs) return r.since ? Math.max(0, (t - Date.parse(r.since) / 60000) / 60 * WALK_KMH) : r.km;
   let km = 0, at = r.segs[0][0];
-  for (const [s, e] of r.segs) {
+  for (const [s, e, x] of r.segs) {
     if (t <= at) break;
     if (s > at) { km += (Math.min(t, s) - at) / 60 * WALK_KMH; at = s; }
-    if (t > at) km += (Math.min(t, e) - at) / 60 * RUN_KM + turboMin(at, Math.min(t, e)) / 60 * RUN_KM;   // ❤️ turbo: double
+    if (t > at) km += x ? (Math.min(t, e) - at) / 60 * RUN_KM * x                                     // 🚀 sprint: triple
+      : (Math.min(t, e) - at) / 60 * RUN_KM + turboMin(at, Math.min(t, e)) / 60 * RUN_KM;   // ❤️ turbo: double
     at = Math.max(at, e);
   }
   if (t > at) km += (t - at) / 60 * WALK_KMH;
@@ -464,6 +469,12 @@ function kmAt(r, t) {
 }
 const tankLeft = (r) => (r.segs ? Math.max(0, r.segs[r.segs.length - 1][1] - nowMin()) : 0); // minutes
 const isRunning = (r) => tankLeft(r) > 0;
+// 🚀 SPRINT: burn 50 hours of the tank to run 1 hour at 120 km/h (once a day, Mexico City time)
+const SPRINT_H = 50, SPRINT_KMH = 120;
+const sprintNow = (r, t = nowMin()) => (r.segs ? r.segs.find((g) => g[2] && t >= g[0] && t < g[1]) || null : null);
+const cdmxDay = (min) => new Date(min * 60000 - 6 * 3600000).toISOString().slice(0, 10);
+const sprintToday = (r) => !!(r.segs && r.segs.some((g) => g[2] && cdmxDay(g[0]) === cdmxDay(nowMin())));
+const speedTxt = (r) => (sprintNow(r) ? ' · 🚀 120 km/h' : isRunning(r) ? (turboNow() ? ' · 🔥 80 km/h' : ' · 40 km/h') : ' · 10 km/h');
 const fmtLeft = (m) => { const h = Math.floor(m / 60), d = Math.floor(h / 24);
   return d >= 1 ? `${d} d ${h % 24} h` : h >= 1 ? `${h} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`; };
 // live ranking: by km right now (ties: who entered first)
@@ -968,6 +979,7 @@ const SKIN = [0xF5C9A0, 0xE0A47A, 0xC0845A, 0x8E5B3C];
 const Y_AXIS = new THREE.Vector3(0, 1, 0), CITY_ARCHES = [];
 // the pack at the start: give each one a slot in rows so they are not all on top of each other
 const ROWS = 27; // the pack spreads north-south in lanes so runners at the same km don't pile up
+const FIRE_MAT = new THREE.MeshBasicMaterial({ color: 0xFF3D1F, transparent: true, opacity: 0.95 });   // 🚀 sprint flames
 const PUFF_GEO = new THREE.SphereGeometry(0.28, 8, 6), PUFF_MAT = new THREE.MeshBasicMaterial({ color: 0xF6EAD0, transparent: true, opacity: 0.8 });
 // a soft round shadow under each runner, so they stand on the track instead of floating
 const FEET = 0.37;                                         // lowest point of a shoe below the runner's origin
@@ -1712,8 +1724,9 @@ function select(user) {
   document.getElementById('clap').textContent = 'Vuelta ' + lap;
   document.getElementById('cpct').textContent = pct.toFixed(1) + '% de 40.000 km';
   const st = document.getElementById('cstate');
-  st.textContent = isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 10 km/h';
-  st.style.background = isRunning(r) ? '#7CFF6A' : '#C9D3E6';
+  st.textContent = stateTxt(r);
+  st.style.background = sprintNow(r) ? '#FFB36B' : isRunning(r) ? '#7CFF6A' : '#C9D3E6';
+  sprintBtn(r);
   const m = move(r), mv = document.getElementById('cmove');
   mv.textContent = m.txt === '=' ? '= IGUAL' : m.txt; mv.style.background = { upc: '#7CFF6A', dnc: '#FF8A8A', nwc: '#FFD23F', eqc: '#C9D3E6' }[m.cls];
   document.getElementById('crival').innerHTML = rivalText(r);
@@ -1741,9 +1754,49 @@ setInterval(() => {
   if (selected) { const r = selected.userData.r, st = document.getElementById('cstate');
     document.getElementById('ckm').textContent = fmt(r.km) + ' km';
     document.getElementById('cpos').textContent = '#' + r.pos + (r.pos === 1 ? ' · primer lugar' : '');
-    st.textContent = isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 10 km/h';
+    st.textContent = stateTxt(r); st.style.background = sprintNow(r) ? '#FFB36B' : isRunning(r) ? '#7CFF6A' : '#C9D3E6'; sprintBtn(r);
     document.getElementById('crival').innerHTML = rivalText(r); }
+  sprintNews();
 }, 60000);
+function stateTxt(r) {
+  const sp = sprintNow(r);
+  if (sp) return `🚀 SPRINT · 120 km/h · ${Math.max(1, Math.round(sp[1] - nowMin()))} min`;
+  return isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 10 km/h';
+}
+// 🚀 the sprint button, on your own runner's card
+function sprintBtn(r) {
+  const b = document.getElementById('sprintBtn'); if (!b || me !== r.user) return;
+  const sp = sprintNow(r), left = tankLeft(r) / 60;
+  b.disabled = !!sp || sprintToday(r) || left < SPRINT_H;
+  b.textContent = sp ? `🚀 EN SPRINT · quedan ${Math.max(1, Math.round(sp[1] - nowMin()))} min`
+    : sprintToday(r) ? '🚀 Sprint de hoy ya usado · mañana otro'
+    : left < SPRINT_H ? `🚀 SPRINT · te faltan ${Math.ceil(SPRINT_H - left)} h de tanque`
+    : '🚀 SPRINT · quema 50 h → 1 h a 120 km/h';
+}
+async function doSprint() {
+  const r = RUN.find((x) => x.user === me); if (!r || !token) return toast('🔒 Primero verifica tu @', 3000);
+  const left = tankLeft(r) / 60;
+  if (left < SPRINT_H) return toast(`🚀 Necesitas ${SPRINT_H} h en el tanque (tienes ${Math.floor(left)} h)`, 4000);
+  if (!confirm(`🚀 ¿Quemar ${SPRINT_H} horas de tu tanque para correr 1 hora a ${SPRINT_KMH} km/h?\n\nTe quedarán ${fmtLeft((left - SPRINT_H) * 60)} en el tanque. Solo puedes usar 1 sprint al día.`)) return;
+  const b = document.getElementById('sprintBtn'); b.disabled = true; b.textContent = '🚀 Encendiendo…';
+  try { await rpc('lgv_sprint', { p_token: token }); }
+  catch (e) { toast('🚀 ' + (/schema cache/.test(e.message) ? 'El sprint se activa muy pronto' : e.message), 4500); sprintBtn(r); return; }
+  const t = nowMin(), segs = r.segs, last = segs[segs.length - 1];    // on the globe right away (the bot makes it official within 10 min)
+  last[1] -= (SPRINT_H - 1) * 60; const a = last[0], e = last[1]; segs.pop();
+  if (t > a) segs.push([a, t]); segs.push([t, t + 60, 3]); if (e > t + 60) segs.push([t + 60, e]);
+  sprintNews.seen.add(r.user + '|' + Math.round(t));
+  toast(`🚀 ¡SPRINT! Quemaste ${SPRINT_H} horas: 1 hora a ${SPRINT_KMH} km/h`, 5000);
+  select(r.user);
+}
+// 🚀 news: who is sprinting right now (once per sprint)
+function sprintNews() {
+  const now = RUN.map((r) => [r, sprintNow(r)]).filter(([, g]) => g && !sprintNews.seen.has(r.user + '|' + Math.round(g[0])));
+  now.forEach(([r, g]) => sprintNews.seen.add(r.user + '|' + Math.round(g[0])));
+  if (now.length) toast(now.length === 1 ? `🚀 @${now[0][0].user} quemó ${SPRINT_H} horas de su tanque: ¡va a ${SPRINT_KMH} km/h!`
+    : `🚀 ${now.length} corredores en SPRINT a ${SPRINT_KMH} km/h: ${now.slice(0, 3).map(([r]) => '@' + r.user).join(', ')}`, 6000);
+}
+sprintNews.seen = new Set();
+setTimeout(sprintNews, 9000);
 setInterval(() => { if (replay || live) return; for (const g of runners) { g.userData.r.km = kmNow(g.userData.r); placeRunner(g); } }, 2000);
 
 // ⏩ replay the last 6 hours in 8 seconds: you see who shoots off running and who is walking
@@ -2134,7 +2187,7 @@ function addHours(user, h) {
   const r = RUN.find((x) => x.user.toLowerCase() === user.toLowerCase()); if (!r) return;
   const t = nowMin(), add = h * 60;
   if (!r.segs) r.segs = [[t, t + add]];
-  else { const last = r.segs[r.segs.length - 1]; if (last[1] >= t) last[1] += add; else r.segs.push([t, t + add]); }
+  else { const last = r.segs[r.segs.length - 1]; if (last[2] && last[1] >= t) r.segs.push([last[1], last[1] + add]); else if (last[1] >= t) last[1] += add; else r.segs.push([t, t + add]); }
   const g = runners.find((x) => x.userData.r === r); if (g) { g.userData.running = isRunning(r); placeRunner(g); }
   if (selected && selected.userData.r === r) select(r.user);
 }
@@ -2255,6 +2308,7 @@ $('vIdeas').onclick = () => { $('ideas').style.display = 'grid'; loadIdeas(); };
 $('ix').onclick = () => ($('ideas').style.display = 'none');
 $('ideas').onclick = (e) => { if (e.target.id === 'ideas') $('ideas').style.display = 'none'; };
 $('myLink').onclick = (e) => { e.stopPropagation(); copyMyLink(); };
+$('sprintBtn').onclick = (e) => { e.stopPropagation(); doSprint(); };
 // ❓ how it works
 $('vHow').onclick = () => { $('hvideo').href = window.LGV.latest || IG; $('how').style.display = 'grid'; };
 $('hx').onclick = () => ($('how').style.display = 'none');
@@ -2408,7 +2462,7 @@ renderer.setAnimationLoop(() => {
   if (dream) { dream.userData.ring.scale.setScalar(1 + 0.25 * Math.sin(t * 4)); dream.userData.body.position.y = .75 + FEET + 0.2 + 0.15 * Math.sin(t * 2); }
   const AIR = document.body.classList.contains('m-aerial') ? AIR_K : 1;   // ✈️ líder / pelotón from the air: bigger runners so they read like on foot
   const camT = camera.position.distanceTo(controls.target), PXK = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-  for (const g of [...runners, ghost, ...(dream ? [dream] : [])]) { const u = g.userData, sp = u.running ? (TURBO_ON ? 22 : 12) : 5, a = Math.sin(t * sp + u.phase);
+  for (const g of [...runners, ghost, ...(dream ? [dream] : [])]) { const u = g.userData, sp = u.running ? (u.sprint ? 30 : TURBO_ON ? 22 : 12) : 5, a = Math.sin(t * sp + u.phase);
     const cd = camera.position.distanceTo(g.position);                 // (the globe never moves: a runner's position is already its world position)
     // EN VIVO: they grow only a little as you back away, so zooming in and out really changes the view
     const k = live && focused ? THREE.MathUtils.clamp(0.009 + (cd - 0.03) * 0.13, 0.004, 0.12) : THREE.MathUtils.clamp(cd * 0.2, 0.004, u.cap);
@@ -2427,7 +2481,7 @@ renderer.setAnimationLoop(() => {
     if (u.tail) { u.tail.rotation.z = Math.sin(t * sp * 0.5 + u.phase) * (u.running ? 0.35 : 0.1); u.tail.rotation.x = u.running ? 0.75 : 0.2; }   // the ponytail swings and flies back
     if (!u.dream) u.body.position.y = .75 + FEET + Math.abs(a) * (u.running ? .22 : .05);
     u.body.rotation.x = u.running ? 0.28 : 0;                     // leaning forward when running
-    if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay && !u.far;
+    if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay && !u.far; m.material = u.sprint ? FIRE_MAT : PUFF_MAT;
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); }); }
   { const on = !!turboNow();                                           // 🔥 TURBO in action
@@ -2462,8 +2516,8 @@ renderer.setAnimationLoop(() => {
       const r = selected.userData.r, el = document.getElementById('ckm');
       el.textContent = fmtKm(kmNow(r)); el.classList.toggle('run', isRunning(r)); }
     if (t - (odoT || 0) > 0.2) { odoT = t;                          // the meters tick up as they run (11 m every second at 40 km/h)
-      for (const g of runners) { const lbl = g.userData.label, r = g.userData.r;
-        if (lbl && lbl.element.style.visibility !== 'hidden') lbl.element.textContent = (isRunning(r) ? '🏃 @' : '🚶 @') + r.user + ' · ' + fmtKm(kmNow(r)) + (isRunning(r) ? (turboNow() ? ' · 🔥 80 km/h' : ' · 40 km/h') : ' · 10 km/h'); }
+      for (const g of runners) { const lbl = g.userData.label, r = g.userData.r; g.userData.sprint = !!sprintNow(r);
+        if (lbl && lbl.element.style.visibility !== 'hidden') lbl.element.textContent = (sprintNow(r) ? '🚀 @' : isRunning(r) ? '🏃 @' : '🚶 @') + r.user + ' · ' + fmtKm(kmNow(r)) + speedTxt(r); }
       document.querySelectorAll('#board li[data-live="1"]').forEach((li) => { const r = RUN.find((x) => x.user === li.dataset.user);
         if (r) li.querySelector('.k').textContent = kmNow(r).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' km'; });
     } }

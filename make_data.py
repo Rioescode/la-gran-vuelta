@@ -33,12 +33,18 @@ def run_pieces(a, b):
 
 
 def pieces(segs):
-    """El recorrido en trozos (desde, hasta, km/h): corre en cada tramo, camina entre tramos y al final."""
+    """El recorrido en trozos (desde, hasta, km/h): corre en cada tramo, camina entre tramos y al final.
+    Un tramo [inicio, fin, 3] es un 🚀 SPRINT: va al triple, sin turbo encima."""
     out, t = [], segs[0][0]
-    for s, e in segs:
+    for g in segs:
+        s, e = g[0], g[1]
         if s > t:
             out.append((t, s, WALK_KMH))
-        out.extend(run_pieces(max(s, t), e))
+        if len(g) > 2:
+            if e > max(s, t):
+                out.append((max(s, t), e, RUN_KMH * g[2]))
+        else:
+            out.extend(run_pieces(max(s, t), e))
         t = max(t, e)
     out.append((t, float("inf"), WALK_KMH))
     return out
@@ -74,7 +80,7 @@ def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None
         x = {"pos": r["pos"], "user": r["user"], "comments": r["comments"], "km": r["km"],
              "last": r.get("last", r.get("v2", r["comments"]))}
         if r.get("segs"):  # en minutos para que pese menos; el globo los corre en vivo
-            x["segs"] = [[int(s // 60), int(e // 60)] for s, e in r["segs"]]
+            x["segs"] = [[int(g[0] // 60), int(g[1] // 60), *g[2:]] for g in r["segs"]]   # [inicio, fin] o [inicio, fin, 3] = 🚀 sprint
         if r.get("bonus_h"):  # hours of energy earned on the website
             x["bonus"] = r["bonus_h"]
         runners.append(x)

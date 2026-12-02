@@ -30,14 +30,31 @@ def epoch(ts):
     return int(datetime.datetime.strptime(ts, "%Y-%m-%dT%H:%M:%S%z").timestamp())
 
 
-def fill_tank(segs, stamps):
+# 🚀 SPRINT: quema 50 horas del tanque (la hora del sprint incluida) y corre 1 hora al triple. 1 al día (lo cuida Supabase).
+SPRINT_COST, SPRINT_S, SPRINT_X = 50 * HOUR, HOUR, 3
+
+
+def fill_tank(segs, stamps, sprints=()):
     """Mete 1 hora por comentario, en orden de llegada. Si el corredor ya va corriendo, la hora se
-    suma al final de su tramo; si iba caminando, empieza un tramo nuevo desde ese comentario."""
-    for t, dur in sorted((x if isinstance(x, tuple) else (x, HOUR)) for x in stamps):   # a stamp: time, or (time, seconds)
+    suma al final de su tramo; si iba caminando, empieza un tramo nuevo desde ese comentario.
+    sprints: instantes en que pidió un 🚀 sprint. Si en ese momento le quedan 50 h o más, se le quitan 49 h del
+    final del tanque y la hora siguiente queda marcada [inicio, fin, 3]. Si no le alcanzaba, no pasa nada."""
+    ev = [(x if isinstance(x, tuple) else (x, HOUR)) for x in stamps] + [(int(t), None) for t in sprints]
+    used = []
+    for t, dur in sorted(ev, key=lambda x: (x[0], x[1] is None)):   # a stamp: time, or (time, seconds)
+        if dur is None:
+            if segs and segs[-1][0] <= t and segs[-1][1] - t >= SPRINT_COST and all(t >= u + SPRINT_S for u in used):
+                segs[-1][1] -= SPRINT_COST - SPRINT_S
+                used.append(t)
+            continue
         if segs and t <= segs[-1][1]:
             segs[-1][1] += dur
         else:
             segs.append([t, t + dur])
+    for t in used:   # cut the sprint hour out of the stretch it falls in
+        i = next(k for k, g in enumerate(segs) if len(g) == 2 and g[0] <= t and t + SPRINT_S <= g[1])
+        a, e = segs[i]
+        segs[i:i + 1] = ([[a, t]] if t > a else []) + [[t, t + SPRINT_S, SPRINT_X]] + ([[t + SPRINT_S, e]] if e > t + SPRINT_S else [])
     return segs
 
 
@@ -351,6 +368,13 @@ def standings(src, since, exclude, store, full=False):
         per[u]  # a verified player with energy but no comments yet also runs
         stamps[u].append((int(t), int(float(h) * HOUR)))
         bonus_h[u] += float(h)
+    sprints = defaultdict(list)   # 🚀 sprints asked for on the website
+    if not isinstance(store, MemoryStore):
+        try:
+            for u, t in store.rpc("lgv_sprints"):
+                sprints[u.lower()].append(int(t))
+        except SystemExit as e:   # sprint.sql not run yet: the race goes on without sprints
+            print(f"Sprints: no se pudieron leer ({e})")
     now = time.time()
     # ❤️ / 📤 community boosts: turbo windows for the km, and +1 hour for every runner already in the race
     boosts = update_boosts(src, posts, now, save=not isinstance(store, MemoryStore))
@@ -364,13 +388,13 @@ def standings(src, since, exclude, store, full=False):
                 stamps[u].append((int(t), HOUR)); share_h[u] += 1
     out = []
     for u, vs in per.items():
-        n, segs = sum(vs), fill_tank([], stamps[u])
+        n, segs = sum(vs), fill_tank([], stamps[u], sprints.get(u.lower(), ()))
         km = km_at(segs, now)
-        ran = sum(max(0, min(e, now) - s) for s, e in segs) / HOUR
+        ran = sum(max(0, min(g[1], now) - g[0]) for g in segs) / HOUR
         row = {"user": u, "comments": n, "hours": n + bonus_h.get(u, 0) + share_h.get(u, 0), "km": int(km), "run_km": int(ran * RUN_KMH),
                "walk_km": int(km - ran * RUN_KMH), "tank_h": round(max(0, segs[-1][1] - now) / HOUR, 1),
                "since": iso(min(x if isinstance(x, int) else x[0] for x in stamps[u])), "last": vs[-1], "segs": segs,
-               "bonus_h": bonus_h.get(u, 0)}
+               "bonus_h": bonus_h.get(u, 0), "sprints": sum(len(g) > 2 for g in segs)}
         row.update({f"v{i + 1}": v for i, v in enumerate(vs)})
         out.append(row)
     out.sort(key=lambda r: (-r["km"], r["since"]))  # empate: quien entró antes
@@ -472,7 +496,7 @@ def main():
     kings = update_kings(rows, since, save=not isinstance(store, MemoryStore))
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
-    same = lambda rs: sorted((r["user"], r["comments"], r.get("bonus_h", 0)) for r in rs)   # energy from the website also counts as a change
+    same = lambda rs: sorted((r["user"], r["comments"], r.get("bonus_h", 0), r.get("sprints", 0)) for r in rs)   # (and 🚀 sprints)   # energy from the website also counts as a change
     boosts = {k: LAST_BOOSTS.get(k) for k in ("likes", "shares", "turbos", "share_hours")}
     if same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts) and prev.get("boosts") == boosts and prev.get("kings") == kings:
         print(f"Sin comentarios nuevos: el globo se queda como estaba ({len(rows)} corredores).")
