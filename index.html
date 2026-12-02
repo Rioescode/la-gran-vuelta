@@ -323,12 +323,6 @@
   #bottom #angles { padding:0; } #bottom #angles:not(.open) { display:none; }
   #board { top:256px; transform:none; max-height:calc(100vh - 520px); overflow:auto; }
   #card { top:256px; bottom:auto; width:min(300px,92vw); max-height:calc(100vh - 270px); overflow:auto; }
-  @media (min-width: 761px) and (max-width: 1300px) {   /* the card starts compact (position, name, km, running) unless you open it */
-    #card:not(.open) .row:not(:nth-of-type(3)), #card:not(.open) .bar, #card:not(.open) .rival, #card:not(.open) .medals, #card:not(.open) #cmove,
-    #card:not(.open) #share, #card:not(.open) .mine, #card:not(.open) .iam, #card:not(.open) > p, #card:not(.open) > em { display:none !important; }
-    #card:not(.open) { padding:8px 10px; } #card:not(.open) .pos { font-size:20px; }
-    #card:not(.open)::after { content:"▾ ver más"; display:block; margin-top:4px; font:900 11px "Arial Black", sans-serif; color:var(--orange); }
-  }
   @media (max-width: 760px) {
     #bottom { left:6px; right:6px; bottom:6px; transform:none; width:auto; max-width:none; align-items:stretch; gap:5px; }
     #ctx { align-items:flex-start; } #bottom #cta { align-self:center; }
@@ -338,11 +332,14 @@
   }
 
   /* 📱 phone runner card: everything at a glance, no scrolling — header, 2×2 stat tiles, progress, pills, buttons in pairs */
-  @media (max-width: 760px) {
-    body.cardOpen #card[style*="block"] { display:grid !important; grid-template-columns:1fr 1fr; gap:5px; align-content:start;
+  #card[style*="block"] { display:grid !important; grid-template-columns:1fr 1fr; gap:5px; align-content:start;
       padding:9px 10px 10px; border-radius:16px; background:linear-gradient(180deg,#FFFFFF 0%,#FBF8FF 100%); max-height:none !important; overflow:visible !important; }
+  @media (max-width: 760px) {
     body.cardOpen #bottom > :not(#dock) { display:none !important; }   /* the card needs the room; they come back when it closes */
     @media (max-height: 720px) { body.cardOpen #bottom { display:none !important; } }   /* short phones: the card gets the whole screen below the tab */
+  }
+  @media (min-width: 761px) { #card { width:min(330px,40vw) !important; } #card::after { display:none !important; } }
+  @media all {
     #card > * { grid-column:1 / -1; margin:0 !important; }
     #card .x { position:absolute; right:7px; top:6px; width:26px; height:26px; display:grid; place-items:center; font-size:15px;
       background:#F1ECFF; border:2px solid var(--ink); border-radius:50%; }
@@ -1293,6 +1290,7 @@ function layoutTop() {
   rd.style.top = vb + 'px';
   const below = (rd.style.display === 'block' ? vb + rd.offsetHeight : vb) + GAP;
   for (const id of ['card', 'board']) document.getElementById(id).style.top = below + 'px';
+  if (innerWidth >= 760) document.getElementById('card').style.maxHeight = '';   // bigger screen: no phone height limit
   if (innerWidth < 760) {                                            // phone: the card tab sits right under the board, the card under the tab
     const tab = document.getElementById('cardTab'), card = document.getElementById('card');
     if (card.style.display !== 'block' && document.body.classList.contains('cardOpen')) { document.body.classList.remove('cardOpen'); }   // no card: the board comes back
