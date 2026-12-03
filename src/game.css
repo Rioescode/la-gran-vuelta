@@ -263,8 +263,8 @@
   #sndMenu .sopts button { padding:6px 2px; font:bold 11px Verdana, sans-serif; border:2px solid var(--ink); border-radius:10px; background:#fff; cursor:pointer; }
   #sndMenu .sopts button.on { background:#7CFF6A; box-shadow:0 0 0 2px var(--ink) inset; }
   #sndMenu label { display:flex; align-items:center; gap:6px; margin-top:6px; } #sndMenu input[type=range] { flex:1; }
-  @media (max-width: 760px) { #views #sndBtn { display:none; } #sndMenu { right:6px; top:92px; }
-    body > #sndBtn { display:block; position:fixed; z-index:41; right:6px; top:48px; width:40px; height:36px; padding:0; font:900 18px "Arial Black", sans-serif; cursor:pointer; background:#fff; }
+  @media (max-width: 760px) { #views #sndBtn { display:none; } #sndMenu { right:6px; top:48px; }
+    body > #sndBtn { display:block; position:fixed; z-index:41; right:52px; top:6px; width:40px; height:36px; padding:0; font:900 18px "Arial Black", sans-serif; cursor:pointer; background:#fff; }
     body.intro > #sndBtn, body.directo > #sndBtn, body.clean > #sndBtn { opacity:0; pointer-events:none; } }
   body.clean #top, body.clean #views, body.clean #search, body.clean #sugg, body.clean #bottom, body.clean #board, body.clean #card,
   body.clean #radar, body.clean #ghostcard, body.clean #vFollow, body.clean #dock.uc, body.clean #near.nr { opacity:0 !important; pointer-events:none !important; }
@@ -658,3 +658,8 @@
     #rcol #qEnergy { background:var(--yellow); } #rcol #qTurbo { background:#7CFF6A; } #rcol #qLook { background:#D6F0FF; }
     body:not(.play-ok) #rcol #qTurbo { display:none; }
   }
+
+  /* 👀 CORRER: the watched-runner chip above the modes, as wide as them */
+  body.m-run #bottom > #watch { order:4; box-sizing:border-box; justify-content:space-between; align-self:center; }
+  body.m-run #bottom > #watch span { flex:1; text-align:center; max-width:none; }
+  @media (max-width: 760px) { body.m-run #bottom > #watch { order:5; align-self:stretch; padding:6px 8px; font-size:14px; } }

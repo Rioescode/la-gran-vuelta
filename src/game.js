@@ -968,7 +968,7 @@ function placeDock() {
     dock.classList.remove('uc'); dock.style.left = dock.style.width = dock.style.top = '';
   }
 }
-setInterval(placeDock, 200);
+setInterval(() => { placeDock(); try { placeWatch(); } catch (e) {} }, 200);
 // 💻 computer: the 🔄 look-back button joins the main row, next to who you watch (phone: it stays on its own row)
 setInterval(() => { const lb = document.getElementById('lookBtn'), hud = document.getElementById('hud'), ctx = document.getElementById('ctx'); if (!hud || !ctx) return;
   if (innerWidth > 760) { if (lb.parentNode !== hud) hud.prepend(lb); }
@@ -2828,6 +2828,7 @@ function markMode(m) {
   document.body.classList.remove('m-aerial');                         // (goAerial puts it back right after)
   if (live) LANE_SCALE = 0.12;                                       // back to the pack near the middle
   document.body.classList.toggle('m-run', m === 'run'); document.body.classList.toggle('m-space', m === 'space'); document.body.classList.toggle('m-route', m === 'route');                // (phones show the 🙈 button while watching them run)
+  try { placeWatch(); setTimeout(placeWatch, 400); } catch (e) {}
   document.getElementById('angles').classList.toggle('open', m === 'tv');
 }
 function useAngle(i) {                                              // fly to the watched runner with that shot and stay EN VIVO there
@@ -2917,6 +2918,14 @@ function showGhost(name) {
 const CFG = window.LGV_CONFIG || {}, ONLINE = !!(CFG.supabaseUrl && CFG.supabaseKey);
 let me = localStorage.getItem('lgv_me'), poller = null;
 const $ = (id) => document.getElementById(id);
+// 👀 in CORRER the chip of who you watch (◀ #1 @user ▶) sits right above ESPACIO · RUTA · CORRER, as wide as them; elsewhere back in its row
+function placeWatch() {
+  const w = $('watch'), hud = $('hud'), dock = $('dock'), bt = $('bottom'); if (!w || !hud || !dock || !bt) return;
+  const run = document.body.classList.contains('m-run') && dock.parentElement === bt;   // (computer, card open: the modes sit under the card, the chip stays in its row)
+  if (run) { if (w.nextElementSibling !== dock) dock.before(w); w.style.width = innerWidth > 760 ? dock.offsetWidth + 'px' : ''; }
+  else if (w.parentElement !== hud) { const c = $('clock'); c && c.parentElement === hud ? hud.insertBefore(w, c) : hud.append(w); w.style.width = ''; }
+}
+addEventListener('resize', () => { try { placeWatch(); } catch (e) {} });
 async function rpc(fn, args, raw) {                    // raw: the function returns a json list (keep all of it)
   const r = await fetch(`${CFG.supabaseUrl}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args),
     headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + CFG.supabaseKey, 'Content-Type': 'application/json' } });
