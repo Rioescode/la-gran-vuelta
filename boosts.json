@@ -6,17 +6,18 @@
   "shares_since": "2026-12-02T23:35:40+0000"
  },
  "turbos": [
-  1796290288
+  1796290288,
+  1796329857
  ],
  "share_hours": [
   1796295232,
   1796323297,
   1796323297
  ],
- "likes": 4017,
- "shares": 1058,
- "likes_new": 993,
+ "likes": 4026,
+ "shares": 1057,
+ "likes_new": 1002,
  "likes_step": 500,
  "shares_step": 100,
- "shares_new": 368
+ "shares_new": 367
 }
