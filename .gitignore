@@ -2,3 +2,4 @@
 .ig_state.json
 supabase/*.local.sql
 supabase/.temp/
+node_modules/
