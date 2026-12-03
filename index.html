@@ -182,6 +182,18 @@
   #quick { display:none; gap:6px; } body.m-space #bottom #quick, body.m-route #bottom #quick { display:flex; }
   #quick button { padding:7px 12px; font:900 12px "Arial Black", sans-serif; cursor:pointer; background:#B9FFB0; }
   #quick #qMe { display:none; background:#FFF4C8; } body.has-me #quick #qMe { display:block; }
+  /* ⛽ your tank while watching them run: hours left, a bar to the 50 h sprint mark, tap = earn more */
+  #tankW { display:none; position:fixed; z-index:13; left:50%; top:76px; transform:translateX(-50%); width:190px; padding:6px 9px 7px; border-radius:13px; background:var(--panel); color:#fff; text-align:left; cursor:pointer; box-shadow:0 3px 0 var(--ink); font-family:"Arial Black", sans-serif; }
+  body.m-run.has-me:not(.cardOpen):not(.intro):not(.clean) #tankW { display:block; }
+  #tankW .tl { display:block; font-size:9px; letter-spacing:.5px; color:#BFD3FF; }
+  #tankW b { display:block; font-size:17px; line-height:1.15; white-space:nowrap; }
+  #tankW .tb { position:relative; display:block; height:9px; margin-top:4px; border-radius:6px; background:#0E1530; border:2px solid var(--ink); overflow:hidden; }
+  #tankW .tb i { position:absolute; left:0; top:0; bottom:0; width:0; background:linear-gradient(90deg,#3CF06E,#FFE14A); transition:width .6s; }
+  #tankW .tb em { position:absolute; right:0; top:-2px; bottom:-2px; width:3px; background:#FF7A1F; }
+  #tankW.low b { color:#FFB4A8; } #tankW.low .tb i { background:#FF4A3A; }
+  #tankW.empty { animation:tankBlink 1.2s ease-in-out infinite; } @keyframes tankBlink { 50% { box-shadow:0 0 0 3px #FF4A3A, 0 3px 0 var(--ink); } }
+  @media (max-width: 760px) { body.m-run #tankW { left:8px; top:114px; transform:none; width:118px; padding:5px 8px 6px; } #tankW b { font-size:14px; } #tankW .tl { font-size:8px; }
+    body.m-run.has-me:not(.cardOpen):not(.intro):not(.clean) #rcol { top:178px; } }
   @media (max-width: 760px) { #quick { flex-wrap:wrap; justify-content:center; } #quick button { font-size:10px; padding:5px 8px; } }
   /* 🏃 in space / route your own runner is THE button: first, big, orange, pulsing */
   body.has-me #quick { flex-wrap:wrap; justify-content:center; }
@@ -513,7 +525,7 @@
 <button id="vFollow" class="chip"></button>
 <div id="angles"><button class="chip" id="aMenu">🎬 CÁMARAS</button><span id="aList"><button class="chip" data-a="0">LADO</button><button class="chip" data-a="1">FRENTE</button><button class="chip" data-a="3">DETRÁS</button><button class="chip" data-a="2">ARRIBA</button><button class="chip" data-a="4">RAS DEL SUELO</button><button class="chip" data-a="5">👟 A PIE DE PISTA</button></span></div>
 <div id="intro"></div><div id="turboFx"></div><div id="cloudFx"></div><button id="clean" class="chip" title="Ocultar los botones para ver el mapa">🙈 OCULTAR</button>
-<button id="menuBtn" class="chip" title="Menú">☰</button><button id="cardTab" class="chip">👤 FICHA</button><div id="rcol"><button id="qSprint" class="chip">🚀 SPRINT</button><button id="qEnergy" class="chip">⚡ ENERGÍA</button><button id="qTurbo" class="chip">🎮 ¡JUGAR!</button><button id="qLook" class="chip">🔄 ATRÁS</button></div><div id="menu" class="chip"></div><div id="near" class="chip"></div><button id="playBtn" class="chip">⚡ ¡CORRE CON ÉL! · TRAMO TURBO</button><div id="rebase" class="chip"></div><button id="lookBtn" class="chip">🔄 VER QUIÉN VIENE ATRÁS</button><div id="airNote" class="chip"><span>✈️ <b>Vista desde el aire:</b> aquí se ven gigantes para encontrarlos. Así no corren de verdad 😉</span><button id="airGo" class="ebtn">👟 VER CÓMO CORRE DE VERDAD</button></div><div id="quick"><button class="chip" id="qLead">🏆 VER AL LÍDER DE CERCA</button><button class="chip" id="qPack">👥 VER DONDE HAY MÁS</button><button class="chip" id="qMe">🏃 VER MI CORREDOR</button></div>
+<button id="menuBtn" class="chip" title="Menú">☰</button><button id="cardTab" class="chip">👤 FICHA</button><button id="tankW" class="chip" title="Tu tanque: horas corriendo"><span class="tl">⛽ TU TANQUE</span><b id="tankH">—</b><span class="tb"><i id="tankF"></i><em></em></span></button><div id="rcol"><button id="qSprint" class="chip">🚀 SPRINT</button><button id="qEnergy" class="chip">⚡ ENERGÍA</button><button id="qTurbo" class="chip">🎮 ¡JUGAR!</button><button id="qLook" class="chip">🔄 ATRÁS</button></div><div id="menu" class="chip"></div><div id="near" class="chip"></div><button id="playBtn" class="chip">⚡ ¡CORRE CON ÉL! · TRAMO TURBO</button><div id="rebase" class="chip"></div><button id="lookBtn" class="chip">🔄 VER QUIÉN VIENE ATRÁS</button><div id="airNote" class="chip"><span>✈️ <b>Vista desde el aire:</b> aquí se ven gigantes para encontrarlos. Así no corren de verdad 😉</span><button id="airGo" class="ebtn">👟 VER CÓMO CORRE DE VERDAD</button></div><div id="quick"><button class="chip" id="qLead">🏆 VER AL LÍDER DE CERCA</button><button class="chip" id="qPack">👥 VER DONDE HAY MÁS</button><button class="chip" id="qMe">🏃 VER MI CORREDOR</button></div>
 <div id="radar" class="chip"><div class="rtrack"></div><span class="rside l">◀ ATRÁS</span><span class="rside r">ADELANTE ▶</span><div id="rdots"></div></div>
 <div id="welcome" class="chip"><span id="wx">✕</span><div class="wh">👋 ¡Bienvenido a La Gran Vuelta!</div>
   <p>Una carrera de verdad alrededor del mundo: <b>cada comentario en @lagranvuelta_ = 1 hora corriendo</b> a 40 km/h.</p>
@@ -3343,7 +3355,12 @@ $('qTurbo').onclick = (e) => { e.stopPropagation(); $('playBtn').click(); };
 $('qLook').onclick = (e) => { e.stopPropagation(); $('lookBtn').click(); };
 setInterval(() => { const sp = me && RUN.find((x) => x.user === me), on = sp && sprintNow(sp);
   $('qSprint').textContent = on ? `🚀 ${Math.max(1, Math.round(on[1] - nowMin()))} min` : '🚀 SPRINT';
-  $('qLook').textContent = document.body.classList.contains('lookback') ? '🔄 ADELANTE' : '🔄 ATRÁS'; }, 1000);
+  $('qLook').textContent = document.body.classList.contains('lookback') ? '🔄 ADELANTE' : '🔄 ATRÁS';
+  if (sp) { const m = tankLeft(sp), w = $('tankW');                       // ⛽ your tank: hours left (the bar fills up to the 50 h sprint mark)
+    $('tankH').textContent = m <= 0 ? 'VACÍO' : m >= 600 ? `${Math.floor(m / 60)} horas` : m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`; $('tankF').style.width = `${Math.min(100, m / (SPRINT_H * 60) * 100)}%`;
+    w.classList.toggle('low', m > 0 && m < 60); w.classList.toggle('empty', m <= 0);
+    w.title = m > 0 ? `Te quedan ${fmtLeft(m)} corriendo a 40 km/h · con ${SPRINT_H} h puedes usar el SPRINT` : 'Tanque vacío: vas caminando a 10 km/h. ¡Comenta para llenarlo!'; } }, 1000);
+$('tankW').onclick = (e) => { e.stopPropagation(); $('vEnergy').click(); };
 // ❓ how it works
 $('vHow').onclick = () => { $('hvideo').href = window.LGV.latest || IG; $('how').style.display = 'grid'; };
 $('hx').onclick = () => ($('how').style.display = 'none');
