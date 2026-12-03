@@ -59,10 +59,10 @@ function kmAbs(r, t) {
   return km;
 }
 // 👻 LA NOCHE DEL FANTASMA (creator, 2026-12-03; same rules as NOCHE in ig_sync.py): Saturday 5 Dec, 8 to 10 pm Mexico City.
-// The Fantasma appears 2 km behind the last runner (whoever joined in the 24 h before is immune) and runs at 50 km/h, +2 km/h
-// for every runner it catches (up to 150). Whoever it reaches while WALKING is frozen 24 h ([t, t+1440, 0] in segs) and then
+// The Fantasma appears 2 km behind the last runner (whoever joined in the 24 h before is immune) and runs at 50 km/h, +8 km/h
+// for every runner it catches (up to 700: about half the race). Whoever it reaches while WALKING is frozen 24 h ([t, t+1440, 0] in segs) and then
 // carries on. The bot makes it official every 10 min (LGV.noche + the frozen stretch); in between the page catches live.
-var NOCHE = Object.assign({ s: 29942040, e: 29942160, kmh: 50, plus: 2, max: 150, back: 2, freeze: 1440, immune: 1440, g0: null, caught: [] }, window.LGV.noche || {});
+var NOCHE = Object.assign({ s: 29942040, e: 29942160, kmh: 50, plus: 8, max: 700, back: 2, freeze: 1440, immune: 1440, g0: null, caught: [] }, window.LGV.noche || {});
 if (location.hash === '#nochedemo') { const n = Math.floor(Date.now() / 60000); Object.assign(NOCHE, { s: n - 60, e: n + 60, g0: null, caught: [] }); }
 function nocheOn(t = nowMin()) { return t >= NOCHE.s && t < NOCHE.e; }
 function frozenAt(r, t = nowMin()) { return r && r.segs ? r.segs.find((g) => g[2] === 0 && t >= g[0] && t < g[1]) || null : null; }
@@ -731,7 +731,7 @@ function openNoche() {
   const mine = mr ? nocheLine(mr) : '';
   document.getElementById('noBody').innerHTML = `<h2>👻 LA NOCHE DEL FANTASMA</h2>
     <div class="esec"><b>${st}</b>${mine ? `<p class="small">Tú: ${mine}</p>` : ''}
-      <p class="small">El Fantasma sale <b>justo detrás del último lugar</b> y corre <b>2 horas</b> a <b>50 km/h</b>. <b>Cada corredor que atrapa lo hace 2 km/h más rápido</b> (hasta 150 km/h).</p>
+      <p class="small">El Fantasma sale <b>justo detrás del último lugar</b> y corre <b>2 horas</b> a <b>50 km/h</b>. <b>Cada corredor que atrapa lo hace 8 km/h más rápido</b> (hasta 700 km/h). Al principio va lento… al final es imparable.</p>
       <p class="small">🚶 Si te alcanza <b>caminando</b>, te <b>congela 24 horas</b>. Después sigues tu camino y tus horas te esperan.<br>🏃 Si te alcanza <b>corriendo</b>, te pasa de largo y te salvas: llega a las 8 con horas en el tanque.<br>🆕 Los que entraron en las 24 h antes están a salvo.</p></div>
     ${on && nocheGr ? '<button class="ebtn" id="noGo">👻 VER AL FANTASMA</button>' : ''}
     ${list.length ? `<div class="esec"><b>👻 Atrapados (${list.length})</b><ol class="lst">${list.map(([u, t]) => `<li data-go="${escH(u)}" class="${u === me ? 'me' : ''}"><span>@${escH(u)}</span><b>${nocheClock(t)}</b></li>`).join('')}</ol></div>` : ''}`;
