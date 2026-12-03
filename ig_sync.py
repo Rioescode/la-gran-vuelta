@@ -43,8 +43,9 @@ def fill_tank(segs, stamps, sprints=()):
     used = []
     for t, dur in sorted(ev, key=lambda x: (x[0], x[1] is None)):   # a stamp: time, or (time, seconds)
         if dur is None:
-            if segs and segs[-1][0] <= t and segs[-1][1] - t >= SPRINT_COST and all(t >= u + SPRINT_S for u in used):
-                segs[-1][1] -= SPRINT_COST - SPRINT_S
+            cost = SPRINT_COST // 2 if noche_on(t) else SPRINT_COST   # 👻 la noche del fantasma: sprint a mitad (25 h)
+            if segs and segs[-1][0] <= t and segs[-1][1] - t >= cost and all(t >= u + SPRINT_S for u in used):
+                segs[-1][1] -= cost - SPRINT_S
                 used.append(t)
             continue
         if segs and t <= segs[-1][1]:
@@ -91,6 +92,13 @@ def energize(segs, windows):
 # carries on; the hours they had or earn meanwhile wait until then. The only way out is to stay ahead (sprint, cans, tramo turbo). Runners who
 # joined in the 24 h before it are immune. Every runner it catches makes it 8 km/h faster (up to 700 km/h: about half the race gets caught). Stateless: recomputed from the comments on every run (the page does the same live).
 NOCHE = {"s": 1796522400, "h": 2, "kmh": 50, "plus": 8, "max": 700, "back": 2, "freeze": 24 * HOUR, "immune": 24 * HOUR}
+
+
+NOCHE_X = {"tramo": 2.99, "lata": 2.5}   # 👻 that night: tramo turbo ≈120 km/h, a can 100 km/h (2.99 so it never counts as a sprint)
+
+
+def noche_on(t):
+    return NOCHE["s"] <= t < NOCHE["s"] + NOCHE["h"] * HOUR
 
 
 def running_at(segs, t):
@@ -567,7 +575,9 @@ def standings(src, since, exclude, store, full=False):
         try:
             for row in store.rpc("lgv_energy_export"):
                 u, a, b = row[:3]
-                energy[u.lower()].append((int(a), int(b), REBASE_X if len(row) > 3 and row[3] == "rebase" else ENERGY_X))
+                kind = row[3] if len(row) > 3 else ""
+                x = REBASE_X if kind == "rebase" else NOCHE_X.get(kind, ENERGY_X) if noche_on(int(a)) else ENERGY_X   # 👻 escape speeds that night
+                energy[u.lower()].append((int(a), int(b), x))
         except SystemExit as e:   # energizantes.sql not run yet
             print(f"Energizantes: no se pudieron leer ({e})")
     now = time.time()

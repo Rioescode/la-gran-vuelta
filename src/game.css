@@ -47,6 +47,12 @@
   #views button:hover { background:var(--yellow); }
   #views #vNoche { background:#2A1A5A; color:#fff; }
   #views #vNoche.live { background:#2A1A5A; color:#fff; box-shadow:0 0 0 3px #FF3D3D; animation:pulse 1s ease-in-out infinite; }
+  #nAlert { position:fixed; z-index:26; left:50%; top:40%; transform:translate(-50%,-50%); width:min(360px,92vw); display:none; padding:12px; text-align:center; font:14px Verdana, sans-serif; color:#fff; background:#2A1A5A; border-color:#FF3D3D; }
+  #nAlert.lvl2 { background:#8A1020; animation:pulse .8s ease-in-out infinite; }
+  #nAlert b { font-family:"Arial Black", sans-serif; }
+  #nAlert .nb { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:8px; }
+  #nAlert .nb button { font:900 14px "Arial Black", sans-serif; padding:8px 10px; border:3px solid var(--ink); border-radius:12px; background:var(--yellow); color:var(--ink); cursor:pointer; }
+  #nAlert .nb [data-na="x"] { background:#fff; }
   .lbl.noche { background:#2A1A5A; color:#fff; border-color:#FF3D3D; font:900 13px "Arial Black", sans-serif; }
   #views #vFlash.live { background:#FF3D3D; color:#fff; animation:pulse 1s ease-in-out infinite; }
   #verify { position:fixed; inset:0; z-index:25; display:none; place-items:center; background:rgba(10,5,30,.75); }

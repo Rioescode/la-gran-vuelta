@@ -84,7 +84,14 @@ const SPRINT_H = 50, SPRINT_KMH = 120;
 const sprintNow = (r, t = nowMin()) => (r.segs ? r.segs.find((g) => g[2] >= 3 && t >= g[0] && t < g[1]) || null : null);
 const cdmxDay = (min) => new Date(min * 60000 - 6 * 3600000).toISOString().slice(0, 10);
 const sprintToday = (r) => !!(r.segs && r.segs.some((g) => g[2] >= 3 && cdmxDay(g[0]) === cdmxDay(nowMin())));
-const speedTxt = (r) => (frozenAt(r) ? ' · 👻 ATRAPADO' : sprintNow(r) ? ' · 🚀 120 km/h' : isRunning(r) ? (turboNow() ? ' · 🔥 80 km/h' : energyNow(r) ? ' · ⚡ 60 km/h' : ' · 40 km/h') : ' · 10 km/h');
+// 👻 escape powers that night (same as ig_sync.py / noche_fantasma.sql): tramo turbo ≈120 km/h, cans 100 km/h, sprint 25 h (2 that night)
+const NOCHE_X = { tramo: 2.99, lata: 2.5 };
+const sprintCost = () => (nocheOn() ? SPRINT_H / 2 : SPRINT_H);
+const nightSprints = (r) => (r.segs ? r.segs.filter((g) => g[2] >= 3 && g[0] >= NOCHE.s && g[0] < NOCHE.e).length : 0);
+const sprintUsed = (r) => (nocheOn() ? nightSprints(r) >= 2 : sprintToday(r));
+const enKmh = (seg) => Math.round(RUN_KM * (seg && seg[2] ? seg[2] : 1.5));
+const canKmh = () => (nocheOn() ? Math.round(RUN_KM * NOCHE_X.lata) : 60), tramoKmh = () => (nocheOn() ? 120 : 60);
+const speedTxt = (r) => (frozenAt(r) ? ' · 👻 ATRAPADO' : sprintNow(r) ? ' · 🚀 120 km/h' : isRunning(r) ? (turboNow() ? ' · 🔥 80 km/h' : energyNow(r) ? ` · ⚡ ${enKmh(energyNow(r))} km/h` : ' · 40 km/h') : ' · 10 km/h');
 const fmtLeft = (m) => { const h = Math.floor(m / 60), d = Math.floor(h / 24);
   return d >= 1 ? `${d} d ${h % 24} h` : h >= 1 ? `${h} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`; };
 // live ranking: by km right now (ties: who entered first)
@@ -732,10 +739,13 @@ function openNoche() {
   document.getElementById('noBody').innerHTML = `<h2>👻 LA NOCHE DEL FANTASMA</h2>
     <div class="esec"><b>${st}</b>${mine ? `<p class="small">Tú: ${mine}</p>` : ''}
       <p class="small">El Fantasma sale <b>justo detrás del último lugar</b> y corre <b>2 horas</b> a <b>50 km/h</b>. <b>Cada corredor que atrapa lo hace 8 km/h más rápido</b> (hasta 700 km/h). Al principio va lento… al final es imparable.</p>
-      <p class="small">👻 Si te alcanza, <b>caminando o corriendo</b>, te <b>congela 24 horas</b>. Después sigues tu camino y tus horas te esperan.<br>🏃 La única forma de salvarte es <b>ir más rápido que él</b>: 🚀 sprint, 🥫 latas, ⚡ tramo turbo y comentarios.<br>🆕 Los que entraron en las 24 h antes están a salvo.</p></div>
+      <p class="small">👻 Si te alcanza, <b>caminando o corriendo</b>, te <b>congela 24 horas</b>. Después sigues tu camino y tus horas te esperan.<br>🏃 La única forma de salvarte es <b>ir más rápido que él</b>.<br>🆕 Los que entraron en las 24 h antes están a salvo.</p>
+      <p class="small"><b>⚡ PODERES DE ESCAPE (solo de 8 a 10 pm):</b><br>🎮 <b>Tramo turbo a 120 km/h</b> y <b>6 partidas</b> en vez de 3<br>🥫 <b>Latas sin límite</b>, a 100 km/h<br>🚀 <b>2 sprints a mitad de precio</b> (25 h)<br>🔥 De 8 a 9 pm los comentarios y los tramos valen <b>doble</b></p></div>
+    ${on && me ? '<button class="ebtn" id="noPlay">🎮 ¡ESCAPA! JUGAR TRAMO TURBO</button>' : ''}
     ${on && nocheGr ? '<button class="ebtn" id="noGo">👻 VER AL FANTASMA</button>' : ''}
     ${list.length ? `<div class="esec"><b>👻 Atrapados (${list.length})</b><ol class="lst">${list.map(([u, t]) => `<li data-go="${escH(u)}" class="${u === me ? 'me' : ''}"><span>@${escH(u)}</span><b>${nocheClock(t)}</b></li>`).join('')}</ol></div>` : ''}`;
   const close = () => (document.getElementById('noche').style.display = 'none');
+  const pl = document.getElementById('noPlay'); if (pl) pl.onclick = () => { close(); $('playBtn').click(); };
   const go = document.getElementById('noGo'); if (go) go.onclick = () => { close(); try { stopTour(); stopLive(); } catch (e) {} if (nocheGr) flyTo(nocheGr.position); };
   document.querySelectorAll('#noBody [data-go]').forEach((li) => (li.onclick = () => { close(); select(li.dataset.go); setMode('run'); }));
   document.getElementById('noche').style.display = 'grid';
@@ -747,6 +757,26 @@ function updNocheChip() { try {
 } catch (e) {} }
 document.getElementById('vNoche').onclick = () => openNoche();
 document.getElementById('noX').onclick = () => (document.getElementById('noche').style.display = 'none');
+// 🚨 ¡TE ALCANZA!: when the Fantasma gets within 30 km (and again within 10) of YOUR runner, a big alert with the escape buttons
+const NAL = { lvl: 0 };
+function nocheAlert() { try {
+  const el = document.getElementById('nAlert'), r = me && RUN.find((x) => x.user === me), n = nowMin();
+  if (!r || !nocheOn(n) || !NTRACK.length || CAUGHT.has(r.user) || frozenAt(r) || !r.segs || r.segs[0][0] > NOCHE.s - NOCHE.immune) { el.style.display = 'none'; return; }
+  const d = kmAt(r, n) - nocheKm(n); if (d <= 0) { el.style.display = 'none'; return; }
+  const lvl = d < 10 ? 2 : d < 30 ? 1 : 0;
+  if (!lvl) { el.style.display = 'none'; NAL.lvl = 0; return; }
+  const mins = Math.max(1, Math.round(d / Math.max(1, nocheSpeed() - (isRunning(r) ? RUN_KM : WALK_KMH)) * 60));
+  const can = EN && EN.cans > 0 && !energyNow(r) && isRunning(r), sp = !sprintUsed(r) && tankLeft(r) / 60 >= sprintCost() && !sprintNow(r);
+  el.className = 'chip lvl' + lvl;
+  el.innerHTML = `<b>🚨 ¡EL FANTASMA TE ALCANZA!</b><br>Está a <b>${kmTxt(d)}</b> · va a ${nocheSpeed()} km/h · te alcanza en ~${mins} min
+    <div class="nb"><button data-na="play">🎮 ¡ESCAPA! JUGAR</button>${can ? '<button data-na="can">🥫 LATA</button>' : ''}${sp ? '<button data-na="sprint">🚀 SPRINT</button>' : ''}<button data-na="x">✕</button></div>`;
+  el.querySelectorAll('[data-na]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const k = b.dataset.na; el.style.display = 'none'; NAL.hide = lvl;
+    if (k === 'play') $('playBtn').click(); else if (k === 'can') useCan(); else if (k === 'sprint') doSprint(); }));
+  if (NAL.hide === lvl) { el.style.display = 'none'; return; }   // closed: comes back only when it gets closer
+  if (lvl > NAL.lvl) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
+  NAL.lvl = lvl; el.style.display = 'block';
+} catch (e) { console.error('noche alert', e); } }
+setInterval(nocheAlert, 3000);
 setTimeout(() => { nocheTick(); nocheGlobe(); updNocheChip(); }, 800);
 setInterval(() => { nocheTick(); nocheGlobe(); updNocheChip(); }, 5000);
 setTimeout(() => { try { const n = nowMin(), k = 'lgv_noche_' + cdmxDay(n);
@@ -1592,7 +1622,7 @@ function stateTxt(r) {
   const sp = sprintNow(r);
   if (sp) return `🚀 SPRINT · 120 km/h · ${Math.max(1, Math.round(sp[1] - nowMin()))} min`;
   const en = isRunning(r) && energyNow(r);
-  if (en) return `⚡ ENERGIZADO · 60 km/h · ${Math.max(1, Math.round(en[1] - nowMin()))} min`;
+  if (en) return `⚡ ENERGIZADO · ${enKmh(en)} km/h · ${Math.max(1, Math.round(en[1] - nowMin()))} min`;
   const fz = frozenAt(r); if (fz) return `👻 ATRAPADO · 0 km/h · ${fmtLeft(fz[1] - nowMin())}`;
   return isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 10 km/h';
 }
@@ -1601,30 +1631,33 @@ function sprintBtn(r) {
   const b = document.getElementById('sprintBtn'); if (!b) return;
   const mine = me && RUN.find((x) => x.user === me);                  // verified: the sprint is always YOUR runner's, on every card
   b.style.display = 'block';
-  if (!mine) { b.disabled = false; b.textContent = '🚀 SPRINT · quema 50 h → 1 h a 120 km/h'; return; }
+  if (!mine) { b.disabled = false; b.textContent = `🚀 SPRINT · quema ${sprintCost()} h → 1 h a 120 km/h`; return; }
   const tag = mine === r ? '🚀 SPRINT' : `🚀 MI SPRINT (@${me})`;
   const sp = sprintNow(mine), left = tankLeft(mine) / 60;
-  b.disabled = !!sp || sprintToday(mine) || left < SPRINT_H;
+  const cost = sprintCost();
+  b.disabled = !!sp || sprintUsed(mine) || left < cost || !!frozenAt(mine);
   b.textContent = sp ? `🚀 EN SPRINT · quedan ${Math.max(1, Math.round(sp[1] - nowMin()))} min`
-    : sprintToday(mine) ? '🚀 Sprint de hoy ya usado · mañana otro'
-    : left < SPRINT_H ? `${tag} · te faltan ${Math.ceil(SPRINT_H - left)} h de tanque`
-    : `${tag} · quema 50 h → 1 h a 120 km/h`;
+    : frozenAt(mine) ? '👻 Congelado por el Fantasma'
+    : sprintUsed(mine) ? (nocheOn() ? '🚀 Ya usaste tus 2 sprints de la noche' : '🚀 Sprint de hoy ya usado · mañana otro')
+    : left < cost ? `${tag} · te faltan ${Math.ceil(cost - left)} h de tanque`
+    : `${tag}${nocheOn() ? ' 👻 MITAD' : ''} · quema ${cost} h → 1 h a 120 km/h`;
 }
 async function doSprint() {
   if (!me || !token) { toast('🔒 Para usar el 🚀 SPRINT primero verifica que este corredor eres tú', 4500); document.getElementById('iam').click(); return; }
   const r = RUN.find((x) => x.user === me); if (!r) return toast('🔒 Primero verifica tu @', 3000);
   if (frozenAt(r)) return toast('👻 El Fantasma te tiene congelado: el sprint vuelve cuando te suelte', 4000);
   const left = tankLeft(r) / 60;
-  if (left < SPRINT_H) return toast(`🚀 Necesitas ${SPRINT_H} h en el tanque (tienes ${Math.floor(left)} h)`, 4000);
-  if (!confirm(`🚀 ¿Quemar ${SPRINT_H} horas de tu tanque para correr 1 hora a ${SPRINT_KMH} km/h?\n\nTe quedarán ${fmtLeft((left - SPRINT_H) * 60)} en el tanque. Solo puedes usar 1 sprint al día.`)) return;
+  const cost = sprintCost();
+  if (left < cost) return toast(`🚀 Necesitas ${cost} h en el tanque (tienes ${Math.floor(left)} h)`, 4000);
+  if (!confirm(`🚀 ¿Quemar ${cost} horas de tu tanque para correr 1 hora a ${SPRINT_KMH} km/h?\n\nTe quedarán ${fmtLeft((left - cost) * 60)} en el tanque. ${nocheOn() ? '👻 Esta noche: 2 sprints a mitad de precio.' : 'Solo puedes usar 1 sprint al día.'}`)) return;
   const b = document.getElementById('sprintBtn'); b.disabled = true; b.textContent = '🚀 Encendiendo…';
   try { await rpc('lgv_sprint', { p_token: token }); }
   catch (e) { toast('🚀 ' + (/schema cache/.test(e.message) ? 'El sprint se activa muy pronto' : e.message), 4500); sprintBtn(r); return; }
   const t = nowMin(), segs = r.segs, last = segs[segs.length - 1];    // on the globe right away (the bot makes it official within 10 min)
-  last[1] -= (SPRINT_H - 1) * 60; const a = last[0], e = last[1]; segs.pop();
+  last[1] -= (cost - 1) * 60; const a = last[0], e = last[1]; segs.pop();
   if (t > a) segs.push([a, t]); segs.push([t, t + 60, 3]); if (e > t + 60) segs.push([t + 60, e]);
   sprintNews.seen.add(r.user + '|' + Math.round(t));
-  toast(`🚀 ¡SPRINT! Quemaste ${SPRINT_H} horas: 1 hora a ${SPRINT_KMH} km/h`, 5000);
+  toast(`🚀 ¡SPRINT! Quemaste ${cost} horas: 1 hora a ${SPRINT_KMH} km/h`, 5000);
   select(r.user);
 }
 // 🚀 news: who is sprinting right now (once per sprint)
@@ -1676,23 +1709,23 @@ function renderCans(r) {
   if (!EN) { el.innerHTML = '<div class="cr">⚡ Latas y tramo turbo <small>se activan muy pronto</small></div>'; return; }
   const n = Math.max(0, EN.cans), on = energyNow(r);
   el.innerHTML = `<div class="cr"><span>⚡ LATAS</span><span class="cans">${'<i class="on">⚡</i>'.repeat(Math.min(3, n))}${'<i>⚡</i>'.repeat(Math.max(0, 3 - n))}</span></div>
-    <button id="canUse" class="ebtn" ${n && !on ? '' : 'disabled'}>${on ? `⚡ ENERGIZADO · ${Math.max(1, Math.round(on[1] - nowMin()))} min` : n ? '⚡ TOMAR LATA · 30 min a 60 km/h' : '⚡ Junta latas viendo correr a tu corredor'}</button>
-    <div class="cs">🏃 Tramos turbo hoy: ${Math.min(3, EN.tramos_today)}/3 · latas hoy: ${Math.min(3, EN.cans_today)}/3</div>`;
+    <button id="canUse" class="ebtn" ${n && !on ? '' : 'disabled'}>${on ? `⚡ ENERGIZADO · ${Math.max(1, Math.round(on[1] - nowMin()))} min` : n ? `⚡ TOMAR LATA · 30 min a ${canKmh()} km/h` : '⚡ Junta latas viendo correr a tu corredor'}</button>
+    <div class="cs">🏃 Tramos turbo hoy: ${Math.min(EN.tramos_max || 3, EN.tramos_today)}/${EN.tramos_max || 3} · ${EN.noche ? '👻 latas SIN LÍMITE esta noche' : `latas hoy: ${Math.min(3, EN.cans_today)}/3`}</div>`;
   document.getElementById('canUse').onclick = (e) => { e.stopPropagation(); useCan(); };
 }
 async function useCan() {
   const r = RUN.find((x) => x.user === me); if (!r || !token) return;
   if (!isRunning(r)) return toast('🚶 Vas caminando: la lata solo sirve con horas en el tanque. ¡Comenta para llenarlo!', 5000);
-  try { const j = await rpc('lgv_can_use', { p_token: token }); applyBoostLocal(r, j.start / 60, j.end / 60); }
+  try { const j = await rpc('lgv_can_use', { p_token: token }); applyBoostLocal(r, j.start / 60, j.end / 60, nocheOn(j.start / 60) ? NOCHE_X.lata : ENERGY_X); }
   catch (e) { return toast('⚡ ' + (/schema cache/.test(e.message) ? 'Las latas se activan muy pronto' : e.message), 4500); }
-  toast('⚡ ¡Glup! 30 minutos a 60 km/h', 4500); await loadEN(); select(r.user);
+  toast(`⚡ ¡Glup! 30 minutos a ${canKmh()} km/h`, 4500); await loadEN(); select(r.user);
 }
 // 🥫 while you watch YOUR runner on foot, a can shows up on the track every few minutes: tap it to keep it
 const canDrop = { next: 0, until: 0 };
 setInterval(() => {
   const el = document.getElementById('canDrop'), mine = selected && me && token && selected.userData.r.user === me && mode === 'run' && !TR.on;
   const now = Date.now();
-  if (!mine || !EN || EN.cans_today >= 3 || EN.cans >= 3) { el.style.display = 'none'; canDrop.next = 0; return; }
+  if (!mine || !EN || (!EN.noche && (EN.cans_today >= 3 || EN.cans >= 3))) { el.style.display = 'none'; canDrop.next = 0; return; }
   if (!canDrop.next) canDrop.next = now + 45e3;              // the first one after ~45 s of watching
   if (el.style.display === 'block' && now > canDrop.until) { el.style.display = 'none'; canDrop.next = now + (120 + Math.random() * 120) * 1e3; }
   if (el.style.display !== 'block' && now > canDrop.next) {
@@ -1985,7 +2018,7 @@ setInterval(() => {
   if (ah && da < 5 && speedOf(r) > speedOf(ah)) { txt = `🔥 ¡Estás por rebasar a <b>@${ah.user}</b>! · a ${kmTxt(da)}`; cls = 'hot'; }
   else if (bh && db < 5 && speedOf(bh) > speedOf(r)) { txt = `⚠️ ¡<b>@${bh.user}</b> te va a rebasar! · a ${kmTxt(db)}`; cls = 'warn'; askPush('rebase'); }
   if (!txt) { el.style.display = 'none'; RB.key = ''; return; }
-  const can = EN && EN.cans > 0 && !energyNow(r) && isRunning(r), tramo = EN && EN.tramos_today < 3 && isRunning(r);
+  const can = EN && EN.cans > 0 && !energyNow(r) && isRunning(r), tramo = EN && EN.tramos_today < (EN.tramos_max || 3) && isRunning(r);
   const html = txt + (can || tramo ? '<br>' : '') + (can ? '<button data-rb="can">⚡ TOMAR LATA</button>' : '') + (tramo ? '<button data-rb="tramo">🏃 JUGAR TRAMO</button>' : '');
   el.className = 'chip ' + cls; el.style.display = 'block';
   if (html !== RB.key) { RB.key = html; el.innerHTML = html;
@@ -2619,7 +2652,7 @@ function runTramo(r, id, left) {
     const m = Math.round(G.imp * 0.3);
     document.getElementById('tramoTime').textContent = `⏱ ${Math.max(0, Math.ceil(TLEN - Math.max(0, G.t)))}`;
     document.getElementById('tramoFill').style.width = G.imp + '%';
-    document.getElementById('tramoMin').textContent = `≈ ${m} min a 60 km/h`;
+    document.getElementById('tramoMin').textContent = `≈ ${m} min a ${tramoKmh()} km/h`;
     document.getElementById('tramoCans').textContent = `⚡ ×${G.cans}`;
     if (REC) { if (!G.recOn && G.t >= TLEN - 15 && !G.done) { G.recOn = true; REC.start(); } REC.frame(); }
   };
@@ -2638,7 +2671,7 @@ function runTramo(r, id, left) {
     end.style.display = 'grid'; end.innerHTML = `<div class="te"><div class="tt">¡TRAMO TERMINADO!</div><p>Cobrando tu premio…</p></div>`;
     let res = null, err = '';
     try { res = await rpc('lgv_tramo_end', { p_token: token, p_id: id, p_minutes: mins, p_cans: G.cans }); } catch (e) { err = e.message; }
-    if (res && res.minutes > 0) applyBoostLocal(r, res.start / 60, res.end / 60);
+    if (res && res.minutes > 0) applyBoostLocal(r, res.start / 60, res.end / 60, nocheOn(res.start / 60) ? NOCHE_X.tramo : ENERGY_X);
     if (res && id !== 'demo' && G.rec.length > 100) await rpc('lgv_tramo_ghost', { p_token: token, p_id: id, p_ghost: G.rec }).catch(() => {});
     let duelTxt = '';
     if (res && duel && id !== 'demo') { try { const dr = await rpc('lgv_duel_claim', { p_token: token, p_tramo: id, p_duel: duel.id });
@@ -2648,7 +2681,7 @@ function runTramo(r, id, left) {
     const more = left > 0;
     const rk = kmNow(r), rival = RUN.filter((o) => o !== r && kmNow(o) > rk).sort((a, b) => kmNow(a) - kmNow(b))[0];
     end.innerHTML = `<div class="te"><div class="tt">¡TRAMO TERMINADO!</div>${res && res.hora_turbo ? '<p><b>🔥 HORA TURBO: ¡premio doble!</b></p>' : ''}
-      ${res ? `<div class="tb">⚡ +${res.minutes} min</div><p>energizado a <b>60 km/h</b> en la carrera${res.start / 60 > nowMin() + 1 ? ' (empieza cuando se acabe tu energía de ahora)' : ''}</p>
+      ${res ? `<div class="tb">⚡ +${res.minutes} min</div><p>energizado a <b>${res.noche || nocheOn(res.start / 60) ? '120' : '60'} km/h</b> en la carrera${res.noche ? ' 👻 ¡escapa del Fantasma!' : ''}${res.start / 60 > nowMin() + 1 ? ' (empieza cuando se acabe tu energía de ahora)' : ''}</p>
         ${res.cans ? `<p>🥫 +${res.cans} lata${res.cans > 1 ? 's' : ''} guardada${res.cans > 1 ? 's' : ''}</p>` : G.cans ? '<p>🥫 Ya tienes el máximo de latas por hoy</p>' : ''}
         <p class="ts">${G.hits ? `😣 Tropezaste ${G.hits} ${G.hits === 1 ? 'vez' : 'veces'}` : '🏆 ¡Sin tropezar!'} · 🔥 mejor combo: ${G.best}</p>`
         : `<p>😕 ${err || 'No se pudo cobrar'}</p>`}
@@ -2657,7 +2690,7 @@ function runTramo(r, id, left) {
         <button id="tShare" class="ebtn">📸 FOTO</button>${REC ? '<button id="tVid" class="ebtn" disabled>🎬 VIDEO…</button>' : ''}
         ${res && id !== 'demo' ? '<button id="tDuel" class="ebtn">⚔️ A UN AMIGO</button>' : ''}</div>
       ${res && id !== 'demo' && rival ? `<button id="tRival" class="ebtn big">⚔️ RETA A @${rival.user}<br><small>va justo delante de ti · foto + link para tu historia</small></button>` : ''}
-      ${more ? `<button id="tAgain" class="ebtn big">🏃 JUGAR OTRO (te quedan ${left} hoy)</button>` : '<p class="ts">Ya jugaste tus 3 tramos de hoy</p>'}
+      ${more ? `<button id="tAgain" class="ebtn big">🏃 JUGAR OTRO (te quedan ${left} hoy)</button>` : `<p class="ts">Ya jugaste tus ${(EN && EN.tramos_max) || 3} tramos de hoy</p>`}
       <button id="tBack" class="ebtn">VOLVER A LA CARRERA</button></div>`;
     document.getElementById('tBack').onclick = () => { close(); loadEN(); select(r.user); };
     if (more) document.getElementById('tAgain').onclick = () => { close(); openTramo(); };
