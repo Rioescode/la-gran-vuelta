@@ -20,7 +20,7 @@ from collections import defaultdict
 
 HERE = pathlib.Path(__file__).parent
 sys.path.insert(0, str(HERE))
-from make_data import build, ACCOUNT, km_at, RUN_KMH  # noqa: E402
+from make_data import build, ACCOUNT, km_at, reached_at, RUN_KMH, MEDAL_PLACES  # noqa: E402
 import make_data  # noqa: E402  (make_data.TURBOS: the ❤️ turbo windows)
 
 HOUR = 3600  # cada comentario = 1 hora en el tanque
@@ -335,6 +335,57 @@ class MemoryStore(Store):
 BOOSTS_F = HERE / "boosts.json"
 LIKES_STEP, SHARES_STEP, TURBO_S = 500, 100, HOUR
 LAST_BOOSTS = {}
+LAP = 40000                                   # km de una vuelta = una temporada
+SEASON_F = HERE / "seasons.json"
+SEASON = {}
+ATAJO_SKIP = {"MAR ROJO"}                     # 🏙️ places that are not a city (no shortcut there)
+
+
+def season_update(allsegs, now, save=True):
+    """🏛️ Seasons: when the leader completes the lap (40,000 km of this season), the season closes at that exact moment:
+    the top 3 at that moment go to the hall of fame (seasons.json) and the next season starts from 0 for everyone."""
+    st = json.load(open(SEASON_F, encoding="utf-8")) if SEASON_F.exists() else {"n": 1, "t0": None, "hall": []}
+    while True:
+        t0 = st.get("t0")
+        k0 = {u: (km_at(sg, t0) if t0 else 0.0) for u, sg in allsegs.items()}
+        lead = max(allsegs, key=lambda u: km_at(allsegs[u], now) - k0[u], default=None)
+        if not lead or km_at(allsegs[lead], now) - k0[lead] < LAP:
+            break
+        t_end = reached_at(allsegs[lead], k0[lead] + LAP)          # the moment the leader completed the lap
+        top = sorted(allsegs, key=lambda u: -(km_at(allsegs[u], t_end) - k0[u]))[:3]
+        st.setdefault("hall", []).append({"n": st["n"], "end": int(t_end), "top": [[u, int(km_at(allsegs[u], t_end) - k0[u])] for u in top]})
+        print(f"🏛️ ¡Terminó la temporada {st['n']}! Campeón: @{top[0]} · podio: {', '.join('@' + u for u in top)}")
+        st["n"] += 1
+        st["t0"] = int(t_end)
+        if save:
+            SEASON_F.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+    make_data.SEASON.clear(); make_data.SEASON.update(st)
+    SEASON.clear(); SEASON.update(st)
+    return st
+
+
+def city_shortcut(old_rows, rows, now, save=True):
+    """🏙️ Route events: when the leader reaches a new city, a shortcut opens: 1 hour of TURBO for everyone (at most one a
+    Mexico City day). Saved in boosts.json "events" ([start, place]); the next run adds them to the turbo windows."""
+    if not rows or not old_rows:
+        return None
+    st = json.load(open(BOOSTS_F, encoding="utf-8")) if BOOSTS_F.exists() else {}
+    ev = st.setdefault("events", [])
+    today = datetime.datetime.fromtimestamp(now, CDMX).date()
+    if any(datetime.datetime.fromtimestamp(e[0], CDMX).date() == today for e in ev):
+        return None
+    a, b = max(r["km"] for r in old_rows), rows[0]["km"]
+    hit = [p for k, p in MEDAL_PLACES if a < k <= b and p not in ATAJO_SKIP]
+    if not hit:
+        return None
+    busy = [w for w in make_data.TURBOS if w[1] > now]                  # never on top of another turbo (they would not add up)
+    start = int(max([now] + [w[1] for w in busy]))
+    ev.append([start, hit[-1]])
+    if save:
+        BOOSTS_F.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+    LAST_BOOSTS["events"] = ev
+    print(f"🏙️ ¡Atajo en {hit[-1]}! TURBO para todos 1 hora desde {iso(start)}")
+    return ev[-1]
 
 
 def shares_of(src, posts):
@@ -467,18 +518,30 @@ def standings(src, since, exclude, store, full=False):
     # ❤️ / 📤 community boosts: turbo windows for the km, and +1 hour for every runner already in the race
     boosts = update_boosts(src, posts, now, save=not isinstance(store, MemoryStore))
     LAST_BOOSTS.clear(); LAST_BOOSTS.update(boosts)
-    make_data.TURBOS[:] = [(t, t + TURBO_S) for t in boosts.get("turbos", [])]
+    make_data.TURBOS[:] = [(t, t + TURBO_S) for t in boosts.get("turbos", [])] + [(int(e[0]), int(e[0]) + HOUR) for e in boosts.get("events", [])]
+    if not isinstance(store, MemoryStore):   # 🥫 community goal reached: TURBO for everyone on Sunday 6 to 8 pm (Mexico City)
+        try:
+            gl = store.rpc("lgv_goal")
+            if gl and gl.get("count", 0) >= gl.get("goal", 10 ** 9):
+                wk = datetime.date.fromisoformat(gl["week"])
+                sun = datetime.datetime.combine(wk + datetime.timedelta(days=6), datetime.time(18), CDMX).timestamp()
+                make_data.TURBOS.append((int(sun), int(sun + 2 * HOUR)))
+        except SystemExit as e:
+            print(f"Meta de la semana: aún no se puede ({e})")
     share_h = defaultdict(float)
     for t in boosts.get("share_hours", []):
         for u in per:
             first = min((x if isinstance(x, int) else x[0]) for x in stamps[u]) if stamps[u] else None
             if first is not None and first <= t:
                 stamps[u].append((int(t), HOUR)); share_h[u] += 1
+    allsegs = {u: energize(fill_tank([], stamps[u], sprints.get(u.lower(), ())), energy.get(u.lower(), ())) for u in per}
+    season = season_update(allsegs, now, save=not isinstance(store, MemoryStore))   # 🏛️ may close the season (hall of fame)
+    t0 = season.get("t0") or 0
     out = []
     for u, vs in per.items():
-        n, segs = sum(vs), energize(fill_tank([], stamps[u], sprints.get(u.lower(), ())), energy.get(u.lower(), ()))
-        km = km_at(segs, now)
-        ran = sum(max(0, min(g[1], now) - g[0]) for g in segs) / HOUR
+        n, segs = sum(vs), allsegs[u]
+        km = km_at(segs, now) - (km_at(segs, t0) if t0 else 0.0)
+        ran = sum(max(0, min(g[1], now) - max(g[0], t0)) for g in segs) / HOUR
         row = {"user": u, "comments": n, "hours": n + bonus_h.get(u, 0) + share_h.get(u, 0) + ht_h.get(u, 0), "km": int(km), "run_km": int(ran * RUN_KMH),
                "walk_km": int(km - ran * RUN_KMH), "tank_h": round(max(0, segs[-1][1] - now) / HOUR, 1),
                "since": iso(min(x if isinstance(x, int) else x[0] for x in stamps[u])), "last": vs[-1], "segs": segs,
@@ -763,21 +826,27 @@ def main():
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}
     same = lambda rs: sorted((r["user"], r["comments"], r.get("bonus_h", 0), r.get("sprints", 0), r.get("energy_min", 0)) for r in rs)   # (and 🚀 sprints)   # energy from the website also counts as a change
-    boosts = {k: LAST_BOOSTS.get(k) for k in ("likes", "shares", "turbos", "share_hours")}
-    if same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts) and prev.get("boosts") == boosts and prev.get("kings") == kings:
+    new_season = prev.get("season", 1) != SEASON.get("n", 1)
+    if not new_season:
+        try:
+            city_shortcut(prev.get("standings", []), rows, time.time(), save=not isinstance(store, MemoryStore))
+        except Exception as e:   # 🏙️ a shortcut problem never stops the race
+            print(f"Atajo: falló ({type(e).__name__}: {str(e)[:120]})")
+    boosts = {k: LAST_BOOSTS.get(k) for k in ("likes", "shares", "turbos", "share_hours", "events")}
+    if same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts) and prev.get("boosts") == boosts and prev.get("kings") == kings and not new_season:
         print(f"Sin comentarios nuevos: el globo se queda como estaba ({len(rows)} corredores).")
         return
     live = {"source": f"Instagram @{me.get('username')} ({len(posts)} posts desde {since})", "rule": "1 comentario = 1 hora corriendo a 40 km/h; sin horas camina a 10 km/h",
             "updated": now, "runners": len(rows), "posts": [{"n": i + 1, "id": m["id"], "date": m["timestamp"], "url": m.get("permalink")} for i, m in enumerate(posts)],
-            "boosts": boosts, "kings": kings, "standings": rows}
+            "boosts": boosts, "kings": kings, "season": SEASON.get("n", 1), "standings": rows}
     (HERE / "standings_live.json").write_text(json.dumps(live, ensure_ascii=False, indent=1), encoding="utf-8")
     if not isinstance(store, MemoryStore):
         try:
-            send_pushes(store, env, prev.get("standings", []), rows)
+            send_pushes(store, env, [] if new_season else prev.get("standings", []), rows)
         except Exception as e:   # 🔔 same for the notices
             print(f"Avisos: falló ({type(e).__name__}: {str(e)[:120]})")
         try:
-            rebase_bonus(store, env, prev.get("standings", []), rows)
+            rebase_bonus(store, env, [] if new_season else prev.get("standings", []), rows)
         except Exception as e:   # 🏁 and for the overtaking bonus
             print(f"Bonus al rebasar: falló ({type(e).__name__}: {str(e)[:120]})")
     build(rows, "instagram", now, posts[-1].get("permalink"), epoch(posts[-1]["timestamp"]), LAST_BOOSTS, kings)

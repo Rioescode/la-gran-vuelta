@@ -22,6 +22,8 @@ MEDAL_PLACES = [(314, "VERACRUZ"), (994, "MÉRIDA"), (1750, "LA HABANA"), (2803,
 # ❤️ TURBO: ventanas (inicio, fin) en segundos epoch en las que todo el que corre va al doble (80 km/h).
 # ig_sync.py las llena desde boosts.json antes de calcular; vacías = sin turbo.
 TURBOS = []
+# 🏛️ temporada actual (ig_sync.py la llena desde seasons.json): {"n": 1, "t0": inicio en segundos o None, "hall": [...]}
+SEASON = {}
 
 
 def run_pieces(a, b):
@@ -86,10 +88,12 @@ def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None
         runners.append(x)
 
     # posición antes del último video: quién iba dónde cuando se publicó
+    t0 = SEASON.get("t0") or 0
+    skm = lambda sg, t: km_at(sg, t) - (km_at(sg, t0) if t0 and t > t0 else 0)   # km of this season
     if latest_time and rows and rows[0].get("segs"):
         segs = {r["user"]: r["segs"] for r in rows}
         before = sorted((r for r in runners if segs[r["user"]][0][0] < latest_time),
-                        key=lambda r: -km_at(segs[r["user"]], latest_time))
+                        key=lambda r: -skm(segs[r["user"]], latest_time))
     else:
         before = sorted((r for r in runners if r["comments"] - r["last"] > 0),
                         key=lambda r: (-(r["comments"] - r["last"]), r["pos"]))
@@ -100,11 +104,12 @@ def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None
     # medallas: los 3 primeros en llegar a cada lugar. Se guardan en medals.json y nunca se quitan.
     mfile = HERE / "medals.json"
     medals = json.load(open(mfile, encoding="utf-8")) if mfile.exists() else {}
+    n = SEASON.get("n", 1)
     for km, place in MEDAL_PLACES:
-        got = medals.setdefault(place, [])
+        got = medals.setdefault(place if n == 1 else f"{place} T{n}", [])   # 🏛️ every season has its own medals
         if rows and rows[0].get("segs"):  # tiempo real: quién llegó primero de verdad
             arrivals = sorted((t, r["user"]) for r in rows
-                              for t in [reached_at(r["segs"], km)] if t is not None and t <= now)
+                              for t in [reached_at(r["segs"], km + (km_at(r["segs"], t0) if t0 else 0))] if t is not None and t <= now)
             for _, user in arrivals:
                 if len(got) < 3 and user not in got:
                     got.append(user)
@@ -115,6 +120,9 @@ def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None
     mfile.write_text(json.dumps(medals, ensure_ascii=False, indent=1), encoding="utf-8")
 
     out = {"runners": runners, "medals": medals, "source": source, "account": ACCOUNT}
+    if SEASON:  # 🏛️ temporada y salón de la fama (en minutos, como los segs)
+        out["season"] = {"n": SEASON.get("n", 1), "t0": int(SEASON["t0"] // 60) if SEASON.get("t0") else None}
+        out["hall"] = [{"n": h["n"], "end": int(h["end"] // 60), "top": h["top"]} for h in SEASON.get("hall", [])]
     if latest:  # link al video más reciente (ahí se comenta el código para verificarse)
         out["latest"] = latest
     if updated:  # solo los datos de Instagram dicen "actualizado hace…"; los conteos a mano no
@@ -125,6 +133,7 @@ def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None
         out["boosts"] = {k: boosts[k] for k in ("likes", "likes_new", "likes_step", "shares", "shares_new", "shares_step") if k in boosts}
         out["boosts"]["turbos"] = [[int(s // 60), int(e // 60)] for s, e in TURBOS]
         out["boosts"]["share_hours"] = [int(t // 60) for t in boosts.get("share_hours", [])]
+        out["boosts"]["events"] = [[int(e[0] // 60), int((e[0] + 3600) // 60), e[1]] for e in boosts.get("events", [])]   # 🏙️ atajos
     p = HERE / "data.js"
     p.write_text("window.LGV = " + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
     return out
