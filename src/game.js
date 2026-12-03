@@ -223,7 +223,7 @@ function paintLand(x, P, ppd, box, path) {
   x.restore();
 }
 
-async function worldTexture() {
+async function worldTexture(hq) {
   const W = PHONE ? 2048 : 4096, H = W / 2, c = document.createElement('canvas'); c.width = W; c.height = H;   // phones: half size, loads ~4x faster
   const x = c.getContext('2d');
   const sea = x.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, '#2F78D0'); sea.addColorStop(.5, '#4FA8E8'); sea.addColorStop(1, '#2F78D0');
@@ -233,17 +233,27 @@ async function worldTexture() {
   for (let i = 0; i < 420; i++) { const px = hash('w' + i) * W, py = hash('h' + i) * H; x.beginPath(); x.arc(px, py, 14, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); }
   const P = (lon, lat) => [(lon + 180) / 360 * W, (90 - lat) / 180 * H];
   try {
+    const path = new Path2D(); let coastP = null, borderP = null;
+    if (hq) { await dMapLoad(); if (!DMAP.rings) throw new Error('sin bordes 50m');   // 🌍 HQ: the real 50m borders, same look as the directo map
+      for (const r of DMAP.rings) { const Q = r.pts; for (const s of [-360, 0, 360]) { for (let i = 0; i < Q.length; i += 2) { const [px, py] = P(Q[i] + s, Q[i + 1]); i ? path.lineTo(px, py) : path.moveTo(px, py); } path.closePath(); } }
+      const lines = (ml) => { const pp = new Path2D(); for (const line of ml.coordinates) { let prev = null, off = 0;
+        const pts = line.map(([lo, la]) => { if (prev !== null) { const d = lo - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; } prev = lo; return [lo + off, la]; });
+        for (const s of [-360, 0, 360]) pts.forEach(([lo, la], i) => { const [px, py] = P(lo + s, la); i ? pp.lineTo(px, py) : pp.moveTo(px, py); }); } return pp; };
+      const o = DMAP.topo.objects.countries; coastP = lines(topojson.mesh(DMAP.topo, o, (a, b) => a === b)); borderP = lines(topojson.mesh(DMAP.topo, o, (a, b) => a !== b)); }
+    else {
     const topo = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json')).json();
     const land = topojson.feature(topo, topo.objects.land);
     const rings = [];
     for (const f of (land.features || [land])) { const g = f.geometry || f; const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates; for (const poly of polys) rings.push(...poly); }
-    const path = new Path2D();
     for (const ring of rings) { // desenvuelve el antimeridiano y dibuja en 3 copias
       let prev = null, off = 0; const pts = ring.map(([lo, la]) => { if (prev !== null) { const d = lo - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; } prev = lo; return [lo + off, la]; });
       for (const s of [-360, 0, 360]) { pts.forEach(([lo, la], i) => { const [px, py] = P(lo + s, la); i ? path.lineTo(px, py) : path.moveTo(px, py); }); path.closePath(); }
-    }
+    } }
+    x.lineJoin = 'round';
+    if (coastP) { x.strokeStyle = 'rgba(190,235,255,.45)'; x.lineWidth = W / 380; x.stroke(coastP); x.strokeStyle = 'rgba(190,235,255,.35)'; x.lineWidth = W / 900; x.stroke(coastP); }   // shallow water
     x.fillStyle = '#7CC86A'; x.fill(path); paintLand(x, P, W / 360, [-180, 180, -90, 90], path);
-    x.lineJoin = 'round'; x.strokeStyle = '#1D3B6E'; x.lineWidth = 3; x.stroke(path);  // thin navy ink coast
+    if (borderP) { x.strokeStyle = 'rgba(29,59,110,.5)'; x.lineWidth = W / 2700; x.stroke(borderP); }
+    x.strokeStyle = '#1D3B6E'; x.lineWidth = hq ? W / 1500 : 3; x.stroke(coastP || path);  // thin navy ink coast
     const MW = W / 2, MH = H / 2, k = MW / W;
     const mc = document.createElement('canvas'); mc.width = MW; mc.height = MH; const mx = mc.getContext('2d');
     mx.scale(k, k); mx.fillStyle = '#fff'; mx.fillRect(0, 0, W, H); mx.fillStyle = '#000'; mx.fill(path); mx.lineWidth = 14; mx.strokeStyle = '#000'; mx.stroke(path); // land a bit bigger in the mask so small islands stay visible
@@ -257,7 +267,7 @@ async function worldTexture() {
   // ruta: línea punteada naranja por 20°N
   x.setLineDash([36, 26]); x.lineWidth = 12; x.strokeStyle = '#1A0A10'; x.beginPath(); x.moveTo(0, P(0, LAT)[1]); x.lineTo(W, P(0, LAT)[1]); x.stroke();
   x.lineWidth = 7; x.strokeStyle = '#F2741E'; x.stroke();
-  WORLD_CANVAS = c;
+  if (!hq) WORLD_CANVAS = c;                                        // (the road reads land/sea from the first map: keep that one)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
@@ -3618,6 +3628,7 @@ document.getElementById('reX').onclick = () => (document.getElementById('resumen
 // ---------------------------------------------------------------- 📺 MODO DIRECTO: a clean race for Instagram Lives (no buttons, big letters)
 const DIR = { on: false, prev: new Map(), q: [], t: 0, k: 0 };
 function enterDirecto() {
+  try { dMapLoad(); } catch (e) {}                                   // 🗺️ the borders for the map shots, ready before the first one
   document.querySelectorAll('.pmodal').forEach((m) => (m.style.display = 'none'));
   document.body.classList.add('directo'); DIR.on = true; DIR.prev = new Map(RUN.slice(0, 60).map((r) => [r.user, r.pos]));
   window.__dirOn = true; DIR.prog = [{ sting: '📺 EN VIVO' }]; DIR.cur = null; DIR.ev = []; DIR.recent = []; DIR.beat = 0; DIR.tp = -1; DIR.last = null;
@@ -3726,41 +3737,97 @@ function dirBeat() {
 }
 function pk2(L) { return L[Math.floor(Math.random() * L.length)]; }
 // 🗺️ the report map: the cartoon world map (not space), every runner a dot, zooming in on who we are following
+// 🗺️ the directo map, drawn from real borders (world-atlas 50m) so it stays sharp at any zoom: deep ocean, bright land,
+// the countries with players in their colour, the route glowing, everybody as a dot and the runner of the shot pulsing
+const DMAP = { rings: null, p: null, base: null, key: '' };
+function dMapLoad() {
+  if (DMAP.p) return DMAP.p;
+  DMAP.p = (async () => {
+    for (let i = 0; i < 40 && typeof topojson === 'undefined'; i++) await new Promise((r) => setTimeout(r, 250));
+    const topo = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json')).json();
+    const byNum = {}; for (const [cc, n] of Object.entries(CC_NUM)) byNum[n] = cc;
+    const rings = [];
+    for (const f of topojson.feature(topo, topo.objects.countries).features) { const g = f.geometry; if (!g) continue;
+      const cc = byNum[+f.id] || '', polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+      for (const poly of polys) { const ring = poly[0], pts = new Float32Array(ring.length * 2); let prev = null, off = 0, lo0 = 1e9, lo1 = -1e9, la0 = 1e9, la1 = -1e9;
+        ring.forEach(([lo, la], i) => { if (prev !== null) { const d = lo - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; } prev = lo;
+          const L = lo + off; pts[i * 2] = L; pts[i * 2 + 1] = la; if (L < lo0) lo0 = L; if (L > lo1) lo1 = L; if (la < la0) la0 = la; if (la > la1) la1 = la; });
+        rings.push({ cc, pts, lo0, lo1, la0, la1 }); } }
+    DMAP.topo = topo; DMAP.rings = rings; DMAP.key = ''; })().catch(() => { DMAP.p = null; });
+  return DMAP.p;
+}
+function dMapBase(W, H, lonC, latC, ppd, dpr) {                         // the still part (sea + land), redrawn only when the view moves
+  const key = [W, H, lonC.toFixed(2), latC.toFixed(2), ppd.toFixed(2), !!DMAP.rings].join('|');
+  if (DMAP.base && DMAP.key === key) return DMAP.base; DMAP.key = key;
+  const cv = DMAP.base && DMAP.base.width === W && DMAP.base.height === H ? DMAP.base : Object.assign(document.createElement('canvas'), { width: W, height: H }); DMAP.base = cv;
+  const x = cv.getContext('2d');
+  const sea = x.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, '#1E6FD0'); sea.addColorStop(1, '#0D3E8E'); x.fillStyle = sea; x.fillRect(0, 0, W, H);
+  const lonL = lonC - W / 2 / ppd, lonR = lonC + W / 2 / ppd, laT = latC + H / 2 / ppd, laB = latC - H / 2 / ppd;
+  x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 1 * dpr; x.beginPath();                     // a faint grid every 5°
+  for (let lo = Math.ceil(lonL / 5) * 5; lo < lonR; lo += 5) { const px = W / 2 + (lo - lonC) * ppd; x.moveTo(px, 0); x.lineTo(px, H); }
+  for (let la = Math.ceil(laB / 5) * 5; la < laT; la += 5) { const py = H / 2 - (la - latC) * ppd; x.moveTo(0, py); x.lineTo(W, py); } x.stroke();
+  if (!DMAP.rings) return cv;
+  const have = new Set(countryTable().map((t) => t.cc)), land = new Path2D(), cols = {}, mg = 2;
+  for (const r of DMAP.rings) for (const sh of [-360, 0, 360]) {
+    if (r.lo1 + sh < lonL - mg || r.lo0 + sh > lonR + mg || r.la1 < laB - mg || r.la0 > laT + mg) continue;
+    const path = have.has(r.cc) ? (cols[r.cc] = cols[r.cc] || new Path2D()) : null, P = r.pts; let lx = -1e9, ly = -1e9;
+    const add = (pp) => { for (let i = 0; i < P.length; i += 2) { const px = W / 2 + (P[i] + sh - lonC) * ppd, py = H / 2 - (P[i + 1] - latC) * ppd;
+      if (i && i < P.length - 2 && Math.abs(px - lx) < 1.2 && Math.abs(py - ly) < 1.2) continue; lx = px; ly = py; i ? pp.lineTo(px, py) : pp.moveTo(px, py); } pp.closePath(); };
+    add(land); if (path) { lx = ly = -1e9; add(path); } }
+  x.lineJoin = 'round';
+  x.strokeStyle = 'rgba(140,215,255,.35)'; x.lineWidth = 14 * dpr; x.stroke(land);              // shallow water around the coasts
+  x.strokeStyle = 'rgba(140,215,255,.25)'; x.lineWidth = 6 * dpr; x.stroke(land);
+  x.save(); x.translate(3 * dpr, 6 * dpr); x.fillStyle = 'rgba(8,18,50,.45)'; x.fill(land); x.restore();   // the land floats a bit
+  const gl = x.createLinearGradient(0, 0, 0, H); gl.addColorStop(0, '#9BE07A'); gl.addColorStop(1, '#5DB55A'); x.fillStyle = gl; x.fill(land);
+  for (const [cc, pth] of Object.entries(cols)) { x.globalAlpha = 0.92; x.fillStyle = CC_COL[cc] || '#FF8A1F'; x.fill(pth); x.globalAlpha = 1; }
+  x.save(); x.clip(land); const sh = x.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(255,255,255,.16)'); sh.addColorStop(.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.12)');
+  x.fillStyle = sh; x.fillRect(0, 0, W, H); x.restore();
+  x.strokeStyle = '#1A0A10'; x.lineWidth = 2.4 * dpr; x.stroke(land);                              // the cartoon outline
+  return cv;
+}
 function dirMap(s) {
-  const cv = document.getElementById('dMap'), x = cv.getContext('2d'), WC = WORLD_CANVAS, r0 = RUN.find((q) => q.user === s.user); if (!WC || !r0) return;
+  const cv = document.getElementById('dMap'), x = cv.getContext('2d'), r0 = RUN.find((q) => q.user === s.user); if (!r0) return;
+  dMapLoad();
   const t0 = performance.now(), V = new THREE.Vector3(), dpr = Math.min(2, devicePixelRatio || 1);
-  cv.className = ''; void cv.offsetWidth; cv.className = 'in';
+  cv.className = ''; void cv.offsetWidth; cv.className = 'in'; DMAP.cur = s;
   const loop = () => {
-    if (DIR.cur !== s || !DIR.on) { cv.className = ''; return; }
+    if (DIR.cur !== s || !DIR.on) { if (DMAP.cur === s) cv.className = ''; return; }
     const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const k = Math.min(1, (performance.now() - t0) / 3500), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-    const lonC = lonOf(kmNow(r0)), latC = LAT + 2, span = 90 * (1 - e) + (W > H ? 16 : 9) * e, ppd = W / span, cpd = WC.width / 360;
-    const lon0 = lonC - span / 2, latTop = latC + H / 2 / ppd;
-    x.fillStyle = '#2F78D0'; x.fillRect(0, 0, W, H);
-    let sx = ((lon0 + 180) % 360 + 360) % 360 * cpd; const sy = (90 - latTop) * cpd, sw = span * cpd, sh = H / ppd * cpd;
-    const part = (sx0, dx) => { const w = Math.min(sw - dx / ppd * cpd, WC.width - sx0); if (w > 0) x.drawImage(WC, sx0, sy, w, sh, dx, 0, w / cpd * ppd, H); return w; };
-    const w1 = part(sx, 0); if (w1 < sw) part(0, w1 / cpd * ppd);
-    x.fillStyle = 'rgba(20,10,40,.18)'; x.fillRect(0, 0, W, H);
+    const lonC = lonOf(kmNow(r0)), span = 90 * (1 - e) + (W > H ? 16 : 9) * e, ppd = W / span, latC = LAT - (W > H ? 0.16 : 0.08) * H / ppd;   // the route sits at a third of the height, above the lower third
+    x.drawImage(dMapBase(W, H, lonC, latC, ppd, dpr), 0, 0);
     const P = (lon, lat) => [W / 2 + (((lon - lonC + 540) % 360) - 180) * ppd, H / 2 - (lat - latC) * ppd];
-    x.textAlign = 'center'; x.lineJoin = 'round';
+    x.lineJoin = 'round'; x.lineCap = 'round';
+    { const ry = P(lonC, LAT)[1];                                                                // 🛣️ the route, glowing
+      x.strokeStyle = 'rgba(255,138,31,.35)'; x.lineWidth = 18 * dpr; x.beginPath(); x.moveTo(0, ry); x.lineTo(W, ry); x.stroke();
+      x.strokeStyle = '#1A0A10'; x.lineWidth = 9 * dpr; x.stroke(); x.strokeStyle = '#FF8A1F'; x.lineWidth = 5.5 * dpr; x.stroke();
+      x.setLineDash([10 * dpr, 14 * dpr]); x.lineDashOffset = -performance.now() / 40 * dpr; x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 1.8 * dpr; x.stroke(); x.setLineDash([]); }
+    x.textAlign = 'center';
     for (const [km, name] of PLACES) { const [px, py] = P(lonOf(km), LAT); if (px < -200 || px > W + 200) continue;    // the places on the route
-      x.fillStyle = '#fff'; x.strokeStyle = '#1A0A10'; x.lineWidth = 3 * dpr; x.beginPath(); x.arc(px, py, 5 * dpr, 0, 7); x.fill(); x.stroke();
-      x.font = `900 ${13 * dpr}px "Arial Black", sans-serif`; x.lineWidth = 5 * dpr; x.strokeText(name, px, py - 14 * dpr); x.fillText(name, px, py - 14 * dpr); }
-    let near = 0; const myKm = kmNow(r0), rad = Math.max(2.5, Math.min(6, ppd * 0.12)) * dpr;
+      x.fillStyle = '#fff'; x.strokeStyle = '#1A0A10'; x.lineWidth = 3 * dpr; x.beginPath(); x.arc(px, py, 6 * dpr, 0, 7); x.fill(); x.stroke();
+      x.font = `900 ${14 * dpr}px "Arial Black", sans-serif`; const tw = x.measureText(name).width + 18 * dpr;
+      x.fillStyle = 'rgba(26,10,16,.82)'; x.beginPath(); x.roundRect(px - tw / 2, py + 14 * dpr, tw, 24 * dpr, 12 * dpr); x.fill();
+      x.fillStyle = '#FFD23F'; x.fillText(name, px, py + 31 * dpr); }
+    let near = 0; const myKm = kmNow(r0), rad = Math.max(3, Math.min(7, ppd * 0.14 / dpr)) * dpr;
     for (const g of runners) { const r = g.userData.r; if (r === r0 || !g.visible) continue; g.getWorldPosition(V);
       const lat = 90 - Math.acos(Math.max(-1, Math.min(1, V.y / V.length()))) * 180 / Math.PI, lon = ((Math.atan2(V.z, -V.x) * 180 / Math.PI) + 360) % 360 - 180;
       const [px, py] = P(lon, lat); if (px < -10 || px > W + 10) continue; if (Math.abs(kmNow(r) - myKm) < 200) near++;
-      x.fillStyle = r.pos <= 3 ? '#FFD23F' : sprintNow(r) ? '#FF7A1A' : isRunning(r) ? '#7CFF6A' : '#D8DBE6';
-      x.beginPath(); x.arc(px, py, r.pos <= 3 ? rad * 1.5 : rad, 0, 7); x.fill(); x.lineWidth = 1.5 * dpr; x.strokeStyle = '#1A0A10'; x.stroke(); }
+      x.fillStyle = r.pos <= 3 ? '#FFD23F' : sprintNow(r) ? '#FF7A1A' : isRunning(r) ? '#7CFF6A' : '#E4E7F0';
+      x.beginPath(); x.arc(px, py, r.pos <= 3 ? rad * 1.5 : rad, 0, 7); x.fill(); x.lineWidth = 2 * dpr; x.strokeStyle = '#1A0A10'; x.stroke(); }
     { const g = runners.find((q) => q.userData.r === r0); if (g) g.getWorldPosition(V);
       const lat = g ? 90 - Math.acos(V.y / V.length()) * 180 / Math.PI : LAT, [px, py] = P(lonC, lat), pul = (performance.now() / 1000) % 1;
-      x.strokeStyle = `rgba(255,61,90,${1 - pul})`; x.lineWidth = 4 * dpr; x.beginPath(); x.arc(px, py, (12 + pul * 30) * dpr, 0, 7); x.stroke();
-      x.fillStyle = '#FF3D5A'; x.beginPath(); x.arc(px, py, 10 * dpr, 0, 7); x.fill(); x.lineWidth = 3 * dpr; x.strokeStyle = '#1A0A10'; x.stroke();
-      const lab = `#${r0.pos} @${r0.user}`; x.font = `900 ${17 * dpr}px "Arial Black", sans-serif`; const tw = x.measureText(lab).width + 20 * dpr;
-      x.fillStyle = '#fff'; x.beginPath(); x.roundRect(px - tw / 2, py - 52 * dpr, tw, 30 * dpr, 10 * dpr); x.fill(); x.stroke(); x.fillStyle = '#1A0A10'; x.fillText(lab, px, py - 31 * dpr); }
-    x.font = `900 ${12 * dpr}px Verdana, sans-serif`; x.textAlign = 'left';                                       // legend
-    [['#7CFF6A', 'corriendo'], ['#D8DBE6', 'caminando'], ['#FF7A1A', 'sprint'], ['#FFD23F', 'top 3']].forEach(([c, t], i) => { const lx = 14 * dpr, ly = H - (150 + i * 20) * dpr;
-      x.fillStyle = c; x.beginPath(); x.arc(lx + 6 * dpr, ly, 6 * dpr, 0, 7); x.fill(); x.strokeStyle = '#1A0A10'; x.lineWidth = 2 * dpr; x.stroke(); x.fillStyle = '#fff'; x.lineWidth = 4 * dpr; x.strokeText(t, lx + 18 * dpr, ly + 4 * dpr); x.fillText(t, lx + 18 * dpr, ly + 4 * dpr); });
+      x.strokeStyle = `rgba(255,61,90,${1 - pul})`; x.lineWidth = 5 * dpr; x.beginPath(); x.arc(px, py, (14 + pul * 34) * dpr, 0, 7); x.stroke();
+      x.fillStyle = '#FF3D5A'; x.beginPath(); x.arc(px, py, 11 * dpr, 0, 7); x.fill(); x.lineWidth = 3.5 * dpr; x.strokeStyle = '#1A0A10'; x.stroke();
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(px, py, 4 * dpr, 0, 7); x.fill();
+      const lab = `#${r0.pos} @${r0.user}`; x.font = `900 ${18 * dpr}px "Arial Black", sans-serif`; const tw = x.measureText(lab).width + 24 * dpr, ty = py - 62 * dpr;
+      x.fillStyle = '#fff'; x.lineWidth = 3.5 * dpr; x.beginPath(); x.roundRect(px - tw / 2, ty, tw, 34 * dpr, 12 * dpr); x.fill(); x.stroke();
+      x.beginPath(); x.moveTo(px - 8 * dpr, ty + 34 * dpr); x.lineTo(px, ty + 44 * dpr); x.lineTo(px + 8 * dpr, ty + 34 * dpr); x.fill();
+      x.fillStyle = '#1A0A10'; x.fillText(lab, px, ty + 24 * dpr); }
+    { const items = [['#7CFF6A', 'corriendo'], ['#E4E7F0', 'caminando'], ['#FF7A1A', 'sprint'], ['#FFD23F', 'top 3']];   // legend in a little card
+      x.font = `900 ${12 * dpr}px Verdana, sans-serif`; x.textAlign = 'left'; const bw = 128 * dpr, bh = (items.length * 22 + 14) * dpr, bx = W - bw - 16 * dpr, by = H - bh - 120 * dpr;
+      x.fillStyle = 'rgba(26,10,16,.8)'; x.beginPath(); x.roundRect(bx, by, bw, bh, 12 * dpr); x.fill();
+      items.forEach(([c, t], i) => { const ly = by + (18 + i * 22) * dpr; x.fillStyle = c; x.beginPath(); x.arc(bx + 18 * dpr, ly, 6 * dpr, 0, 7); x.fill(); x.strokeStyle = '#1A0A10'; x.lineWidth = 2 * dpr; x.stroke();
+        x.fillStyle = '#fff'; x.fillText(t, bx + 32 * dpr, ly + 4 * dpr); }); }
     s.near = near; requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }
@@ -3820,7 +3887,7 @@ function dirPanel() {
   if (ONLINE_N > 0) row('🟢', `<b>${fmt(ONLINE_N)}</b> viendo el juego ahora` + (DAY_N > 0 ? ` · <b>${fmt(DAY_N)}</b> jugaron hoy` : ''));
   return `<h3>📊 ANÁLISIS DE LA CARRERA</h3>${rows.join('')}`;
 }
-if (location.hash === '#directo') { window.__cam = () => (camera.position.length() - R).toFixed(5) + ' ' + (live ? 'L' : '-') + (flight ? 'F' : '') + (live && live.director ? 'D' : '') + ' ' + (DIR.cur ? DIR.cur.user + ':' + DIR.cur.a : 'sting'); }
+if (location.hash === '#directo') { window.__dmap = (i) => { DIR.prog = [{ kind: 'map', user: RUN[i].user, dur: 30000, tag: '🗺️ ASÍ VA LA CARRERA', mood: 'run' }]; if (live && live.director) live.director.next = 0; }; window.__cam = () => (camera.position.length() - R).toFixed(5) + ' ' + (live ? 'L' : '-') + (flight ? 'F' : '') + (live && live.director ? 'D' : '') + ' ' + (DIR.cur ? DIR.cur.user + ':' + DIR.cur.a : 'sting'); }
 // 🟢 who is watching: every open page says "here" once a minute (only while it is on screen)
 { let sid = ''; try { sid = sessionStorage.getItem('lgv_sid') || ''; if (!sid) { sid = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('lgv_sid', sid); } } catch (e) { sid = Math.random().toString(36).slice(2) + 'x'; }
   const show = () => { document.getElementById('sub').textContent = subTxt(); const d = document.getElementById('dOn');
@@ -3904,18 +3971,19 @@ async function ccWorld() {
 }
 async function ccWorld1() {
   try {
-    if (!CCW.shapes) { if (typeof topojson === 'undefined') return;
-      const topo = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')).json();
+    let T50 = null; try { T50 = DMAP.topo; } catch (e) {}                    // the 50m borders once the HQ world has them
+    if (!CCW.shapes || (T50 && !CCW.hq)) { if (typeof topojson === 'undefined') return;
+      const topo = T50 || await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')).json(); CCW.hq = !!T50; CCW.key = '';
       const byNum = {}; for (const [cc, n] of Object.entries(CC_NUM)) byNum[n] = cc; CCW.shapes = {};
       for (const f of topojson.feature(topo, topo.objects.countries).features) { const cc = byNum[+f.id]; if (!cc) continue;
         const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates; let big = null, bigN = 0;
         for (const poly of polys) if (poly[0].length > bigN) { bigN = poly[0].length; big = poly[0]; }
         let sx = 0, sy = 0; big.forEach(([lo, la]) => { sx += lo; sy += la; });                     // label: middle of the biggest piece
         CCW.shapes[cc] = { polys, c: [sy / big.length, sx / big.length] }; }
-      const W = PHONE ? 2048 : 4096; CCW.cv = document.createElement('canvas'); CCW.cv.width = W; CCW.cv.height = W / 2;
+      if (!CCW.mesh) { const W = PHONE ? 2048 : 4096; CCW.cv = document.createElement('canvas'); CCW.cv.width = W; CCW.cv.height = W / 2;
       CCW.tex = new THREE.CanvasTexture(CCW.cv); CCW.tex.colorSpace = THREE.SRGBColorSpace;
       CCW.mesh = new THREE.Mesh(new THREE.SphereGeometry(R * 1.00015, 96, 64), new THREE.MeshBasicMaterial({ map: CCW.tex, transparent: true, depthWrite: false }));
-      CCW.mesh.renderOrder = 1; CCW.mesh.raycast = () => {}; globe.add(CCW.mesh); }
+      CCW.mesh.renderOrder = 1; CCW.mesh.raycast = () => {}; globe.add(CCW.mesh); } }
     const T = countryTable().filter((x) => CCW.shapes[x.cc]), key = T.map((x) => x.cc + x.n).join(',');
     if (key === CCW.key) return; CCW.key = key;
     const cv = CCW.cv, x = cv.getContext('2d'), W = cv.width, H = cv.height, P = (lo, la) => [(lo + 180) / 360 * W, (90 - la) / 180 * H];
@@ -4296,11 +4364,36 @@ renderer.setAnimationLoop(() => {
 });
 
 let globalWater = null;
+// 🌍 HQ world: when the page is calm, the globe is redrawn from the real 50m borders (coast glow, borders, ink coast) and
+// the coasts + borders are added as real 3D lines on the globe, so they stay sharp however close you get (hidden down on the track)
+async function worldHQ() {
+  try {
+    const tex = await worldTexture(true), old = globe.material.map; try { ccWorld(); } catch (e) {} globe.material.map = tex; globe.material.needsUpdate = true; if (old && old !== tex) old.dispose();
+    if (globalWater && WORLD_MASK) { const mt = new THREE.CanvasTexture(WORLD_MASK); mt.wrapS = THREE.RepeatWrapping; const u = globalWater.material.uniforms.uMask, o = u.value; u.value = mt; if (o) o.dispose(); }
+  } catch (e) { console.warn('mundo HQ', e); }
+  try {
+    const [{ LineSegments2 }, { LineSegmentsGeometry }, { LineMaterial }] = await Promise.all([import('three/addons/lines/LineSegments2.js'),
+      import('three/addons/lines/LineSegmentsGeometry.js'), import('three/addons/lines/LineMaterial.js')]);
+    const o = DMAP.topo.objects.countries, step = PHONE ? 0.07 : 0.035, rr = R * 1.0004;
+    const geo = (ml) => { const pos = []; for (const line of ml.coordinates) { let a = null;
+        for (let i = 0; i < line.length; i++) { const [lo, la] = line[i]; if (a && i < line.length - 1 && Math.abs(lo - a[0]) < step && Math.abs(la - a[1]) < step) continue;
+          if (a && Math.abs(lo - a[0]) < 180) { const p = toVec(a[1], a[0], rr), q = toVec(la, lo, rr); pos.push(p.x, p.y, p.z, q.x, q.y, q.z); } a = [lo, la]; } }
+      const g = new LineSegmentsGeometry(); g.setPositions(pos); return g; };
+    const mk = (ml, color, w, op) => { const m = new LineMaterial({ color, linewidth: w, transparent: true, opacity: op, depthWrite: false });
+      m.resolution.set(innerWidth, innerHeight); const l = new LineSegments2(geo(ml), m); l.renderOrder = 2; l.raycast = () => {}; globe.add(l); return l; };
+    const L = [mk(topojson.mesh(DMAP.topo, o, (a, b) => a === b), 0x16305E, PHONE ? 1.6 : 2.2, 1),           // coasts: the cartoon ink
+      mk(topojson.mesh(DMAP.topo, o, (a, b) => a !== b), 0x1D3B6E, PHONE ? 1 : 1.3, 0.45)];                // borders: soft
+    window.__hq = L;
+    setInterval(() => { const alt = camera.position.length() - R, on = alt > 0.08 && !document.body.classList.contains('m-run');
+      for (const l of L) { l.visible = on; l.material.resolution.set(innerWidth, innerHeight); } }, 250);
+  } catch (e) { console.warn('líneas HQ', e); }
+}
 worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpdate = true; document.getElementById('loading').remove();
   if (WORLD_MASK) { // animated sea on every ocean: big swells you can see from space; the detailed patch adds finer waves up close
     const m = waterMat.clone(); const mt = new THREE.CanvasTexture(WORLD_MASK); mt.wrapS = THREE.RepeatWrapping;
     m.uniforms.uMask.value = mt; m.uniforms.uK.value = new THREE.Vector2(90, 45); m.uniforms.uNoise.value = 0; m.uniforms.uVig.value = 0;
     globalWater = new THREE.Mesh(new THREE.SphereGeometry(R * 1.00003, 192, 96), m); globalWater.renderOrder = 0.5; globe.add(globalWater); }
+  setTimeout(() => (window.requestIdleCallback || ((f) => setTimeout(f, 1)))(() => worldHQ(), { timeout: 4000 }), 3500);
   try { buildRoadside(); } catch (e) { console.warn('paisaje', e); }
   // open the page: the whole world (the race around the planet); the 🎬 buttons take you down to the runners
   // and the race already plays 📺 EN VIVO (sped up) without moving the camera
