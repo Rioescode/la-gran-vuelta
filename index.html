@@ -208,7 +208,11 @@
   body.has-me #quick { flex-wrap:wrap; justify-content:center; }
   body.has-me #quick #qMe { order:-1; flex:1 1 100%; max-width:420px; margin:0 auto 2px; padding:13px 18px; font:900 18px "Arial Black", sans-serif; color:#fff; background:linear-gradient(#FF9A3C,#FF6A1A); -webkit-text-stroke:3px var(--ink); paint-order:stroke; box-shadow:0 5px 0 var(--ink); animation:meGo 1.6s ease-in-out infinite; }
   @keyframes meGo { 50% { transform:scale(1.05); } }
-  @media (max-width: 760px) { body.has-me #quick #qMe { font-size:17px; padding:12px 14px; } }
+  @media (max-width: 760px) { body.has-me #quick #qMe { font-size:17px; padding:12px 14px; }
+    #bottom > #qMe { display:none; } body.has-me.m-space #bottom > #qMe, body.has-me.m-route #bottom > #qMe { display:block; }
+    #bottom > #qMe { width:100%; box-sizing:border-box; margin:0; padding:12px 14px; font:900 17px "Arial Black", sans-serif; color:#fff; background:linear-gradient(#FF9A3C,#FF6A1A);
+      border-radius:16px; -webkit-text-stroke:3px var(--ink); paint-order:stroke; box-shadow:0 5px 0 var(--ink); cursor:pointer; animation:meGo2 1.6s ease-in-out infinite; }
+    @keyframes meGo2 { 50% { transform:scale(1.02); } } }
   #lookBtn { display:none; padding:7px 14px; font:900 13px "Arial Black", sans-serif; cursor:pointer; background:#D6F0FF; }
   body.m-run #bottom #lookBtn, body.m-aerial #bottom #lookBtn { display:block; } body.m-run.lookback #bottom #lookBtn { background:var(--yellow); }
   @media (max-width: 760px) { body.m-run #bottom #lookBtn, body.m-aerial #bottom #lookBtn { align-self:center; font-size:11px; padding:5px 10px; } }
@@ -266,7 +270,9 @@
   #sndMenu .sopts button { padding:6px 2px; font:bold 11px Verdana, sans-serif; border:2px solid var(--ink); border-radius:10px; background:#fff; cursor:pointer; }
   #sndMenu .sopts button.on { background:#7CFF6A; box-shadow:0 0 0 2px var(--ink) inset; }
   #sndMenu label { display:flex; align-items:center; gap:6px; margin-top:6px; } #sndMenu input[type=range] { flex:1; }
-  @media (max-width: 760px) { #sndBtn { display:none; } #sndMenu { right:6px; top:48px; } }
+  @media (max-width: 760px) { #views #sndBtn { display:none; } #sndMenu { right:6px; top:92px; }
+    body > #sndBtn { display:block; position:fixed; z-index:41; right:6px; top:48px; width:40px; height:36px; padding:0; font:900 18px "Arial Black", sans-serif; cursor:pointer; background:#fff; }
+    body.intro > #sndBtn, body.directo > #sndBtn, body.clean > #sndBtn { opacity:0; pointer-events:none; } }
   body.clean #top, body.clean #views, body.clean #search, body.clean #sugg, body.clean #bottom, body.clean #board, body.clean #card,
   body.clean #radar, body.clean #ghostcard, body.clean #vFollow, body.clean #dock.uc, body.clean #near.nr { opacity:0 !important; pointer-events:none !important; }
   /* 💻 computer: with a runner card open, the three view buttons sit right under the card */
@@ -372,6 +378,13 @@
   #whow { display:none; } #wvideo { display:block; margin-top:8px; text-align:center; text-decoration:none; background:#E8407A; }
   #wx { position:absolute; right:12px; top:8px; font-size:22px; cursor:pointer; }
   #board.mini #list li:nth-child(n+4) { display:none; }
+  /* 📱 phone: the board shows only the top 3, and «VER MÁS» opens the rest; the ◀ ▶ arrows of the watched runner are hidden */
+  #bMore { display:none; }
+  @media (max-width: 760px) {
+    #board:not(.open) #list li:nth-child(n+4) { display:none !important; }
+    #bMore { display:block; width:100%; border:0; border-top:2px solid rgba(255,255,255,.18); background:transparent; color:var(--yellow); padding:6px 4px 7px; font:900 11px "Arial Black", sans-serif; cursor:pointer; }
+    #board.open #bMore { position:sticky; bottom:0; background:var(--panel); }
+    #watch button, #bottom #watch button { display:none !important; } #watch span, #bottom #watch span { padding:0 10px !important; } }
   #board.mini #list::after { content:"▾ ver top 10"; display:block; padding:6px; text-align:center; font:900 12px "Arial Black", sans-serif; color:var(--yellow); cursor:pointer; }
   #angles button:hover { background:var(--yellow); } #angles button.on { background:var(--orange); color:#fff; }
   /* 🎛 the four ways to watch, and who you are watching */
@@ -421,8 +434,10 @@
   .mini.ebtn { padding:4px 8px; font-size:11px; margin-top:6px; }
   .hook { margin-top:8px; padding:8px 10px; background:#fff; border:3px solid var(--ink); border-radius:12px; text-align:left; font-size:13px; }
   .hook b { display:block; font:900 14px "Arial Black", sans-serif; } .hook em { display:block; color:#6A6094; font-size:12px; margin-top:3px; }
-  .lbl.ccl { padding:2px 7px; background:rgba(255,255,255,.95); border:3px solid; border-radius:12px; font:900 15px "Arial Black", sans-serif; color:var(--ink); text-align:center; line-height:1.05; cursor:pointer; pointer-events:auto; box-shadow:0 3px 0 var(--ink); }
-  .lbl.ccl b { font-size:15px; } .lbl.ccl small { display:block; font:bold 9px Verdana, sans-serif; color:#6A6094; }
+  .lbl.ccl { padding:3px 9px 4px; border:3px solid var(--ink); border-radius:14px; font:900 15px "Arial Black", sans-serif; color:#fff; text-align:center; line-height:1.05; cursor:pointer; pointer-events:auto;
+    box-shadow:0 4px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,.55); -webkit-text-stroke:4px var(--ink); paint-order:stroke; }
+  .lbl.ccl b { font-size:17px; } .lbl.ccl small { display:block; font:900 9px "Arial Black", sans-serif; -webkit-text-stroke:3px var(--ink); letter-spacing:.3px; }
+  .lbl.ccl:hover { transform:scale(1.08); }
   .lbl.fant { background:rgba(230,236,255,.92); border-style:dashed; border-color:#4A3A8A; color:#2A1A5A; font:900 12px "Arial Black", sans-serif; }
   #sandFx { position:fixed; inset:0; z-index:4; pointer-events:none; opacity:0; transition:opacity 1.5s;
     background:repeating-linear-gradient(100deg, rgba(222,170,100,0) 0 38px, rgba(222,170,100,.28) 38px 44px), radial-gradient(ellipse at 50% 60%, rgba(230,180,110,.15), rgba(190,130,60,.55));
@@ -447,7 +462,10 @@
   #dTick { position:absolute; left:20px; right:20px; bottom:20px; min-height:64px; padding:10px 18px; background:var(--orange); border:5px solid var(--ink); border-radius:18px; font-size:28px; display:flex; align-items:center;
     -webkit-text-stroke:5px var(--ink); paint-order:stroke; box-shadow:0 6px 0 var(--ink); }
   #dTick.pop { animation:tick .5s ease-out; } @keyframes tick { from { transform:translateY(30px); opacity:0; } to { transform:none; opacity:1; } }
-  #dX { position:absolute; right:8px; bottom:96px; pointer-events:auto; opacity:.25; width:34px; height:34px; border-radius:50%; border:2px solid var(--ink); background:#fff; cursor:pointer; }
+  #dX { position:absolute; left:20px; top:64px; z-index:5; pointer-events:auto; padding:8px 16px; font:900 16px "Arial Black", sans-serif; color:#fff; background:#FF3D3D; border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); cursor:pointer; transition:opacity .6s; }
+  #dir.idle #dX { opacity:.18; } #dX:hover { opacity:1 !important; }
+  @media (max-width:760px) { #dX { left:8px; top:48px; font-size:13px; padding:6px 12px; } }
+  #dMap { position:absolute; inset:0; width:100%; height:100%; display:none; } #dMap.in { display:block; animation:mapIn .5s ease-out both; } @keyframes mapIn { from { opacity:0; transform:scale(1.08); } to { opacity:1; transform:none; } }
   /* 🎬 TV graphics: the lower third (who you see), the analysis panel and the transition between segments */
   #dLower { position:absolute; left:20px; bottom:104px; width:min(640px,62vw); display:none; color:var(--ink); }
   #dLower.in { display:block; animation:lowerIn .55s cubic-bezier(.2,1.3,.4,1) both; }
@@ -460,6 +478,8 @@
   #dLower .chips span { padding:3px 10px; background:#FFF4C8; border:3px solid var(--ink); border-radius:10px; font-size:15px; white-space:nowrap; }
   #dLower .chips span.hot { background:#7CFF6A; } #dLower .chips span.fire { background:#FF8A3D; color:#fff; -webkit-text-stroke:3px var(--ink); paint-order:stroke; }
   #dLower .gaps { margin-top:6px; font:bold 15px Verdana, sans-serif; color:#3A2F5A; }
+  #dLower .say { margin-top:7px; padding:5px 10px; background:#1C1650; color:#FFD23F; border-radius:10px; font:900 17px "Arial Black", sans-serif; }
+  @media (max-width:760px) { #dLower .say { font-size:12px; padding:4px 8px; } }
   #dLower .vs { display:flex; align-items:center; gap:10px; font-size:26px; } #dLower .vs i { font-style:normal; color:#FF3D3D; font-size:22px; }
   #dLower .vs .side { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #dLower .vs .side:last-child { text-align:right; }
   #dLower .tug { position:relative; height:14px; margin:8px 0 4px; background:#4FA3EC; border:3px solid var(--ink); border-radius:8px; overflow:hidden; }
@@ -652,7 +672,7 @@
 <div id="top"><h1>LA GRAN VUELTA</h1><p id="sub">Así va la carrera</p></div>
 <div id="search"><input id="q" class="chip" placeholder="Busca tu usuario para ir" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="chip" id="go">IR</button><button class="chip" id="home" title="Ver el mundo">🌍</button></div>
 <div id="sugg" class="chip"></div>
-<div id="board" class="chip"><div id="tabs"><button data-m="top" class="on">VAN PRIMERO</button><button data-m="up">ESTA SEMANA</button><button data-m="pais">🌎 PAÍSES</button></div><ol id="list"></ol></div>
+<div id="board" class="chip"><div id="tabs"><button data-m="top" class="on">VAN PRIMERO</button><button data-m="up">ESTA SEMANA</button><button data-m="pais">🌎 PAÍSES</button></div><ol id="list"></ol><button id="bMore" type="button">▾ VER MÁS</button></div>
 <div id="card" class="chip"><span class="x" id="cx">✕</span><div class="pos" id="cpos"></div><div class="who" id="cwho"></div>
   <div class="row"><span>Kilómetros</span><b id="ckm"></b></div>
   <div class="row"><span>Comentarios</span><b id="ccom"></b></div>
@@ -683,7 +703,7 @@
 <button id="vFollow" class="chip"></button>
 <div id="angles"><button class="chip" id="aMenu">🎬 CÁMARAS</button><span id="aList"><button class="chip" data-a="0">LADO</button><button class="chip" data-a="1">FRENTE</button><button class="chip" data-a="3">DETRÁS</button><button class="chip" data-a="2">ARRIBA</button><button class="chip" data-a="4">RAS DEL SUELO</button><button class="chip" data-a="5">👟 A PIE DE PISTA</button></span></div>
 <div id="intro"></div><div id="turboFx"><i style="left:0%;--dx:-30px;animation-duration:2.2s;animation-delay:0.0s"></i><i style="left:61%;--dx:7px;animation-duration:2.9s;animation-delay:1.3s"></i><i style="left:22%;--dx:-16px;animation-duration:3.6s;animation-delay:2.6s"></i><i style="left:83%;--dx:21px;animation-duration:2.3s;animation-delay:0.9s"></i><i style="left:44%;--dx:-2px;animation-duration:3.0s;animation-delay:2.2s"></i><i style="left:5%;--dx:-25px;animation-duration:3.7s;animation-delay:0.5s"></i><i style="left:66%;--dx:12px;animation-duration:2.4s;animation-delay:1.8s"></i><i style="left:27%;--dx:-11px;animation-duration:3.1s;animation-delay:0.1s"></i><i style="left:88%;--dx:26px;animation-duration:3.8s;animation-delay:1.4s"></i><i style="left:49%;--dx:3px;animation-duration:2.5s;animation-delay:2.7s"></i><i style="left:10%;--dx:-20px;animation-duration:3.2s;animation-delay:1.0s"></i><i style="left:71%;--dx:17px;animation-duration:3.9s;animation-delay:2.3s"></i><i style="left:32%;--dx:-6px;animation-duration:2.6s;animation-delay:0.6s"></i><i style="left:93%;--dx:-29px;animation-duration:3.3s;animation-delay:1.9s"></i><i style="left:54%;--dx:8px;animation-duration:4.0s;animation-delay:0.2s"></i><i style="left:15%;--dx:-15px;animation-duration:2.7s;animation-delay:1.5s"></i><i style="left:76%;--dx:22px;animation-duration:3.4s;animation-delay:2.8s"></i><i style="left:37%;--dx:-1px;animation-duration:4.1s;animation-delay:1.1s"></i></div><div id="cloudFx"></div><button id="clean" class="chip" title="Ocultar los botones para ver el mapa">🙈 OCULTAR</button><div id="sndMenu" class="chip"><b>🔊 SONIDO</b><div class="sopts"><button data-sp="suave">🎵 Suave</button><button data-sp="arcade">👾 Arcade</button><button data-sp="off">🔇 Sin sonido</button></div>
-<label>Volumen <input id="sndVol" type="range" min="0" max="1" step="0.05"></label><label class="mus"><input id="sndMus" type="checkbox"> 🎶 Música en el TURBO</label></div>
+<label>Volumen <input id="sndVol" type="range" min="0" max="1" step="0.05"></label><label class="mus"><input id="sndMus" type="checkbox"> 🎶 Música (TURBO y directo)</label></div>
 <button id="menuBtn" class="chip" title="Menú">☰</button><button id="cardTab" class="chip">👤 FICHA</button><button id="tankW" class="chip" title="Tu tanque: horas corriendo"><span class="tl">⛽ TU TANQUE</span><b id="tankH">—</b><span class="tb"><i id="tankF"></i><em></em></span></button><div id="rcol"><button id="qSprint" class="chip">🚀 SPRINT</button><button id="qEnergy" class="chip">⚡ ENERGÍA</button><button id="qTurbo" class="chip">🎮 ¡JUGAR!</button><button id="qLook" class="chip">🔄 ATRÁS</button></div><div id="menu" class="chip"></div><div id="near" class="chip"></div><button id="playBtn" class="chip">⚡ ¡CORRE CON ÉL! · TRAMO TURBO</button><div id="rebase" class="chip"></div><button id="lookBtn" class="chip">🔄 VER QUIÉN VIENE ATRÁS</button><div id="airNote" class="chip"><span>✈️ <b>Vista desde el aire:</b> aquí se ven gigantes para encontrarlos. Así no corren de verdad 😉</span><button id="airGo" class="ebtn">👟 VER CÓMO CORRE DE VERDAD</button></div><div id="quick"><button class="chip" id="qLead">🏆 VER AL LÍDER DE CERCA</button><button class="chip" id="qPack">👥 VER DONDE HAY MÁS</button><button class="chip" id="qMe">🏃 VER MI CORREDOR</button></div>
 <div id="radar" class="chip"><div class="rtrack"></div><span class="rside l">◀ ATRÁS</span><span class="rside r">ADELANTE ▶</span><div id="rdots"></div></div>
 <div id="welcome" class="chip"><span id="wx">✕</span><div class="wh">👋 ¡Bienvenido a La Gran Vuelta!</div>
@@ -710,7 +730,7 @@
 <div id="flash" class="pmodal"><div class="box chip"><button id="flX" class="px">✕</button><div id="flBody"></div></div></div>
 <div id="hall" class="pmodal"><div class="box chip"><button id="haX" class="px">✕</button><div id="haBody"></div></div></div>
 <div id="resumen" class="pmodal"><div class="box chip"><button id="reX" class="px">✕</button><div id="reBody"></div></div></div>
-<div id="dir"><div class="dtop"><b>LA GRAN VUELTA</b><span class="dlive">● EN VIVO</span><span id="dClock"></span><span id="dOn"></span></div><ol id="dBoard"></ol><div id="dWatch"></div><div id="dLower"></div><div id="dPanel"></div><div id="dSting"><b></b></div><div id="dFlash"></div><div id="dTick"></div><button id="dX">✕</button></div>
+<div id="dir"><canvas id="dMap"></canvas><div class="dtop"><b>LA GRAN VUELTA</b><span class="dlive">● EN VIVO</span><span id="dClock"></span><span id="dOn"></span></div><ol id="dBoard"></ol><div id="dWatch"></div><div id="dLower"></div><div id="dPanel"></div><div id="dSting"><b></b></div><div id="dFlash"></div><div id="dTick"></div><button id="dX">✕ SALIR DEL EN VIVO</button></div>
 <div id="sandFx"></div>
 <div id="career" class="pmodal"><div class="box chip"><button id="carX" class="px">✕</button><div id="carBody"></div></div></div>
 <div id="energy"><div class="box chip"><button id="ex">✕</button><h2>⚡ GANA ENERGÍA</h2><div id="ebody"></div></div></div>
@@ -822,8 +842,9 @@ rerank();
 // "updated N min ago" (when the data comes from Instagram it updates on its own)
 const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
-var ONLINE_N = 0;                                            // 🟢 people with the game open right now (lgv_ping)
-const subTxt = () => (ONLINE_N > 0 ? `🟢 ${ONLINE_N} viendo ahora` : 'Así va la carrera') + ` · ${RUN.length} corredores` + (window.LGV.updated ? ` · actualizado ${ago(window.LGV.updated)}` : '');
+var ONLINE_N = 0, DAY_N = 0;                                 // 🟢 people with the game open right now · 👥 different players in the last 24 h (lgv_presence)
+const subTxt = () => (ONLINE_N > 0 ? `🟢 ${fmt(ONLINE_N)} en vivo` + (DAY_N > 0 ? ` · 👥 ${fmt(DAY_N)} jugaron hoy (24 h)` : '') : 'Así va la carrera') + ` · ${fmt(RUN.length)} corredores`
+  + (window.LGV.updated && !(DAY_N > 0 && PHONE) ? ` · actualizado ${ago(window.LGV.updated)}` : '');
 document.getElementById('sub').textContent = subTxt(); setInterval(() => (document.getElementById('sub').textContent = subTxt()), 60000);
 const hash = (s, k = 0) => { let h = 2166136261 ^ k; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
 
@@ -1597,7 +1618,7 @@ function turboAnnounce() {
   if (document.body.classList.contains('intro') || intro) { clearTimeout(turboAnnounce.w); turboAnnounce.w = setTimeout(turboAnnounce, 1500); return; }   // after the opening, never over it
   if (!TURBO_ON) return;
   document.body.classList.add('tshake'); setTimeout(() => document.body.classList.remove('tshake'), 700);
-  try { if (SND.ready()) { SND.drone.started = true; SND.turbo(); SND.drone(true); } } catch (e) {}   // (before the first touch the browser keeps it silent: it plays on that touch)
+  try { if (SND.ready()) { SND.drone.started = true; SND.turbo(); SND.drone(true, window.__dirOn ? undefined : 'epic'); } } catch (e) {}   // (before the first touch the browser keeps it silent: it plays on that touch)
   const box = document.getElementById('intro'), tw = turboNow(), m = tw ? Math.max(1, Math.round(tw[1] - nowMin())) : 60;
   box.innerHTML = `<span class="turboBig">🔥 ¡TURBO x2! 🔥<small>todos los que corren van a 80 km/h · ${m} min</small><button class="tx" aria-label="Cerrar">✕</button></span>`; box.style.display = 'grid';
   box.querySelector('.tx').onclick = () => { clearTimeout(turboAnnounce.t); box.style.display = 'none'; };
@@ -1642,8 +1663,9 @@ document.getElementById('boost').addEventListener('click', (e) => { if (e.target
 document.getElementById('boost').addEventListener('click', (e) => { const b = e.target.closest('[data-snd]'); if (!b) return; e.preventDefault(); e.stopPropagation();
   window.openSnd && window.openSnd(e); });
 // 🔊 browsers only allow sound after the first touch: if the TURBO is on, it starts right then
-addEventListener('pointerdown', () => { if (TURBO_ON && SND.on) { const first = !SND.drone.started; SND.drone.started = true; SND.wake(); if (first) SND.turbo(); SND.drone(true); } }, { passive: true });
-document.addEventListener('visibilitychange', () => { try { SND.drone(TURBO_ON && !document.hidden); } catch (e) {} });
+addEventListener('pointerdown', () => { if (window.__dirOn && SND.on) { SND.wake(); SND.drone(true); return; }
+  if (TURBO_ON && SND.on) { const first = !SND.drone.started; SND.drone.started = true; SND.wake(); if (first) SND.turbo(); SND.drone(true, 'epic'); } }, { passive: true });
+document.addEventListener('visibilitychange', () => { try { SND.drone((TURBO_ON || !!window.__dirOn) && !document.hidden); } catch (e) {} });
 document.getElementById('boost').addEventListener('click', (e) => { if (!e.target.closest('[data-goal]')) return; e.preventDefault();
   toast('🥫 Entre todos juntamos latas: en el ⚡ TRAMO TURBO (hasta 3 al día) y agarrando las 🥫 que caen en la pista mientras ves correr a tu corredor. Si llegamos a la meta, el domingo de 6 a 8 pm TODOS corren con 🔥 TURBO.', 9000); });
 updateBoost(); setInterval(updateBoost, 15000);
@@ -2165,6 +2187,8 @@ function renderBoard() {
     li.onclick = () => { stopTour(); select(r.user); setMode('run'); updateWatch(); }; list.appendChild(li);   // straight down to watch them run
   });
 }
+{ const bm = document.getElementById('bMore'), bd = document.getElementById('board');   // 📱 top 3 ⇄ the whole list
+  bm.onclick = (e) => { e.stopPropagation(); const o = bd.classList.toggle('open'); bm.textContent = o ? '▴ VER MENOS' : '▾ VER MÁS'; if (!o) bd.scrollTop = 0; }; }
 document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => {
   boardMode = b.dataset.m; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b)); renderBoard(); }));
 let selected = null;
@@ -2975,11 +2999,20 @@ const SND = (() => {
     sting() { sweep(0.9, 260, 2600, 0.12); tone(120, 50, 0.45, 'sine', 0.18, 0.5); const r = pk([0, 2, 5, 7]), f = (x) => 392 * Math.pow(2, (x + r) / 12);
       [0, 4, 7, 12].forEach((x, i) => tone(f(x), f(x) * 1.003, 0.5, arc() ? 'square' : 'triangle', arc() ? 0.03 : 0.06, 0.5 + i * 0.05)); },
   };
-  // 🎶 TURBO music: sporty action music (A minor, 140 bpm): four-on-the-floor kick, claps, a pumping bass, power stabs and a riff
-  // that changes all the time (8 bars of a progression, then another; the riff is picked at random over the chord), plus a quiet crowd.
-  const PROGS = [[0, 8, 3, 10], [0, 10, 8, 10], [0, 5, 8, 7], [8, 10, 0, 0], [0, 3, 10, 8]];
-  const MINOR = new Set([0, 5, 7]);                                // i, iv, v are minor; the rest major
-  const RIFF = [0, 3, 5, 7, 10, 12, 15];                           // minor pentatonic
+  // 🎶 MUSIC THAT FOLLOWS THE STORY. Four moods; a change waits for the next bar, so it always lands on the beat:
+  //   epic    (TURBO, overtakes, the leader): sporty action, 140 bpm, kick + claps + pumping bass + power stabs + riff
+  //   run     (someone running): upbeat and bright, 118 bpm, major key
+  //   tension (duels, someone running out of hours): 122 bpm, pulsing 16th bass, heartbeat kick, risers
+  //   calm    (someone walking): slow and a bit sad, 80 bpm, soft pads and a sparse melody, almost no drums
+  // Everything changes all the time (8 bars of a progression, then another; the melody is picked at random over the chord).
+  const MOODS = {
+    epic: { bpm: 140, maj: false, progs: [[0, 8, 3, 10], [0, 10, 8, 10], [0, 5, 8, 7], [8, 10, 0, 0], [0, 3, 10, 8]], kick: 4, clap: true, hats: 1, bass: 'pump', stabs: true, riff: 0.7, pad: 0, vol: 0.55 },
+    run: { bpm: 118, maj: true, progs: [[0, 7, 9, 5], [5, 0, 7, 9], [0, 5, 9, 7], [9, 5, 0, 7]], kick: 4, clap: true, hats: 1, bass: 'pump', stabs: false, riff: 0.6, pad: 0.6, vol: 0.5 },
+    tension: { bpm: 122, maj: false, progs: [[0, 0, 8, 7], [0, 1, 0, 8], [0, 8, 1, 7]], kick: 2, clap: false, hats: 2, bass: 'pulse', stabs: false, riff: 0.22, pad: 1, vol: 0.5 },
+    calm: { bpm: 80, maj: false, progs: [[0, 8, 3, 10], [0, 5, 8, 7], [8, 3, 10, 0]], kick: 0, clap: false, hats: 0, bass: 'long', stabs: false, riff: 0.32, pad: 1.3, vol: 0.45 },
+  };
+  const MINOR = new Set([0, 5, 7]), MAJ_MINOR = new Set([2, 4, 9]);  // which degrees are minor chords (minor key / major key)
+  const RIFF = [0, 3, 5, 7, 10, 12, 15], RIFF_MAJ = [0, 2, 4, 7, 9, 12, 14];   // pentatonic
   const nf = (x) => 220 * Math.pow(2, x / 12);
   let mus = null;
   const kick = (t, d, v) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.14);
@@ -2989,21 +3022,35 @@ const SND = (() => {
   const nt = (f, t, dur, type, v, d, cut) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     if (cut) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl).connect(g); } else o.connect(g); g.connect(d); o.start(t); o.stop(t + dur + 0.02); };
+  const pad = (f, t, dur, v, d) => { const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), fl = ac.createBiquadFilter(); o.type = 'triangle'; o2.type = 'sine';
+    o.frequency.value = f; o2.frequency.value = f * 1.004; fl.type = 'lowpass'; fl.frequency.value = 1400;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + dur * 0.3); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    o.connect(fl); o2.connect(fl); fl.connect(g).connect(d); o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05); };
   function sched(m) {
-    const s = m.step % 16, bar = Math.floor(m.step / 16), t = m.t, A = arc(), st = m.st;
-    if (s === 0) { if (bar && bar % 8 === 0) { m.prog = pk(PROGS); m.key = pk([0, 0, 2, -2, 3]); m.half = Math.random() < 0.25; }
-      // a riff for this bar: hits on most 8ths, a few 16ths, notes from the pentatonic
-      m.pat = Array.from({ length: 16 }, (_, i) => (i % 2 === 0 ? (Math.random() < 0.7 ? pk(RIFF) : -1) : Math.random() < 0.2 ? pk(RIFF) : -1)); }
-    const deg = m.prog[bar % 4], root = deg + m.key, third = MINOR.has(deg) ? 3 : 4, ph = bar % 8;
-    const breakdown = m.half && ph >= 4 && ph < 6;                 // sometimes two bars with only bass and claps, then it comes back
-    if (s % 4 === 0 && !breakdown) kick(t, m.g, A ? 0.2 : 0.16);
-    if (s === 4 || s === 12) { nz(t, m.g, A ? 0.09 : 0.07, 0.12, 1500, 'bandpass', 0.8); nz(t + 0.008, m.g, 0.04, 0.09, 2400, 'bandpass', 1); }   // clap on 2 and 4
-    if (s % 2 === 1) nz(t, m.g, s % 4 === 3 ? 0.03 : 0.018, 0.035, 8000);                                                                  // hats on the off-beats
-    if (s % 2 === 0) nt(nf(root - 24 + (s % 4 === 2 ? 12 : 0)), t, st * 1.6, A ? 'square' : 'sawtooth', A ? 0.04 : 0.05, m.g, A ? 0 : 700);   // pumping octave bass
-    if ((s === 0 || s === 6 || s === 10) && !breakdown) [0, third, 7].forEach((x) => nt(nf(root + x), t, st * 1.5, 'sawtooth', 0.018, m.g, A ? 3200 : 1800));   // power stabs
-    const r = m.pat[s]; if (r >= 0 && !breakdown && ph >= 2) nt(nf(root + r + 12), t, st * 1.3, A ? 'square' : 'triangle', A ? 0.02 : 0.035, m.g, A ? 0 : 3000);
-    if (ph === 7 && s >= 8) nz(t, m.g, 0.008 + (s - 8) * 0.006, st * 1.2, 1200 + (s - 8) * 700, 'bandpass', 1.5);                          // riser before the change
-    if (ph === 0 && s === 0 && bar) nz(t, m.g, 0.08, 0.8, 4000, 'highpass');                                                             // crash
+    let s = m.step % 16; const t = m.t, A = arc();
+    if (s === 0 && m.want && m.want !== m.mood) { const was = m.mood; m.mood = m.want; const M = MOODS[m.mood];   // the mood changes on the first beat of a bar
+      m.st = 60 / M.bpm / 4; m.prog = pk(M.progs); m.bar0 = Math.floor(m.step / 16); if (was) nz(t, m.g, 0.06, 0.9, 4000, 'highpass'); }
+    const M = MOODS[m.mood], st = m.st, bar = Math.floor(m.step / 16) - (m.bar0 || 0);
+    if (s === 0) { if (bar && bar % 8 === 0) { m.prog = pk(M.progs); m.key = pk([0, 0, 2, -2, 3]); m.half = Math.random() < 0.25; }
+      const RF = M.maj ? RIFF_MAJ : RIFF, dens = M.riff;           // a melody for this bar, picked at random over the chord
+      m.pat = Array.from({ length: 16 }, (_, i) => (i % 2 === 0 ? (Math.random() < dens ? pk(RF) : -1) : Math.random() < dens * 0.28 ? pk(RF) : -1)); }
+    const deg = m.prog[bar % 4], root = deg + m.key + (M.maj ? 3 : 0), third = (M.maj ? MAJ_MINOR : MINOR).has(deg) ? 3 : 4, ph = bar % 8;
+    const breakdown = m.half && ph >= 4 && ph < 6 && m.mood === 'epic';
+    if (M.kick === 4 && s % 4 === 0 && !breakdown) kick(t, m.g, A ? 0.2 : 0.16);
+    if (M.kick === 2 && (s === 0 || s === 3 || s === 8)) kick(t, m.g, s === 3 ? 0.07 : 0.13);   // tension: a heartbeat
+    if (M.clap && (s === 4 || s === 12)) { nz(t, m.g, A ? 0.09 : 0.07, 0.12, 1500, 'bandpass', 0.8); nz(t + 0.008, m.g, 0.04, 0.09, 2400, 'bandpass', 1); }
+    if (M.hats === 1 && s % 2 === 1) nz(t, m.g, s % 4 === 3 ? 0.03 : 0.018, 0.035, 8000);
+    if (M.hats === 2) nz(t, m.g, s % 4 === 2 ? 0.022 : 0.01, 0.03, 9000);
+    if (M.bass === 'pump' && s % 2 === 0) nt(nf(root - 24 + (s % 4 === 2 ? 12 : 0)), t, st * 1.6, A ? 'square' : 'sawtooth', A ? 0.04 : 0.05, m.g, A ? 0 : 700);
+    if (M.bass === 'pulse') nt(nf(root - 24), t, st * 0.9, 'sawtooth', 0.035, m.g, 500);
+    if (M.bass === 'long' && s === 0) nt(nf(root - 24), t, st * 15, 'triangle', 0.07, m.g);
+    if (M.pad && s === 0) [0, third, 7].forEach((x) => pad(nf(root + x), t, st * 16, 0.012 * M.pad, m.g));
+    if (M.stabs && (s === 0 || s === 6 || s === 10) && !breakdown) [0, third, 7].forEach((x) => nt(nf(root + x), t, st * 1.5, 'sawtooth', 0.018, m.g, A ? 3200 : 1800));
+    const r = m.pat[s]; if (r >= 0 && !breakdown && (ph >= 2 || m.mood !== 'epic'))
+      nt(nf(root + r + 12), t, st * (m.mood === 'calm' ? 3.5 : 1.3), A ? 'square' : m.mood === 'calm' ? 'sine' : 'triangle', A ? 0.02 : m.mood === 'calm' ? 0.045 : 0.035, m.g, A ? 0 : 3000);
+    if (m.mood !== 'calm' && ph === 7 && s >= 8) nz(t, m.g, 0.008 + (s - 8) * 0.006, st * 1.2, 1200 + (s - 8) * 700, 'bandpass', 1.5);   // riser before the change
+    if (m.mood === 'tension' && ph === 3 && s >= 8) nz(t, m.g, 0.006 + (s - 8) * 0.005, st * 1.2, 900 + (s - 8) * 600, 'bandpass', 2);
+    if (m.mood === 'epic' && ph === 0 && s === 0 && bar) nz(t, m.g, 0.08, 0.8, 4000, 'highpass');                              // crash
   }
   function crowdSet(want) {                                        // 👥 a quiet crowd at the side of the track while the TURBO lasts
     if (!want) { if (crowdSet.n) { const n = crowdSet.n; try { n.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.5); } catch (e) {} setTimeout(() => { try { n.s.stop(); } catch (e) {} }, 3000); clearTimeout(crowdSet.t); crowdSet.n = null; } return; }
@@ -3012,12 +3059,14 @@ const SND = (() => {
     g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.linearRampToValueAtTime(0.018, a.currentTime + 3); s.connect(fl).connect(g).connect(mg); s.start();
     crowdSet.n = { s, g };
     const cheer = () => { if (!crowdSet.n) return; noise(2.2, 1300, 0.6, 0.05, 0, 0.6); crowdSet.t = setTimeout(cheer, 14000 + Math.random() * 14000); }; crowdSet.t = setTimeout(cheer, 6000); }
-  function musicSet(want) {
-    crowdSet(want && on && !document.hidden);
+  function musicSet(want, mood) {
+    crowdSet(want && on && !document.hidden && TURBO_ON);
+    if (mus && mood && MOODS[mood]) mus.want = mood;
     if (!want || !on || !music || document.hidden) { if (mus) { clearInterval(mus.iv); const g = mus.g; try { g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.4); } catch (e) {} setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 2500); mus = null; } return; }
     if (mus) return; const a = ctx(); if (!a) return;
     const g = a.createGain(); g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.linearRampToValueAtTime(0.55, a.currentTime + 2); g.connect(mg);
-    mus = { g, step: 0, t: a.currentTime + 0.15, st: 60 / 140 / 4, prog: pk(PROGS), key: 0, pat: [], half: false };
+    const md = MOODS[mood] ? mood : 'epic';
+    mus = { g, step: 0, t: a.currentTime + 0.15, st: 60 / MOODS[md].bpm / 4, mood: md, want: md, prog: pk(MOODS[md].progs), key: 0, pat: [], half: false };
     const m = mus; m.iv = setInterval(() => { if (mus !== m) return; while (m.t < a.currentTime + 0.3) { try { sched(m); } catch (e) {} m.t += m.st; m.step++; } }, 60);
   }
   // 👟 footsteps of the runner you are watching up close: soft, a little different each one (running, walking, faster in TURBO)
@@ -3027,10 +3076,10 @@ const SND = (() => {
     noise(running ? 0.05 : 0.07, (running ? 1100 : 750) * k, 1.1, v, 0, 0.002, 'bandpass'); tone(95 * k, 55, 0.06, 'sine', v * 0.9); };
   return { get on() { return on; }, get pack() { return on ? pack : 'off'; }, get vol() { return vol; }, get music() { return music; },
     wake: () => on && ctx(), ready: () => !!(on && ac && ac.state === 'running'),
-    toggle() { on = !on; SV('lgv_snd', on ? '1' : '0'); if (on) ctx(); musicSet(on && TURBO_ON); return on; },
-    set(pp) { if (pp === 'off') on = false; else { on = true; pack = pp; SV('lgv_pack', pp); } SV('lgv_snd', on ? '1' : '0'); if (on) { ctx(); ui.pop(); } musicSet(on && TURBO_ON); },
+    toggle() { on = !on; SV('lgv_snd', on ? '1' : '0'); if (on) ctx(); musicSet(on && (TURBO_ON || !!window.__dirOn)); return on; },
+    set(pp) { if (pp === 'off') on = false; else { on = true; pack = pp; SV('lgv_pack', pp); } SV('lgv_snd', on ? '1' : '0'); if (on) { ctx(); ui.pop(); } musicSet(on && (TURBO_ON || !!window.__dirOn)); },
     setVol(v) { vol = v; SV('lgv_vol', String(v)); if (mg) mg.gain.setTargetAtTime(v, ac.currentTime, 0.05); },
-    setMusic(b) { music = b; SV('lgv_music', b ? '1' : '0'); musicSet(b && TURBO_ON); },
+    setMusic(b) { music = b; SV('lgv_music', b ? '1' : '0'); musicSet(b && (TURBO_ON || !!window.__dirOn)); },
     ui,
     turbo: () => { const r = pk([0, 2, 5, 7, -3]), f = (x) => 523.25 * Math.pow(2, (x + r) / 12), A = arc();
       sweep(1.5, 300, 3200, 0.22); tone(70, 240, 1.3, A ? 'square' : 'sawtooth', 0.06); noise(0.5, 120, 0.7, 0.3, 0.02);
@@ -3592,7 +3641,12 @@ document.getElementById('wNext').onclick = () => hop(1);
 setInterval(updateWatch, 500);
 // ⬇ one column at the bottom: the row of the moment, who you watch + clock, the four modes, the call to comment
 { const id = (x) => document.getElementById(x), b = document.createElement('div'), ctx = document.createElement('div');
-  b.id = 'bottom'; ctx.id = 'ctx'; ctx.append(id('airNote'), id('quick'), id('rebase'), id('playBtn'), id('lookBtn'), id('near'), id('angles'), id('vFollow')); b.append(ctx, id('boost'), id('hud'), id('dock'), id('cta')); document.body.append(b); }
+  b.id = 'bottom'; ctx.id = 'ctx'; ctx.append(id('airNote'), id('quick'), id('rebase'), id('playBtn'), id('lookBtn'), id('near'), id('angles'), id('vFollow')); b.append(ctx, id('boost'), id('hud'), id('dock'), id('cta')); document.body.append(b);
+  // 📱 phone: «VER MI CORREDOR» goes under ESPACIO · RUTA · CORRER, edge to edge; the other buttons stay above (computer: as before)
+  const mq = matchMedia('(max-width: 760px)'), qm = id('qMe'), place = () => { if (mq.matches) id('dock').after(qm); else id('quick').append(qm); };
+  // 📱 phone: the 🔊 sound button sits right under the ☰ menu
+  const sb = id('sndBtn'), placeS = () => { if (!sb) return; if (mq.matches) document.body.append(sb); else id('views').append(sb); };
+  const both = () => { place(); placeS(); }; both(); try { mq.addEventListener('change', both); } catch (e) {} }
 // on smaller screens the runner card starts compact; a tap opens or closes the rest
 document.getElementById('card').addEventListener('click', (e) => { if (innerWidth <= 1300 && !e.target.closest('button, a, #cx')) document.getElementById('card').classList.toggle('open'); });
 // 📱 on a phone the board starts small (top 3); a tap opens the top 10
@@ -4330,13 +4384,18 @@ const DIR = { on: false, prev: new Map(), q: [], t: 0, k: 0 };
 function enterDirecto() {
   document.querySelectorAll('.pmodal').forEach((m) => (m.style.display = 'none'));
   document.body.classList.add('directo'); DIR.on = true; DIR.prev = new Map(RUN.slice(0, 60).map((r) => [r.user, r.pos]));
-  window.__dirOn = true; DIR.prog = null; DIR.cur = null;
-  try { stopLive(); startLive(true); if (live) { live.angle = ANGLES[5]; live.smooth = false; live.cut = true; } } catch (e) { console.error('directo', e); }
+  window.__dirOn = true; DIR.prog = [{ sting: '📺 EN VIVO' }]; DIR.cur = null; DIR.ev = []; DIR.recent = []; DIR.beat = 0; DIR.tp = -1; DIR.last = null;
+  try { if (intro) endIntro(); } catch (e) {}                              // no opening from space: straight down to the track
+  try { stopLive(); startLive(true); if (live) { live.angle = DIR_ANG.chase; live.smooth = false; live.cut = true; } } catch (e) { console.error('directo', e); }
+  try { SND.wake(); SND.drone(true, TURBO_ON ? 'epic' : 'run'); } catch (e) {}
+  dirIdle();
   DIR.q = [`🏁 ¡Bienvenidos a La Gran Vuelta! ${RUN.length} corredores alrededor del mundo`, `💬 Comenta en @${ACC} = 1 hora corriendo`]; dirTick(true);
   try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
 }
-function exitDirecto() { document.body.classList.remove('directo'); DIR.on = false; window.__dirOn = false; dirLower(null); try { stopTour(); stopLive(); } catch (e) {} try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} }
+function exitDirecto() { document.body.classList.remove('directo'); DIR.on = false; window.__dirOn = false; dirLower(null); try { SND.drone(TURBO_ON, 'epic'); } catch (e) {} try { stopTour(); stopLive(); } catch (e) {} try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} }
 document.getElementById('dX').onclick = exitDirecto;
+function dirIdle() { const d = document.getElementById('dir'); d.classList.remove('idle'); clearTimeout(dirIdle.t); dirIdle.t = setTimeout(() => d.classList.add('idle'), 4000); }   // the SALIR button shows when you move or touch
+addEventListener('pointermove', () => { if (DIR.on) dirIdle(); }, { passive: true }); addEventListener('pointerdown', () => { if (DIR.on) dirIdle(); }, { passive: true });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && DIR.on) exitDirecto(); });
 function dirTick(force) {
   const el = document.getElementById('dTick'), now = Date.now();
@@ -4352,9 +4411,10 @@ setInterval(() => {
   const top = RUN.slice(0, 5); document.getElementById('dBoard').innerHTML = top.map((r) => `<li class="${r.pos === 1 ? 'f1' : ''}"><span class="p">#${r.pos}</span><span class="u">@${escH(r.user)}</span><span class="k">${fmt(r.km)} km</span></li>`).join('');
   document.getElementById('dClock').textContent = new Date().toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit' }) + ' CDMX';
   const g = watched(); if (g) document.getElementById('dWatch').textContent = `👀 #${g.userData.r.pos} @${g.userData.r.user}${sprintNow(g.userData.r) ? ' 🚀' : isRunning(g.userData.r) ? ' 🏃' : ''}`;
-  for (const r of RUN.slice(0, 50)) { const was = DIR.prev.get(r.user);                 // who passed whom in the top 50
-    if (was && r.pos < was) { const b = RUN[r.pos]; if (b && DIR.prev.get(b.user) && DIR.prev.get(b.user) < was) DIR.q.push(`🏁 ¡@${r.user} rebasa a @${b.user}! Ahora va #${r.pos}`); } }
-  DIR.prev = new Map(RUN.slice(0, 60).map((r) => [r.user, r.pos]));
+  for (const r of RUN.slice(0, 100)) { const was = DIR.prev.get(r.user);                // who passed whom in the top 100: news, and the director goes there
+    if (was && r.pos < was) { const b = RUN[r.pos]; if (b && DIR.prev.get(b.user) && DIR.prev.get(b.user) < was) { DIR.q.push(`🏁 ¡@${r.user} rebasa a @${b.user}! Ahora va #${r.pos}`);
+      if (!DIR.ev.some((e) => e.a === r)) DIR.ev.push({ a: r, b }); if (DIR.ev.length > 3) DIR.ev.shift(); } } }
+  DIR.prev = new Map(RUN.slice(0, 110).map((r) => [r.user, r.pos]));
   if (DIR.q.length > 6) DIR.q.splice(0, DIR.q.length - 6);
   dirTick();
   if (DIR.cur) dirLower(DIR.cur, true);                                   // the numbers on screen keep ticking
@@ -4368,30 +4428,118 @@ function dirDuel() {                                                       // th
     const sc = gap * (isRunning(a) || isRunning(b) ? 1 : 4); if (!best || sc < best.sc) best = { a, b, gap, sc }; }
   return best;
 }
-function dirProgram() {
-  const P = [], pick = (r, a, dur, tag, kind = 'card') => { if (r && runners.some((g) => g.userData.r === r)) P.push({ user: r.user, a, dur, tag, kind }); }, sting = (t) => P.push({ sting: t });
-  // 👟 every shot down on the track, where they really run (5 behind them · 6 in front looking back · 4 low from the side · 1 front · 3 chasing),
-  // short shots with hard cuts from one runner to the next, like on TV
-  sting('👑 EL LÍDER'); pick(RUN[0], 5, 5500, '👑 VA PRIMERO'); pick(RUN[0], 6, 4500, '👑 VA PRIMERO'); pick(RUN[0], 4, 4000, '👑 VA PRIMERO');
-  sting('🎙️ LOS PROTAGONISTAS'); RUN.slice(1, 6).forEach((r, i) => { pick(r, [5, 6, 4, 5, 6][i], 4500, `🎙️ TOP 5 · LUGAR #${r.pos}`); pick(r, [1, 3, 6, 4, 5][i], 3000, `🎙️ TOP 5 · LUGAR #${r.pos}`); });
-  const du = dirDuel(); if (du) { sting('⚔️ DUELO'); P.push({ user: du.a.user, a: 6, dur: 5500, kind: 'duel', du }); P.push({ user: du.b.user, a: 5, dur: 5000, kind: 'duel', du });
-    P.push({ user: du.a.user, a: 4, dur: 3500, kind: 'duel', du }); P.push({ user: du.b.user, a: 1, dur: 3500, kind: 'duel', du }); }
-  sting('📊 ANÁLISIS'); P.push({ user: RUN[0].user, a: 6, dur: 13000, kind: 'panel' });
-  try { const D = resumenData(0); if (D.most.length) { sting('📈 LOS QUE MÁS CORREN HOY'); D.most.slice(0, 3).forEach((x, i) => { pick(x.r, [5, 6, 4][i], 4500, `📈 MÁS KM HOY · ${MEDAL[i]} +${fmt(x.km)} km`); pick(x.r, [1, 3, 5][i], 3000, `📈 MÁS KM HOY · ${MEDAL[i]} +${fmt(x.km)} km`); }); } } catch (e) {}
-  const pack = RUN.slice(6, 400).filter(isRunning);
-  if (pack.length) { sting('🎲 DESDE EL PELOTÓN'); for (let i = 0; i < 3 && pack.length; i++) pick(pack.splice(Math.floor(Math.random() * pack.length), 1)[0], [5, 6, 4][i], 4500, '🎲 DESDE EL PELOTÓN'); }
-  return P;
+// 📺 camera angles of the directo: all down on the track, where they really run (never from the sky)
+const DIR_ANG = { chase: ANGLES[5], front: ANGLES[6], side: { u: 0.22, n: -0.97, e: 0.06, d: 2.6e-5, ahead: 1e-6, street: true },
+  high: { u: 0.62, n: -0.35, e: -0.7, d: 6.5e-5, ahead: 1.6e-5, street: true }, low: { u: 0.12, n: 0.55, e: 0.83, d: 2.2e-5, ahead: -3e-6, street: true } };
+// 🎬 THE STORY: every beat looks for the most interesting thing happening right now (an overtake, someone who just commented and
+// started running, someone walking, someone running out of hours, a duel, a sprint…), with music that matches. Every 3rd beat, the map.
+function dirCur(r, now) { return r.segs ? r.segs.find((g) => now >= g[0] && now < g[1]) : null; }
+function dirBeat() {
+  const now = nowMin(), B = [], ok = (r) => r && runners.some((g) => g.userData.r === r);
+  const fresh = (L) => L.filter((r) => ok(r) && !DIR.recent.includes(r.user));
+  const one = (L) => { const F = fresh(L); return F.length ? F[Math.floor(Math.random() * Math.min(F.length, 6))] : null; };
+  const mark = (r) => { DIR.recent.push(r.user); if (DIR.recent.length > 10) DIR.recent.shift(); DIR.last = r; };
+  const mood = (m) => (TURBO_ON && m === 'run' ? 'epic' : m);
+  const shot = (r, a, dur, tag, md, say, kind = 'card', extra = {}) => B.push({ user: r.user, a, dur, tag, mood: mood(md), say, kind, ...extra });
+  DIR.beat++;
+  if (DIR.beat % 3 === 0 && DIR.last) return [{ kind: 'map', user: DIR.last.user, a: 'chase', dur: 8500, tag: '🗺️ ASÍ VA LA CARRERA', mood: null }];
+  if (DIR.beat % 8 === 0) return [{ sting: '📊 ANÁLISIS' }, { kind: 'panel', user: RUN[0].user, a: 'high', dur: 12000, mood: mood('run') }];
+  const ev = DIR.ev.shift();
+  if (ev && ok(ev.a) && ok(ev.b)) { mark(ev.a); B.push({ sting: '🏁 ¡REBASE!' });
+    shot(ev.a, 'chase', 5000, `🏁 ¡ACABA DE REBASAR! · AHORA #${ev.a.pos}`, 'epic', `💨 Le pasó a @${escH(ev.b.user)} hace un momento`);
+    shot(ev.b, 'front', 3500, `😱 LO ACABAN DE REBASAR · AHORA #${ev.b.pos}`, 'tension', `@${escH(ev.a.user)} lo dejó atrás… ¿lo recupera?`); return B; }
+  // the whole top 50, not only the first places: who runs, who walks, who is about to pass whom
+  const TOPICS = ['lider', 'alcanza', 'arranco', 'top', 'camina', 'duelo', 'alcanza', 'tanque', 'top', 'sprint', 'camina', 'top', 'pelo', 'alcanza', 'arranco', 'masKm'];
+  for (let k = 0; k < TOPICS.length; k++) {
+    DIR.tp = (DIR.tp + 1) % TOPICS.length; const tp = TOPICS[DIR.tp];
+    if (tp === 'lider') { const r = RUN[0], b = RUN[1]; if (!ok(r) || DIR.recent.slice(-4).includes(r.user)) continue; mark(r);
+      if (DIR.beat < 3) B.push({ sting: '👑 EL LÍDER' });
+      shot(r, 'chase', 5000, '👑 VA PRIMERO EN LA VUELTA AL MUNDO', 'epic', b ? `Le saca ${kmTxt(Math.max(0, kmNow(r) - kmNow(b)))} a @${escH(b.user)}` : '');
+      shot(r, 'front', 3500, '👑 VA PRIMERO EN LA VUELTA AL MUNDO', 'epic', isRunning(r) ? 'Y sigue corriendo…' : 'Pero va caminando: ¡lo pueden alcanzar!'); return B; }
+    if (tp === 'arranco') { const L = RUN.slice(0, 400).map((r) => [r, dirCur(r, now)]).filter(([r, g]) => g && now - g[0] < 40).sort((x, y) => y[1][0] - x[1][0]).map((x) => x[0]);
+      const r = one(L); if (!r) continue; mark(r); const g = dirCur(r, now), m = Math.max(1, Math.round(now - g[0]));
+      shot(r, 'side', 4500, '💬 ¡ACABA DE COMENTAR Y ARRANCÓ!', 'run', `Comentó hace ${m} min y volvió a correr: ya lleva +${kmTxt(Math.max(0, kmNow(r) - kmAt(r, g[0])))}`);
+      shot(r, 'chase', 3500, '💬 ¡ACABA DE COMENTAR Y ARRANCÓ!', 'run', `Ahora va #${r.pos}`); return B; }
+    if (tp === 'camina') { const r = one(RUN.slice(0, 60).filter((x) => !isRunning(x)).sort(() => Math.random() - 0.5)); if (!r) continue; mark(r);
+      const i = RUN.indexOf(r), back = RUN.slice(i + 1, i + 4).find(isRunning);
+      shot(r, 'front', 5000, '🚶 SE QUEDÓ SIN HORAS · VA CAMINANDO', 'calm', back ? `😰 @${escH(back.user)} viene corriendo atrás, a ${kmTxt(Math.max(0, kmNow(r) - kmNow(back)))}` : 'Un comentario y vuelve a correr a 40 km/h');
+      if (back && ok(back)) shot(back, 'chase', 4000, `🏃 VIENE POR EL LUGAR #${r.pos}`, 'tension', `Va por @${escH(r.user)}, que camina`);
+      else shot(r, 'low', 3500, '🚶 SE QUEDÓ SIN HORAS · VA CAMINANDO', 'calm', '¿Quién le comenta para que vuelva a correr?'); return B; }
+    if (tp === 'duelo') { const du = dirDuel(); if (!du || !ok(du.a) || !ok(du.b) || DIR.recent.includes(du.a.user)) continue; mark(du.a);
+      B.push({ sting: '⚔️ DUELO' }); B.push({ user: du.a.user, a: 'front', dur: 5000, kind: 'duel', du, mood: 'tension' }); B.push({ user: du.b.user, a: 'chase', dur: 4500, kind: 'duel', du, mood: 'tension' }); return B; }
+    if (tp === 'tanque') { const r = one(RUN.slice(0, 300).filter((x) => isRunning(x) && tankLeft(x) < 30)); if (!r) continue; mark(r);
+      shot(r, 'chase', 4500, `⛽ ¡LE QUEDAN ${Math.max(1, Math.ceil(tankLeft(r)))} MIN DE HORAS!`, 'tension', 'Si no comenta pronto, empieza a caminar…');
+      shot(r, 'front', 3500, `⛽ ¡LE QUEDAN ${Math.max(1, Math.ceil(tankLeft(r)))} MIN DE HORAS!`, 'tension', `Va #${r.pos}: ¿aguanta?`); return B; }
+    if (tp === 'sprint') { const r = one(RUN.filter((x) => sprintNow(x))); if (!r) continue; mark(r);
+      shot(r, 'chase', 4500, '🚀 ¡EN SPRINT!', 'epic', 'Quemó 50 horas de golpe para ir a toda velocidad'); shot(r, 'side', 3000, '🚀 ¡EN SPRINT!', 'epic', `Va #${r.pos}`); return B; }
+    if (tp === 'alcanza') { const C = []; for (let i = 1; i < Math.min(60, RUN.length); i++) { const a = RUN[i - 1], b = RUN[i], gap = kmNow(a) - kmNow(b);
+        if (isRunning(b) && !isRunning(a) && gap > 0 && gap < 60) C.push([b, a, gap]); }               // b runs, a walks just ahead: b is catching a
+      const F = C.filter(([b]) => ok(b) && !DIR.recent.includes(b.user)).sort((x, y) => x[2] - y[2]); if (!F.length) continue;
+      const [b, a, gap] = F[Math.floor(Math.random() * Math.min(3, F.length))]; if (!ok(a)) continue; mark(b);
+      shot(b, 'chase', 5000, `🔥 ¡VA POR EL LUGAR #${a.pos}!`, 'tension', `Corre y @${escH(a.user)} va caminando: le faltan ${kmTxt(gap)}`);
+      shot(a, 'front', 3500, `😰 LO VIENEN ALCANZANDO · #${a.pos}`, 'tension', `@${escH(b.user)} viene corriendo a ${kmTxt(gap)}… ¡necesita comentar!`);
+      shot(b, 'side', 3000, `🔥 ¡VA POR EL LUGAR #${a.pos}!`, 'epic', 'A este paso lo rebasa pronto'); return B; }
+    if (tp === 'top') { const r = one(RUN.slice(1, 50).sort(() => Math.random() - 0.5)); if (!r) continue; mark(r);
+      shot(r, pk2(['chase', 'side']), 4500, `🎙️ LUGAR #${r.pos} DEL MUNDO`, isRunning(r) ? 'run' : 'calm'); shot(r, 'front', 3000, `🎙️ LUGAR #${r.pos} DEL MUNDO`, isRunning(r) ? 'run' : 'calm'); return B; }
+    if (tp === 'pelo') { const r = one(RUN.slice(10, 400).filter(isRunning).sort(() => Math.random() - 0.5)); if (!r) continue; mark(r);
+      shot(r, 'side', 4500, '🎲 DESDE EL PELOTÓN', 'run', `Corre en el lugar #${r.pos}`); shot(r, 'chase', 3000, '🎲 DESDE EL PELOTÓN', 'run'); return B; }
+    if (tp === 'masKm') { let L = []; try { L = resumenData(0).most.map((x) => x.r); } catch (e) {} const r = one(L); if (!r) continue; mark(r);
+      shot(r, 'chase', 4500, '📈 DE LOS QUE MÁS CORREN HOY', isRunning(r) ? 'run' : 'calm'); shot(r, 'side', 3000, '📈 DE LOS QUE MÁS CORREN HOY', isRunning(r) ? 'run' : 'calm'); return B; }
+  }
+  const r = RUN[0]; mark(r); shot(r, 'chase', 5000, '👑 VA PRIMERO', 'epic'); return B;
+}
+function pk2(L) { return L[Math.floor(Math.random() * L.length)]; }
+// 🗺️ the report map: the cartoon world map (not space), every runner a dot, zooming in on who we are following
+function dirMap(s) {
+  const cv = document.getElementById('dMap'), x = cv.getContext('2d'), WC = WORLD_CANVAS, r0 = RUN.find((q) => q.user === s.user); if (!WC || !r0) return;
+  const t0 = performance.now(), V = new THREE.Vector3(), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.className = ''; void cv.offsetWidth; cv.className = 'in';
+  const loop = () => {
+    if (DIR.cur !== s || !DIR.on) { cv.className = ''; return; }
+    const W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const k = Math.min(1, (performance.now() - t0) / 3500), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    const lonC = lonOf(kmNow(r0)), latC = LAT + 2, span = 90 * (1 - e) + (W > H ? 16 : 9) * e, ppd = W / span, cpd = WC.width / 360;
+    const lon0 = lonC - span / 2, latTop = latC + H / 2 / ppd;
+    x.fillStyle = '#2F78D0'; x.fillRect(0, 0, W, H);
+    let sx = ((lon0 + 180) % 360 + 360) % 360 * cpd; const sy = (90 - latTop) * cpd, sw = span * cpd, sh = H / ppd * cpd;
+    const part = (sx0, dx) => { const w = Math.min(sw - dx / ppd * cpd, WC.width - sx0); if (w > 0) x.drawImage(WC, sx0, sy, w, sh, dx, 0, w / cpd * ppd, H); return w; };
+    const w1 = part(sx, 0); if (w1 < sw) part(0, w1 / cpd * ppd);
+    x.fillStyle = 'rgba(20,10,40,.18)'; x.fillRect(0, 0, W, H);
+    const P = (lon, lat) => [W / 2 + (((lon - lonC + 540) % 360) - 180) * ppd, H / 2 - (lat - latC) * ppd];
+    x.textAlign = 'center'; x.lineJoin = 'round';
+    for (const [km, name] of PLACES) { const [px, py] = P(lonOf(km), LAT); if (px < -200 || px > W + 200) continue;    // the places on the route
+      x.fillStyle = '#fff'; x.strokeStyle = '#1A0A10'; x.lineWidth = 3 * dpr; x.beginPath(); x.arc(px, py, 5 * dpr, 0, 7); x.fill(); x.stroke();
+      x.font = `900 ${13 * dpr}px "Arial Black", sans-serif`; x.lineWidth = 5 * dpr; x.strokeText(name, px, py - 14 * dpr); x.fillText(name, px, py - 14 * dpr); }
+    let near = 0; const myKm = kmNow(r0), rad = Math.max(2.5, Math.min(6, ppd * 0.12)) * dpr;
+    for (const g of runners) { const r = g.userData.r; if (r === r0 || !g.visible) continue; g.getWorldPosition(V);
+      const lat = 90 - Math.acos(Math.max(-1, Math.min(1, V.y / V.length()))) * 180 / Math.PI, lon = ((Math.atan2(V.z, -V.x) * 180 / Math.PI) + 360) % 360 - 180;
+      const [px, py] = P(lon, lat); if (px < -10 || px > W + 10) continue; if (Math.abs(kmNow(r) - myKm) < 200) near++;
+      x.fillStyle = r.pos <= 3 ? '#FFD23F' : sprintNow(r) ? '#FF7A1A' : isRunning(r) ? '#7CFF6A' : '#D8DBE6';
+      x.beginPath(); x.arc(px, py, r.pos <= 3 ? rad * 1.5 : rad, 0, 7); x.fill(); x.lineWidth = 1.5 * dpr; x.strokeStyle = '#1A0A10'; x.stroke(); }
+    { const g = runners.find((q) => q.userData.r === r0); if (g) g.getWorldPosition(V);
+      const lat = g ? 90 - Math.acos(V.y / V.length()) * 180 / Math.PI : LAT, [px, py] = P(lonC, lat), pul = (performance.now() / 1000) % 1;
+      x.strokeStyle = `rgba(255,61,90,${1 - pul})`; x.lineWidth = 4 * dpr; x.beginPath(); x.arc(px, py, (12 + pul * 30) * dpr, 0, 7); x.stroke();
+      x.fillStyle = '#FF3D5A'; x.beginPath(); x.arc(px, py, 10 * dpr, 0, 7); x.fill(); x.lineWidth = 3 * dpr; x.strokeStyle = '#1A0A10'; x.stroke();
+      const lab = `#${r0.pos} @${r0.user}`; x.font = `900 ${17 * dpr}px "Arial Black", sans-serif`; const tw = x.measureText(lab).width + 20 * dpr;
+      x.fillStyle = '#fff'; x.beginPath(); x.roundRect(px - tw / 2, py - 52 * dpr, tw, 30 * dpr, 10 * dpr); x.fill(); x.stroke(); x.fillStyle = '#1A0A10'; x.fillText(lab, px, py - 31 * dpr); }
+    x.font = `900 ${12 * dpr}px Verdana, sans-serif`; x.textAlign = 'left';                                       // legend
+    [['#7CFF6A', 'corriendo'], ['#D8DBE6', 'caminando'], ['#FF7A1A', 'sprint'], ['#FFD23F', 'top 3']].forEach(([c, t], i) => { const lx = 14 * dpr, ly = H - (150 + i * 20) * dpr;
+      x.fillStyle = c; x.beginPath(); x.arc(lx + 6 * dpr, ly, 6 * dpr, 0, 7); x.fill(); x.strokeStyle = '#1A0A10'; x.lineWidth = 2 * dpr; x.stroke(); x.fillStyle = '#fff'; x.lineWidth = 4 * dpr; x.strokeText(t, lx + 18 * dpr, ly + 4 * dpr); x.fillText(t, lx + 18 * dpr, ly + 4 * dpr); });
+    s.near = near; requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
 }
 function dirShot() {
   const d = live && live.director; if (!d) return;
-  if (!DIR.prog || !DIR.prog.length) DIR.prog = dirProgram();
+  if (!DIR.prog || !DIR.prog.length) DIR.prog = dirBeat();
   const s = DIR.prog.shift();
   if (s.sting) { try { SND.ui.sting(); } catch (e) {} const el = document.getElementById('dSting'); el.querySelector('b').textContent = s.sting; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
     clearTimeout(dirShot.h); dirShot.h = setTimeout(() => el.classList.remove('go'), 1500);
     d.next = performance.now() + 620; DIR.cur = null; setTimeout(() => { if (!DIR.cur) dirLower(null); }, 450); return; }   // the cut happens behind the band
-  live.angle = ANGLES[s.a] || ANGLES[5]; live.smooth = false; live.tSim = nowMin() - 20; live.nearAt = 0;   // ✂️ a hard cut, no flying through space
-  const same = DIR.cur && DIR.cur.user === s.user && DIR.cur.kind === s.kind;
+  live.angle = DIR_ANG[s.a] || DIR_ANG.chase; live.smooth = false; live.tSim = nowMin() - 20; live.nearAt = 0;   // ✂️ a hard cut, no flying through space
+  const same = DIR.cur && DIR.cur.user === s.user && DIR.cur.kind === s.kind && DIR.cur.tag === s.tag;
   select(s.user); live.cut = true; d.next = performance.now() + s.dur; DIR.cur = s; dirLower(s, same);
+  if (s.mood) try { SND.drone(true, s.mood); } catch (e) {}                 // 🎶 the music follows the story
+  if (s.kind === 'map') dirMap(s);
   const f = document.getElementById('dFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
 }
 function dirStatus(r) {
@@ -4414,7 +4562,9 @@ function dirLower(s, refresh) {
   else { const r = RUN.find((x) => x.user === s.user); if (!r) return; const i = RUN.indexOf(r), up = RUN[i - 1], dn = RUN[i + 1], k = kmNow(r), st = dirStatus(r), tk = tankLeft(r), md = medalsOf(r.user).length;
     html = `<span class="tag">${s.tag || '📺 EN VIVO'}</span><div class="main"><div class="nm"><span class="ps">#${r.pos}</span><span class="u">${flagOf(ccOf(r.user)) || ''} @${escH(r.user)}</span></div>
       <div class="chips"><span>📍 ${fmt(k)} km</span><span class="${st[0]}">${st[1]}</span>${tk > 0 ? `<span>⛽ ${tk >= 2880 ? Math.floor(tk / 1440) + ' días' : tk >= 60 ? Math.floor(tk / 60) + ' h' : Math.round(tk) + ' min'} en el tanque</span>` : ''}${md ? `<span>🏅 ${md} medalla${md > 1 ? 's' : ''}</span>` : ''}<span>🌍 ${((k % LAP) / LAP * 100).toFixed(1)}% de la vuelta</span><span>📍 ${escH(placeAt(k))}</span></div>
-      <div class="gaps">${up ? `⬆️ A ${kmTxt(Math.max(0, kmNow(up) - k))} de @${escH(up.user)} (#${up.pos})` : '👑 Nadie adelante'}${dn ? ` · ⬇️ Le saca ${kmTxt(Math.max(0, k - kmNow(dn)))} a @${escH(dn.user)}` : ''}</div></div>`; }
+      ${s.say ? `<div class="say">${s.say}</div>` : ''}
+      <div class="gaps">${s.kind === 'map' ? `📍 Va por ${escH(placeAt(k))} · faltan ${fmt(((PLACES.find((q) => q[0] > k % LAP) || [LAP])[0]) - k % LAP)} km para ${escH((PLACES.find((q) => q[0] > k % LAP) || [0, 'CDMX'])[1])}${s.near ? ` · 👥 ${s.near} corredores a menos de 200 km` : ''}`
+        : `${up ? `⬆️ A ${kmTxt(Math.max(0, kmNow(up) - k))} de @${escH(up.user)} (#${up.pos})` : '👑 Nadie adelante'}${dn ? ` · ⬇️ Le saca ${kmTxt(Math.max(0, k - kmNow(dn)))} a @${escH(dn.user)}` : ''}`}</div></div>`; }
   if (L.innerHTML !== html) L.innerHTML = html;
   if (!refresh) { L.className = ''; void L.offsetWidth; L.className = 'in'; } else if (!L.className) L.className = 'in';
 }
@@ -4431,14 +4581,17 @@ function dirPanel() {
     row('👻', `El Fantasma tiene atrapados a <b>${D.caught}</b> corredores`); } catch (e) {}
   try { const C = countryTable().slice(0, 3); if (C.length) row('🌎', 'Países: ' + C.map((x, i) => `${MEDAL[i]} ${flagOf(x.cc)} <b>${fmt(x.km)}</b> km`).join(' · ')); } catch (e) {}
   if (TURBO_ON) row('🔥', '<b>TURBO x2</b>: todos los que corren van a 80 km/h');
-  if (ONLINE_N > 0) row('🟢', `<b>${ONLINE_N}</b> viendo el juego ahora`);
+  if (ONLINE_N > 0) row('🟢', `<b>${fmt(ONLINE_N)}</b> viendo el juego ahora` + (DAY_N > 0 ? ` · <b>${fmt(DAY_N)}</b> jugaron hoy` : ''));
   return `<h3>📊 ANÁLISIS DE LA CARRERA</h3>${rows.join('')}`;
 }
-if (location.hash === '#directo') setTimeout(enterDirecto, 3000);
+if (location.hash === '#directo') { window.__cam = () => (camera.position.length() - R).toFixed(5) + ' ' + (live ? 'L' : '-') + (flight ? 'F' : '') + (live && live.director ? 'D' : '') + ' ' + (DIR.cur ? DIR.cur.user + ':' + DIR.cur.a : 'sting'); }
 // 🟢 who is watching: every open page says "here" once a minute (only while it is on screen)
 { let sid = ''; try { sid = sessionStorage.getItem('lgv_sid') || ''; if (!sid) { sid = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('lgv_sid', sid); } } catch (e) { sid = Math.random().toString(36).slice(2) + 'x'; }
-  const ping = async () => { if (!ONLINE || document.hidden) return; try { const n = await rpc('lgv_ping', { p_sid: sid }); if (typeof n === 'number') { ONLINE_N = n; document.getElementById('sub').textContent = subTxt();
-      const d = document.getElementById('dOn'); if (d) d.textContent = `🟢 ${n} viendo`; } } catch (e) {} };
+  const show = () => { document.getElementById('sub').textContent = subTxt(); const d = document.getElementById('dOn');
+    if (d) d.textContent = `🟢 ${fmt(ONLINE_N)} en vivo` + (DAY_N > 0 ? ` · 👥 ${fmt(DAY_N)} hoy` : ''); };
+  const ping = async () => { if (!ONLINE || document.hidden) return;
+    try { const j = await rpc('lgv_presence', { p_sid: sid }); if (j && typeof j.live === 'number') { ONLINE_N = j.live; DAY_N = j.day || 0; return show(); } } catch (e) {}
+    try { const n = await rpc('lgv_ping', { p_sid: sid }); if (typeof n === 'number') { ONLINE_N = n; show(); } } catch (e) {} };   // (until paquete5.sql is run again)
   setTimeout(ping, 2500); setInterval(ping, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); }); }
 
 // ---------------------------------------------------------------- 🌪️ route weather: sandstorm while the runner you watch crosses the desert
@@ -4506,8 +4659,8 @@ setTimeout(loadCountries, 3000); setInterval(loadCountries, 600000);
 // 🗺️ THE WORLD FILLS UP: every country with registered runners gets painted on the globe with its colour (stronger the more
 // runners it has) and a label with its flag and how many there are, seen from space. A transparent layer over the globe.
 var CC_NUM = { MX: 484, CO: 170, AR: 32, US: 840, ES: 724, PE: 604, CL: 152, VE: 862, EC: 218, GT: 320, HN: 340, SV: 222, NI: 558, CR: 188, PA: 591, DO: 214, CU: 192, PR: 630, BO: 68, PY: 600, UY: 858, BR: 76 };
-var CC_COL = { MX: '#FF4D6D', CO: '#FFD23F', AR: '#6EC6FF', US: '#5A6BFF', ES: '#FF8A1F', PE: '#E83A3A', CL: '#B48CE8', VE: '#FFB01F', EC: '#3EC4B4', GT: '#5AA0FF', HN: '#2EC4E8', SV: '#4F8CEC',
-  NI: '#7FD3FF', CR: '#FF7AB6', PA: '#C04FE8', DO: '#3A5AFF', CU: '#FF5A5A', PR: '#FF6A9A', BO: '#F2D03F', PY: '#FF7A5A', UY: '#8AB4FF', BR: '#FFE81F' };
+var CC_COL = { MX: '#FF2E7E', CO: '#FFD000', AR: '#2EC8FF', US: '#4A5CFF', ES: '#FF8A00', PE: '#FF3333', CL: '#A24BFF', VE: '#FFB000', EC: '#00D9B5', GT: '#2F9BFF', HN: '#00C8E8', SV: '#3D6BFF',
+  NI: '#4FE3FF', CR: '#FF4FB0', PA: '#C33BFF', DO: '#2B44FF', CU: '#FF4040', PR: '#FF3E86', BO: '#FFE033', PY: '#FF6A2E', UY: '#6E9BFF', BR: '#14E36B' };   // candy colours, game style
 var CCW = { topo: null, shapes: null, tex: null, cv: null, mesh: null, labels: {}, key: '' };
 async function ccWorld() {
   if (CCW.run) { CCW.again = true; return CCW.run; }                 // one at a time (and once more if something changed meanwhile)
@@ -4531,16 +4684,21 @@ async function ccWorld1() {
     if (key === CCW.key) return; CCW.key = key;
     const cv = CCW.cv, x = cv.getContext('2d'), W = cv.width, H = cv.height, P = (lo, la) => [(lo + 180) / 360 * W, (90 - la) / 180 * H];
     x.clearRect(0, 0, W, H); x.lineJoin = 'round';
-    for (const t of T) { const sh = CCW.shapes[t.cc], path = new Path2D();
+    for (const t of T) { const sh = CCW.shapes[t.cc], path = new Path2D(); let y0 = H, y1 = 0;
       for (const poly of sh.polys) for (const ring of poly) { let prev = null, off = 0;
         const pts = ring.map(([lo, la]) => { if (prev !== null) { const d = lo - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; } prev = lo; return [lo + off, la]; });
-        for (const s of [-360, 0, 360]) { pts.forEach(([lo, la], i) => { const [px, py] = P(lo + s, la); i ? path.lineTo(px, py) : path.moveTo(px, py); }); path.closePath(); } }
-      const a = 0.35 + 0.5 * Math.min(1, Math.log10(t.n + 1) / 2.3);                        // 1 runner: light · ~200: full colour
-      x.globalAlpha = a; x.fillStyle = CC_COL[t.cc] || '#FF8A1F'; x.fill(path);
-      x.globalAlpha = 1; x.lineWidth = W / 1024; x.strokeStyle = '#1A0A10'; x.stroke(path);
-      x.globalAlpha = 0.9; x.lineWidth = W / 2048; x.strokeStyle = '#ffffff'; x.stroke(path); x.globalAlpha = 1;
+        for (const s of [-360, 0, 360]) { pts.forEach(([lo, la], i) => { const [px, py] = P(lo + s, la); if (!s) { y0 = Math.min(y0, py); y1 = Math.max(y1, py); } i ? path.lineTo(px, py) : path.moveTo(px, py); }); path.closePath(); } }
+      const col = CC_COL[t.cc] || '#FF8A1F', a = 0.78 + 0.2 * Math.min(1, Math.log10(t.n + 1) / 2.3);   // bold colour from the first runner, a bit stronger with more
+      x.save(); x.translate(W / 2600, W / 1700); x.fillStyle = 'rgba(26,10,16,.45)'; x.fill(path); x.restore();          // a drop shadow under the country
+      x.globalAlpha = a; x.fillStyle = col; x.fill(path); x.globalAlpha = 1;
+      x.save(); x.clip(path);                                                                                          // glossy: light on top, darker below
+      const gl = x.createLinearGradient(0, y0, 0, y1 + 1); gl.addColorStop(0, 'rgba(255,255,255,.42)'); gl.addColorStop(0.45, 'rgba(255,255,255,.06)'); gl.addColorStop(1, 'rgba(40,0,60,.22)');
+      x.fillStyle = gl; x.fill(path);
+      x.lineWidth = W / 600; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke(path);                                    // a white inner rim
+      x.restore();
+      x.lineWidth = W / 1400; x.strokeStyle = '#1A0A10'; x.stroke(path);                                                // thick ink outline
       let L = CCW.labels[t.cc];
-      if (!L) { const d = document.createElement('div'); d.className = 'lbl ccl'; d.style.borderColor = CC_COL[t.cc] || '#FF8A1F';
+      if (!L) { const d = document.createElement('div'); d.className = 'lbl ccl'; d.style.background = CC_COL[t.cc] || '#FF8A1F';
         d.onclick = () => openCountry(t.cc); const o = new CSS2DObject(d); o.position.copy(toVec(sh.c[0], sh.c[1], R * 1.004)); globe.add(o); L = CCW.labels[t.cc] = o; }
       L.element.innerHTML = `${flagOf(t.cc)} <b>${fmt(t.n)}</b><small>${t.n === 1 ? 'corredor' : 'corredores'}</small>`; L.userData.n = t.n; }
     for (const [cc, L] of Object.entries(CCW.labels)) if (!T.some((t) => t.cc === cc)) { L.element.remove(); globe.remove(L); delete CCW.labels[cc]; }
@@ -4829,7 +4987,7 @@ renderer.setAnimationLoop(() => {
       const ph = Math.floor((t * sp + u.phase) / Math.PI); if (ph !== u.stepPh) { u.stepPh = ph; SND.foot(u.running, TURBO_ON); } } } catch (e) {}
   { const on = !!turboNow();                                           // 🔥 TURBO in action
     if (on !== TURBO_ON) { TURBO_ON = on; PUFF_MAT.color.setHex(on ? 0xFF8A2A : 0xF6EAD0); PUFF_MAT.opacity = on ? 0.95 : 0.8;
-      document.body.classList.toggle('turbo', on); if (on) turboAnnounce(); else try { SND.drone(false); } catch (e) {} } }
+      document.body.classList.toggle('turbo', on); if (on) turboAnnounce(); else if (!window.__dirOn) try { SND.drone(false); } catch (e) {} } }
   updateStreaks(t); updateStreet(t); updateRadar(t);
   { // the camera's near/far planes follow the zoom: down at human scale it needs to see things a metre away
     // (a tight near/far range keeps the depth precise, so clothes and bib never flicker through the shirt)
@@ -4916,6 +5074,7 @@ worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpd
     const down = (n) => { if (!live && n < 30) return setTimeout(() => down(n + 1), 300);
       select(go.user); setMode('run'); updateWatch(); setTimeout(awayReport, 5000); };
     setTimeout(() => down(0), 1500); }
+  else if (location.hash === '#directo') { document.body.classList.remove('intro'); enterDirecto(); }   // 📺 straight to the track, no opening from space
   else startIntro(); });
 </script>
 </body>
