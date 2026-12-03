@@ -45,8 +45,13 @@
   #views { position:fixed; z-index:10; top:clamp(146px,26vw,182px); left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center; gap:6px; width:max-content; max-width:96vw; }
   #views button { font:900 13px "Arial Black", sans-serif; padding:6px 10px; cursor:pointer; white-space:nowrap; }
   #views button:hover { background:var(--yellow); }
-  #views #vNoche { background:#2A1A5A; color:#fff; }
-  #views #vNoche.live { background:#2A1A5A; color:#fff; box-shadow:0 0 0 3px #FF3D3D; animation:pulse 1s ease-in-out infinite; }
+  /* 👻 the Fantasma's countdown: a small badge in the corner under the search bar (tap = the card with the info) */
+  #vNoche { position:fixed; z-index:10; top:calc(clamp(92px,16vw,128px) + 54px); left:max(5vw, calc(50% - 210px)); padding:5px 10px; cursor:pointer;
+    font:900 12px "Arial Black", sans-serif; background:#2A1A5A; color:#fff; border-color:#FF3D3D; white-space:nowrap; transition:opacity .6s; }
+  #vNoche.live { background:#8A1020; animation:pulse 1s ease-in-out infinite; }
+  body.clean #vNoche, body.directo #vNoche, body.cardOpen #vNoche { display:none !important; }
+  @media (max-width: 760px) { body.intro #vNoche { opacity:0; pointer-events:none; } }
+  @media (min-width: 761px) { #vNoche { top:18px; left:auto; right:464px; } }   /* computer: in the corner just left of the search bar */
   #nAlert { position:fixed; z-index:26; left:50%; top:40%; transform:translate(-50%,-50%); width:min(360px,92vw); display:none; padding:12px; text-align:center; font:14px Verdana, sans-serif; color:#fff; background:#2A1A5A; border-color:#FF3D3D; }
   #nAlert.lvl2 { background:#8A1020; animation:pulse .8s ease-in-out infinite; }
   #nAlert b { font-family:"Arial Black", sans-serif; }
