@@ -121,3 +121,29 @@ begin
   return jsonb_build_object('ok', true, 'minutes', m, 'cans', c, 'hora_turbo', ht, 'noche', night,
     'start', extract(epoch from t0), 'end', extract(epoch from t0 + make_interval(mins => m)));
 end $$;
+
+-- 🎁 ESCAPO: quien comente ESCAPO antes de que salga el Fantasma recibe +3 h en el tanque el sábado a las 8 pm.
+-- El bot manda la lista de @ que lo comentaron; cada @ lo recibe una sola vez (unique username, kind, ref).
+do $$ declare c record; begin
+  for c in select conname from pg_constraint
+           where conrelid = 'public.bonuses'::regclass and contype = 'c' and pg_get_constraintdef(oid) ilike '%kind%' loop
+    execute format('alter table public.bonuses drop constraint %I', c.conname);
+  end loop;
+end $$;
+alter table public.bonuses add constraint bonuses_kind_check
+  check (kind in ('checkin', 'invite', 'invited', 'vote', 'predict', 'predict_win', 'escapo'));
+
+create or replace function public.lgv_escapo(s text, p_users jsonb)
+returns int language plpgsql security definer set search_path = public as $$
+declare u text; n int := 0; k int;
+begin perform private.lgv_bot_ok(s);
+  for u in select lower(value) from jsonb_array_elements_text(coalesce(p_users, '[]'::jsonb)) loop
+    if u !~ '^[a-z0-9._]{1,30}$' then continue; end if;
+    insert into bonuses (username, kind, ref, hours, ts) values (u, 'escapo', 'noche2026', 3, timestamptz '2026-12-06 02:00+00')
+      on conflict (username, kind, ref) do nothing;
+    get diagnostics k = row_count; n := n + k;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.lgv_escapo(text, jsonb) from public;
+grant execute on function public.lgv_escapo(text, jsonb) to anon, authenticated;

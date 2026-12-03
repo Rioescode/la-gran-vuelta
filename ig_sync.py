@@ -534,12 +534,20 @@ def standings(src, since, exclude, store, full=False):
             u = (c.get("username") or "").strip().lower()
             if u and u not in exclude and CORRO.search(c.get("text") or "") and epoch(c["timestamp"]) > time.time() - 7 * 86400:
                 CORRO_NEW.setdefault(u, c["id"])
+            if u and u not in exclude and ESCAPO.search(c.get("text") or "") and epoch(c["timestamp"]) < NOCHE_S:
+                ESCAPO_U.add(u)   # 🎁 commented ESCAPO before the ghost comes out: +3 h at 8 pm Saturday
         added = store.save(pid, cs)
         pruned = 0
         if not stop and len(cs) >= expected * 0.99 and len(cs) >= have[pid] * 0.97:
             pruned = store.prune(pid, {c["id"] for c in cs})  # complete read: drop comments deleted on Instagram
         print(f"  post {i + 1}/{len(posts)} ({m['timestamp'][:10]}): {'completo' if not stop else 'nuevos'} +{added}"
               + (f" -{pruned} borrados" if pruned else "") + f" (guardados {have[pid] + added - pruned}, Instagram dice {expected})", flush=True)
+    if ESCAPO_U and not isinstance(store, MemoryStore):
+        try:
+            got = store.rpc("lgv_escapo", p_users=sorted(ESCAPO_U))
+            print(f"  🎁 ESCAPO: {len(ESCAPO_U)} lo comentaron, {got} nuevos con +3 h", flush=True)
+        except SystemExit as e:
+            print(f"  🎁 ESCAPO sin guardar: {e}", flush=True)
     # ---- the count, straight from what is saved
     idx = {m["id"]: i for i, m in enumerate(posts)}
     per = defaultdict(lambda: [0] * len(posts))   # comentarios de cada @ en cada video
@@ -627,6 +635,9 @@ def standings(src, since, exclude, store, full=False):
 
 
 CORRO = re.compile(r"\bcorr[oó]\b", re.I)   # 💬 "CORRO" in a comment = wants in: welcome DM with their personal link
+ESCAPO = re.compile(r"\bescap[oó]\b", re.I)        # 🎁 "ESCAPO" in a comment before the ghost = +3 h at 8 pm Saturday
+ESCAPO_U = set()
+NOCHE_S = 1796522400                                 # Saturday 5 Dec 2026, 8 pm CDMX
 CORRO_NEW = {}
 DM_MAX = 25                                    # at most this many DMs per run (the rest go next run)
 
