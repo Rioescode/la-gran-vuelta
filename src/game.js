@@ -60,7 +60,7 @@ function kmAbs(r, t) {
 }
 // 👻 LA NOCHE DEL FANTASMA (creator, 2026-12-03; same rules as NOCHE in ig_sync.py): Saturday 5 Dec, 8 to 10 pm Mexico City.
 // The Fantasma appears 2 km behind the last runner (whoever joined in the 24 h before is immune) and runs at 50 km/h, +8 km/h
-// for every runner it catches (up to 700: about half the race). Whoever it reaches while WALKING is frozen 24 h ([t, t+1440, 0] in segs) and then
+// for every runner it catches (up to 700: about half the race). Whoever it reaches (walking OR running) is frozen 24 h ([t, t+1440, 0] in segs) and then
 // carries on. The bot makes it official every 10 min (LGV.noche + the frozen stretch); in between the page catches live.
 var NOCHE = Object.assign({ s: 29942040, e: 29942160, kmh: 50, plus: 8, max: 700, back: 2, freeze: 1440, immune: 1440, g0: null, caught: [] }, window.LGV.noche || {});
 if (location.hash === '#nochedemo') { const n = Math.floor(Date.now() / 60000); Object.assign(NOCHE, { s: n - 60, e: n + 60, g0: null, caught: [] }); }
@@ -690,7 +690,7 @@ function nocheTick() { try {
   while (NOCHE.s + NTRACK.length <= now) {                   // minute by minute, exactly like the bot
     const t = NOCHE.s + NTRACK.length, g = NTRACK[NTRACK.length - 1] + nocheV(nocheBefore(t)) / 60; NTRACK.push(g);
     nocheLeft = nocheLeft.filter((r) => { if (CAUGHT.has(r.user)) return false; if (g < kmAt(r, t)) return true;
-      if (!bot && !runningAt(r, t)) nocheCatch(r, t); return false; });
+      if (!bot) nocheCatch(r, t); return false; });
   }
 } catch (e) { console.error('noche', e); } }
 function nocheCatch(r, t) {
@@ -719,8 +719,8 @@ function nocheLine(r) {
   if (CAUGHT.has(r.user)) return '👻 Lo atrapó el Fantasma; ya sigue su camino';
   if (!r.segs || r.segs[0][0] > NOCHE.s - NOCHE.immune) return n < NOCHE.e ? '👻 Es nuevo: el Fantasma no lo puede atrapar esta vez' : '';
   if (nocheOn(n) && NTRACK.length) { const d = kmAt(r, n) - nocheKm(n);
-    return d > 0 ? `👻 El Fantasma viene <b>${kmTxt(d)}</b> atrás${isRunning(r) ? ' · va corriendo: si lo alcanza, se salva' : ' · <b>¡comenta para correr!</b>'}` : '👻 El Fantasma ya lo pasó: <b>se salvó</b>'; }
-  if (n < NOCHE.s) return '👻 Sábado 8 pm sale el Fantasma: llega con horas en el tanque';
+    return d > 0 ? `👻 El Fantasma viene <b>${kmTxt(d)}</b> atrás a ${nocheSpeed()} km/h · <b>¡escapa: sprint, latas, tramo turbo!</b>` : '👻 El Fantasma ya lo pasó'; }
+  if (n < NOCHE.s) return '👻 Sábado 8 pm sale el Fantasma: junta latas y horas para escapar';
   return n < NOCHE.e + 1440 ? '👻 Se salvó del Fantasma' : '';
 }
 const nocheClock = (t) => new Date(t * 60000 - 6 * 3600000).toISOString().slice(11, 16);
@@ -732,7 +732,7 @@ function openNoche() {
   document.getElementById('noBody').innerHTML = `<h2>👻 LA NOCHE DEL FANTASMA</h2>
     <div class="esec"><b>${st}</b>${mine ? `<p class="small">Tú: ${mine}</p>` : ''}
       <p class="small">El Fantasma sale <b>justo detrás del último lugar</b> y corre <b>2 horas</b> a <b>50 km/h</b>. <b>Cada corredor que atrapa lo hace 8 km/h más rápido</b> (hasta 700 km/h). Al principio va lento… al final es imparable.</p>
-      <p class="small">🚶 Si te alcanza <b>caminando</b>, te <b>congela 24 horas</b>. Después sigues tu camino y tus horas te esperan.<br>🏃 Si te alcanza <b>corriendo</b>, te pasa de largo y te salvas: llega a las 8 con horas en el tanque.<br>🆕 Los que entraron en las 24 h antes están a salvo.</p></div>
+      <p class="small">👻 Si te alcanza, <b>caminando o corriendo</b>, te <b>congela 24 horas</b>. Después sigues tu camino y tus horas te esperan.<br>🏃 La única forma de salvarte es <b>ir más rápido que él</b>: 🚀 sprint, 🥫 latas, ⚡ tramo turbo y comentarios.<br>🆕 Los que entraron en las 24 h antes están a salvo.</p></div>
     ${on && nocheGr ? '<button class="ebtn" id="noGo">👻 VER AL FANTASMA</button>' : ''}
     ${list.length ? `<div class="esec"><b>👻 Atrapados (${list.length})</b><ol class="lst">${list.map(([u, t]) => `<li data-go="${escH(u)}" class="${u === me ? 'me' : ''}"><span>@${escH(u)}</span><b>${nocheClock(t)}</b></li>`).join('')}</ol></div>` : ''}`;
   const close = () => (document.getElementById('noche').style.display = 'none');
@@ -752,7 +752,7 @@ setInterval(() => { nocheTick(); nocheGlobe(); updNocheChip(); }, 5000);
 setTimeout(() => { try { const n = nowMin(), k = 'lgv_noche_' + cdmxDay(n);
   if (nocheOn(n)) aviso(2, 'card', () => openNoche(), { ttl: 600000 });
   else if (n >= NOCHE.s - 3 * 1440 && n < NOCHE.s && !localStorage.getItem(k)) { localStorage.setItem(k, 1);
-    avisoToast(3, '👻 Sábado 8 pm: LA NOCHE DEL FANTASMA. Si te alcanza caminando, te congela 24 h. Toca 👻 arriba', 6500); } } catch (e) {} }, 4000);
+    avisoToast(3, '👻 Sábado 8 pm: LA NOCHE DEL FANTASMA. Si te alcanza, te congela 24 h. Toca 👻 arriba', 6500); } } catch (e) {} }, 4000);
 function fantLine(r) { const nl = nocheLine(r); if (nl) return nl; const d = kmNow(r) - fantKm(); return d >= 0 ? `👻 Le gana al Fantasma por ${kmTxt(d)}` : `👻 <b>ATRAPADO</b>: el Fantasma le lleva ${kmTxt(-d)}`; }
 function beatFant(r) {                                       // was ahead of the fantasma at some moment (checked at every change of pace)
   if (!r.segs) return false; const now = nowMin();

@@ -87,8 +87,8 @@ def energize(segs, windows):
 
 
 # 👻 LA NOCHE DEL FANTASMA (creator, 2026-12-03): Saturday 5 Dec 2026, 8 to 10 pm Mexico City. The Fantasma appears just
-# behind the last runner and runs at 50 km/h. Whoever it reaches while WALKING is frozen 24 h (0 km/h) and then carries
-# on; the hours they had or earn meanwhile wait until then. Whoever is RUNNING when it passes survives. Runners who
+# behind the last runner and runs at 50 km/h. Whoever it reaches (walking OR running) is frozen 24 h (0 km/h) and then
+# carries on; the hours they had or earn meanwhile wait until then. The only way out is to stay ahead (sprint, cans, tramo turbo). Runners who
 # joined in the 24 h before it are immune. Every runner it catches makes it 8 km/h faster (up to 700 km/h: about half the race gets caught). Stateless: recomputed from the comments on every run (the page does the same live).
 NOCHE = {"s": 1796522400, "h": 2, "kmh": 50, "plus": 8, "max": 700, "back": 2, "freeze": 24 * HOUR, "immune": 24 * HOUR}
 
@@ -136,8 +136,7 @@ def noche_fantasma(allsegs, now, t0):
         for u in sorted(left):
             if g >= k(u, t):
                 left.discard(u)
-                if not running_at(allsegs[u], t):
-                    caught.append([u, t])
+                caught.append([u, t])
     for u, t in caught:
         allsegs[u] = freeze(allsegs[u], t, t + N["freeze"])
     return {"s": S, "e": S + N["h"] * HOUR, "kmh": N["kmh"], "plus": N["plus"], "max": N["max"], "g0": round(g0, 3), "freeze": N["freeze"], "caught": caught}
