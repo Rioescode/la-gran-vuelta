@@ -212,7 +212,15 @@
     #bottom > #qMe { display:none; } body.has-me.m-space #bottom > #qMe, body.has-me.m-route #bottom > #qMe { display:block; }
     #bottom > #qMe { width:100%; box-sizing:border-box; margin:0; padding:12px 14px; font:900 17px "Arial Black", sans-serif; color:#fff; background:linear-gradient(#FF9A3C,#FF6A1A);
       border-radius:16px; -webkit-text-stroke:3px var(--ink); paint-order:stroke; box-shadow:0 5px 0 var(--ink); cursor:pointer; animation:meGo2 1.6s ease-in-out infinite; }
-    @keyframes meGo2 { 50% { transform:scale(1.02); } } }
+    @keyframes meGo2 { 50% { transform:scale(1.02); } }
+    #bottom #ctx { order:1; } #bottom #hud { order:2; } #bottom #row3 { order:3; } #bottom > #qMe { order:4; } #bottom #dock { order:5; } #bottom #cta { order:6; }
+    #row3 { display:none; gap:5px; align-items:stretch; } body.m-space #row3, body.m-route #row3 { display:flex; }
+    #row3 > * { flex:1 1 0; min-width:0; margin:0 !important; }
+    #row3 #qLead, #row3 #qPack { padding:6px 4px; font:900 10px "Arial Black", sans-serif; line-height:1.15; white-space:normal; text-align:center; cursor:pointer; }
+    #row3 #boost { display:none !important; } #row3 #boost[style*="block"] { display:flex !important; align-items:center; justify-content:center; position:relative; max-width:none !important; transform:none !important;
+      padding:6px 4px !important; border-width:4px; font:900 10px "Arial Black", sans-serif !important; line-height:1.15; white-space:normal; text-align:center; cursor:pointer; }
+    #row3 #boost > span, #row3 #boost > a { display:none !important; }
+    #row3 #boost::before { content:attr(data-short); position:relative; z-index:1; } }
   #lookBtn { display:none; padding:7px 14px; font:900 13px "Arial Black", sans-serif; cursor:pointer; background:#D6F0FF; }
   body.m-run #bottom #lookBtn, body.m-aerial #bottom #lookBtn { display:block; } body.m-run.lookback #bottom #lookBtn { background:var(--yellow); }
   @media (max-width: 760px) { body.m-run #bottom #lookBtn, body.m-aerial #bottom #lookBtn { align-self:center; font-size:11px; padding:5px 10px; } }
@@ -1637,20 +1645,20 @@ function updateBoost() {
   const tw = turboNow(), n = (x) => Number(x).toLocaleString('es-MX'), ht = horaTurbo(), fl = flashNext(), fnow = nowMin();
   if (!tw && fnow >= fl[0] && fnow < fl[1]) { const top = flashRank(fl[0], fl[1])[0];
     el.innerHTML = `<span>⚡ CARRERA RELÁMPAGO EN VIVO · quedan ${Math.ceil(fl[1] - fnow)} min${top ? ` · 🥇 @${top[0]} ${kmTxt(top[1])}` : ''}</span><a class="golike" href="#" data-flash="1">⚡ VER ▶</a>`;
-    el.classList.add('on'); el.style.display = 'block'; return; }
-  if (ht.on && !tw) { el.innerHTML = `<span>🔥 HORA TURBO · cada comentario = 2 h · quedan ${ht.left} min</span><a class="golike" href="${window.LGV.latest || 'https://www.instagram.com/lagranvuelta_/'}" target="_blank" rel="noopener">💬 COMENTAR ▶</a>`;
+    el.dataset.short = `⚡ RELÁMPAGO EN VIVO · ${Math.ceil(fl[1] - fnow)} min`; el.classList.add('on'); el.style.display = 'block'; return; }
+  if (ht.on && !tw) { el.dataset.short = `🔥 HORA TURBO · ${ht.left} min`; el.innerHTML = `<span>🔥 HORA TURBO · cada comentario = 2 h · quedan ${ht.left} min</span><a class="golike" href="${window.LGV.latest || 'https://www.instagram.com/lagranvuelta_/'}" target="_blank" rel="noopener">💬 COMENTAR ▶</a>`;
     el.classList.add('on'); el.style.display = 'block'; return; }
   if (tw) { const m = Math.max(1, Math.round(tw[1] - nowMin())), ev = (BOOSTS.events || []).find((e) => Math.abs(e[0] - tw[0]) < 2);
     const pc = Math.max(0, Math.min(100, (tw[1] - nowMin()) / Math.max(1, tw[1] - tw[0]) * 100));
     el.innerHTML = `<span>${ev ? `🏙️ ATAJO POR ${ev[2]}` : '🔥 TURBO x2'} · todos a 80 km/h · quedan ${m} min</span><a href="#" class="snd" data-snd="1" title="Sonido">${(() => { try { return SND.on; } catch (e) { return true; } })() ? '🔊' : '🔇'}</a><i class="tleft" style="width:${pc.toFixed(1)}%"></i>`;
-    el.classList.add('on', 'fire'); el.style.display = 'block'; return; }
-  else if (fl[0] > fnow && fl[0] - fnow < 360 && !updateBoost.k) { updateBoost.k = true; el.classList.remove('on');
+    el.dataset.short = `${ev ? '🏙️ ATAJO' : '🔥 TURBO x2'} · quedan ${m} min`; el.classList.add('on', 'fire'); el.style.display = 'block'; return; }
+  else if (fl[0] > fnow && fl[0] - fnow < 360 && !updateBoost.k) { updateBoost.k = true; el.classList.remove('on'); el.dataset.short = `⚡ RELÁMPAGO 9 PM · faltan ${fmtLeft(fl[0] - fnow)}`;
     el.innerHTML = `<span>⚡ HOY A LAS 9 PM: CARRERA RELÁMPAGO · 1 hora, gana quien haga más km · faltan ${fmtLeft(fl[0] - fnow)}</span><a class="golike" href="#" data-flash="1">⚡ ¿CÓMO? ▶</a>`; }
   else if (GOAL && GOAL.goal && (updateBoost.k = !updateBoost.k)) { el.classList.remove('on');
-    const done = GOAL.count >= GOAL.goal, pc = Math.min(100, GOAL.count / GOAL.goal * 100);
+    const done = GOAL.count >= GOAL.goal, pc = Math.min(100, GOAL.count / GOAL.goal * 100); el.dataset.short = done ? '🥫 ¡META CUMPLIDA!' : `🥫 ${n(GOAL.count)}/${n(GOAL.goal)} latas → 🔥`;
     el.innerHTML = done ? `<span>🥫 ¡META CUMPLIDA! ${n(GOAL.count)} latas esta semana · 🔥 TURBO para todos el domingo de 6 a 8 pm</span>`
       : `<span>🥫 META DE LA SEMANA <i class="gbar"><i style="width:${pc.toFixed(1)}%"></i></i> ${n(GOAL.count)}/${n(GOAL.goal)} latas → 🔥 TURBO el domingo</span><a class="golike" href="#" data-goal="1">🥫 ¿CÓMO? ▶</a>`; }
-  else { el.classList.remove('on'); const step = BOOSTS.likes_step || 500, left = step - ((BOOSTS.likes_new || 0) % step);
+  else { el.classList.remove('on'); const step = BOOSTS.likes_step || 500, left = step - ((BOOSTS.likes_new || 0) % step); el.dataset.short = `❤️ ${n(left)} likes → 🔥 TURBO`;
     // the link to the latest video, so people go and like it (that is what brings the turbo)
     el.innerHTML = `<span>❤️ ${innerWidth < 760 ? `${n(left)} likes para 🔥 TURBO` : `faltan ${n(left)} likes para 🔥 TURBO x2`}` + (BOOSTS.shares != null ? ` · 📤 faltan ${n((BOOSTS.shares_step || 100) - ((BOOSTS.shares_new || 0) % (BOOSTS.shares_step || 100)))} compartidos para +1 h a todos` : '') +
       `</span><a class="golike" href="${window.LGV.latest || 'https://www.instagram.com/lagranvuelta_/'}" target="_blank" rel="noopener">${innerWidth < 760 ? '❤️ LIKE ▶' : '❤️ DAR LIKE AL VIDEO ▶'}</a>`; }
@@ -3646,7 +3654,11 @@ setInterval(updateWatch, 500);
   const mq = matchMedia('(max-width: 760px)'), qm = id('qMe'), place = () => { if (mq.matches) id('dock').after(qm); else id('quick').append(qm); };
   // 📱 phone: the 🔊 sound button sits right under the ☰ menu
   const sb = id('sndBtn'), placeS = () => { if (!sb) return; if (mq.matches) document.body.append(sb); else id('views').append(sb); };
-  const both = () => { place(); placeS(); }; both(); try { mq.addEventListener('change', both); } catch (e) {} }
+  // 📱 phone: one row of three (🏆 líder · 👥 donde hay más · 🔥 turbo), then VER MI CORREDOR, then ESPACIO · RUTA · CORRER
+  const row = document.createElement('div'); row.id = 'row3';
+  const placeR = () => { if (mq.matches) { row.append(id('qLead'), id('qPack'), id('boost')); b.append(row); } else { id('quick').prepend(id('qLead'), id('qPack')); ctx.after(id('boost')); row.remove(); } };
+  row.addEventListener('click', (e) => { const bo = e.target.closest('#boost'); if (!bo || e.target.closest('a')) return; const a = bo.querySelector('a.golike'); if (a) a.click(); });
+  const both = () => { place(); placeS(); placeR(); }; both(); try { mq.addEventListener('change', both); } catch (e) {} }
 // on smaller screens the runner card starts compact; a tap opens or closes the rest
 document.getElementById('card').addEventListener('click', (e) => { if (innerWidth <= 1300 && !e.target.closest('button, a, #cx')) document.getElementById('card').classList.toggle('open'); });
 // 📱 on a phone the board starts small (top 3); a tap opens the top 10
