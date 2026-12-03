@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>La Gran Vuelta · Así va la carrera</title>
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#F2741E"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
   :root { --ink:#1A0A10; --yellow:#FFD23F; --orange:#F2741E; --green:#7CFF6A; --panel:#1E2A66; }
   * { box-sizing:border-box; }
@@ -308,6 +309,15 @@
     #watch { padding:2px 3px; } #watch button { width:26px; height:24px; } #bottom #boost[style*="block"] { display:flex !important; align-items:center; justify-content:space-between; font-size:11px; padding:4px 8px; }
   }
   @media (max-width: 760px) { body.intro #views, body.intro #search, body.intro #bottom, body.intro #board, body.intro #card, body.intro #radar { opacity:0; pointer-events:none; } }
+  #pushAsk, #tour, #ccAsk { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:70; width:min(380px,92vw); padding:16px 14px; text-align:center;
+    font:13px Verdana, sans-serif; color:var(--ink); background:#FFF8D6; box-shadow:0 7px 0 var(--ink); }
+  #pushAsk .ph, #ccAsk .ph, #tour .tt { font:900 18px "Arial Black", sans-serif; margin-bottom:6px; } #tour .te { font-size:44px; line-height:1; }
+  #pushAsk p, #tour p, #ccAsk p { margin:6px 0; } #pushAsk .ios { text-align:left; background:#fff; border:2px solid var(--ink); border-radius:12px; padding:8px; }
+  #pushAsk .wb, #tour .wb { display:flex; gap:8px; justify-content:center; margin-top:10px; } #tour .dots { display:flex; gap:6px; justify-content:center; margin-top:6px; }
+  #tour .dots i { width:8px; height:8px; border-radius:50%; background:#CFC6A8; } #tour .dots i.on { background:var(--ink); }
+  #ccAsk .cc { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; max-height:46vh; overflow:auto; margin:8px 0; }
+  #ccAsk .cc button { border:2px solid var(--ink); border-radius:10px; background:#fff; font:11px Verdana, sans-serif; padding:5px 2px; cursor:pointer; }
+  #ccAsk .cc span { display:block; font-size:20px; }
   #boost { display:none; padding:5px 12px; font:900 12px "Arial Black", sans-serif; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #boost { display:none; } #boost span { overflow:hidden; text-overflow:ellipsis; }
   #boost .golike { margin-left:8px; padding:3px 9px; border-radius:10px; background:#E8407A; color:#fff; text-decoration:none; font:900 11px "Arial Black", sans-serif; white-space:nowrap; -webkit-text-stroke:0; }
@@ -350,6 +360,13 @@
   #vLive, #vPrev, #vNext, #vTour, #aMenu, #home, #vReplay, #vDream, #cta { display:none !important; }
   #vHow { background:#D6F0FF; }
   #vFollow { position:fixed; z-index:30; left:50%; bottom:196px; transform:translateX(-50%); display:none; padding:8px 16px; font:900 16px "Arial Black", sans-serif; background:#fff; cursor:pointer; }
+  #sprintNews { position:fixed; z-index:31; left:50%; top:18%; transform:translateX(-50%); display:none; width:min(400px,92vw); padding:12px 12px 10px; text-align:center; font:12px Verdana, sans-serif; color:var(--ink); background:#FFF8D6; }
+  #sprintNews .sh { font:900 16px "Arial Black", sans-serif; color:#E0301E; padding:0 18px; } #sprintNews p { margin:4px 0 8px; }
+  #sprintNews .sx { position:absolute; right:10px; top:6px; font:900 18px sans-serif; cursor:pointer; }
+  #sprintNews .sl { display:grid; gap:5px; } #sprintNews .sl button { display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:auto auto; align-items:center; column-gap:8px;
+    text-align:left; border:3px solid var(--ink); border-radius:12px; background:#fff; padding:5px 8px; font:900 13px "Arial Black", sans-serif; color:var(--ink); cursor:pointer; }
+  #sprintNews .sl b { grid-row:span 2; color:#E0301E; } #sprintNews .sl small { grid-column:2; font:11px Verdana, sans-serif; color:#6A6094; }
+  #sprintNews .sl i { grid-row:1 / span 2; grid-column:3; font-style:normal; background:#FFD23F; border:2px solid var(--ink); border-radius:9px; padding:4px 8px; font-size:11px; }
   #toast { position:fixed; z-index:30; left:50%; top:22%; transform:translateX(-50%); display:none; padding:12px 46px 12px 18px; font:900 18px "Arial Black", sans-serif; text-align:center; cursor:pointer; }
   .tx { position:absolute; top:50%; right:8px; transform:translateY(-50%); width:30px; height:30px; padding:0; border-radius:50%; border:3px solid var(--ink); background:#fff; color:var(--ink); font:900 14px Arial, sans-serif; line-height:1; cursor:pointer; pointer-events:auto; }
   #intro .turboBig { position:relative; padding-right:10px; } #intro .turboBig .tx { top:-6px; right:-34px; transform:none; width:38px; height:38px; font-size:18px; -webkit-text-stroke:0; }
@@ -1400,10 +1417,19 @@ function turboAnnounce() {
   box.querySelector('.tx').onclick = () => { clearTimeout(turboAnnounce.t); box.style.display = 'none'; };
   clearTimeout(turboAnnounce.t); turboAnnounce.t = setTimeout(() => { if (!intro) box.style.display = 'none'; }, 3800);
 }
+// 🔥 HORA TURBO: every day from 8 to 9 pm (Mexico City) each comment is worth 2 hours, and the tramo turbo pays double
+const cdmxHM = () => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date());
+  const g = (k) => +p.find((q) => q.type === k).value; return [g('hour') % 24, g('minute')]; };
+const HT_H = 20;
+function horaTurbo() { const [h, m] = cdmxHM(), mins = h * 60 + m, a = HT_H * 60;
+  return { on: h === HT_H, left: a + 60 - mins, until: mins < a ? a - mins : a + 24 * 60 - mins }; }
+setTimeout(() => { const ht = horaTurbo(); if (!ht.on && ht.until <= 180) toast(`🔥 Hoy a las 8 pm: HORA TURBO. Cada comentario vale 2 horas (faltan ${Math.floor(ht.until / 60) ? Math.floor(ht.until / 60) + ' h ' : ''}${ht.until % 60} min)`, 6500); }, 12000);
 // 🔥 community boosts chip: the TURBO while it lasts, otherwise how many likes (and shares) are missing for the next one
 function updateBoost() {
   const el = document.getElementById('boost'); if (BOOSTS.likes == null) return;
-  const tw = turboNow(), n = (x) => Number(x).toLocaleString('es-MX');
+  const tw = turboNow(), n = (x) => Number(x).toLocaleString('es-MX'), ht = horaTurbo();
+  if (ht.on && !tw) { el.innerHTML = `<span>🔥 HORA TURBO · cada comentario = 2 h · quedan ${ht.left} min</span><a class="golike" href="${window.LGV.latest || 'https://www.instagram.com/lagranvuelta_/'}" target="_blank" rel="noopener">💬 COMENTAR ▶</a>`;
+    el.classList.add('on'); el.style.display = 'block'; return; }
   if (tw) { const m = Math.max(1, Math.round(tw[1] - nowMin())); el.textContent = `🔥 TURBO x2 · todos a 80 km/h · quedan ${m} min`; el.classList.add('on'); }
   else { el.classList.remove('on'); const step = BOOSTS.likes_step || 500, left = step - ((BOOSTS.likes_new || 0) % step);
     // the link to the latest video, so people go and like it (that is what brings the turbo)
@@ -2026,10 +2052,22 @@ async function doSprint() {
 function sprintNews() {
   const now = RUN.map((r) => [r, sprintNow(r)]).filter(([r, g]) => g && !sprintNews.seen.has(r.user + '|' + Math.round(g[0])));
   now.forEach(([r, g]) => sprintNews.seen.add(r.user + '|' + Math.round(g[0])));
-  if (now.length) toast(now.length === 1 ? `🚀 @${now[0][0].user} quemó ${SPRINT_H} horas de su tanque: ¡va a ${SPRINT_KMH} km/h!`
-    : `🚀 ${now.length} corredores en SPRINT a ${SPRINT_KMH} km/h: ${now.slice(0, 3).map(([r]) => '@' + r.user).join(', ')}`, 6000);
+  if (!now.length) return;
+  // a card you can tap: each sprinter with their place and the minutes left, and a button to go watch them run
+  const all = RUN.map((r) => [r, sprintNow(r)]).filter(([, g]) => g).sort((a, b) => a[0].pos - b[0].pos);
+  let box = G('sprintNews'); if (!box) { box = document.createElement('div'); box.id = 'sprintNews'; box.className = 'chip'; document.body.appendChild(box); }
+  const left = (g) => Math.max(1, Math.round(g[1] - nowMin()));
+  box.innerHTML = `<span class="sx">✕</span><div class="sh">🚀 SPRINT EN VIVO · ${all.length === 1 ? '1 corredor' : all.length + ' corredores'} a ${SPRINT_KMH} km/h</div>
+    <p>${all.length === 1 ? `Quemó ${SPRINT_H} horas de su tanque para ir 3 veces más rápido.` : `Quemaron ${SPRINT_H} horas de su tanque para ir 3 veces más rápido.`} ¡Míralos pasar a todos!</p>
+    <div class="sl">${all.slice(0, 5).map(([r, g]) => `<button data-sp="${r.user}"><b>#${r.pos}</b> @${r.user}<small>quedan ${left(g)} min</small><i>👀 VER</i></button>`).join('')}</div>
+    ${all.length > 5 ? `<p class="small">y ${all.length - 5} más…</p>` : ''}`;
+  box.style.display = 'block';
+  box.querySelector('.sx').onclick = () => (box.style.display = 'none');
+  box.querySelectorAll('[data-sp]').forEach((b) => (b.onclick = () => { box.style.display = 'none'; select(b.dataset.sp); setMode('run'); }));
+  clearTimeout(sprintNews.t); sprintNews.t = setTimeout(() => (box.style.display = 'none'), 15000);
 }
 sprintNews.seen = new Set();
+if (location.hash === '#sprintdemo') window.__sprint = () => { RUN.slice(0, 7).forEach((r) => { const t = nowMin(); r.segs = (r.segs || []).concat([[t - 5, t + 40 + r.pos, 3]]); }); sprintNews(); };   // (to try the card)
 setTimeout(sprintNews, 9000);
 // ⚡ ENERGIZADO (latas y tramo turbo): 60 km/h instead of 40 while running, without using hours. Stretches [s, e, 1.5].
 const ENERGY_X = 1.5;
@@ -2098,10 +2136,11 @@ const energyEnd = (r) => Math.max(nowMin(), ...(r.segs || []).filter((g) => g[2]
 function giveLocal(user, mins) { const r = RUN.find((x) => x.user.toLowerCase() === user.toLowerCase()); if (!r || !mins) return; const a = energyEnd(r); applyBoostLocal(r, a, a + mins); }
 
 // 👏 ANIMAR: on someone else's card. They get 5 min at 60 km/h, you get 1 min. 10 a day.
-var DAY = null, TOP = null, WEEK = null;
+var DAY = null, TOP = null, WEEK = null, MIS = null;
 async function loadDaily() {
   if (!ONLINE || !token) { DAY = null; return; }
   try { DAY = await rpc('lgv_daily', { p_token: token }); if (!DAY || !DAY.ok) DAY = null; } catch (e) { DAY = null; }
+  try { MIS = await rpc('lgv_missions', { p_token: token }); } catch (e) { MIS = null; }
   if (DAY && DAY.gold_now && me) { giveLocal(me, 60); toast(`🥇 ¡${DAY.streak} días seguidos! Ganaste la LATA DORADA: 1 hora a 60 km/h`, 7000); }
 }
 setTimeout(loadDaily, 3000);
@@ -2147,6 +2186,11 @@ function dailyHtml(st, today) {
   const row = (id, txt, have, need, unit) => { const done = R.includes(id), ok = have >= need;
     return `<div class="reto"><span>${txt}<br><small>${done ? '✅ cobrado' : `${Math.min(have, need)}/${need} ${unit}`}</small></span>
       <button class="ebtn" data-reto="${id}" ${done || !ok || !DAY ? 'disabled' : ''}>${done ? '✅' : ok ? '🎁 COBRAR 30 MIN' : '30 min'}</button></div>`; };
+  if (MIS) { const m = (ok, txt, have, need) => `<div class="reto"><span>${ok ? '✅' : '⬜'} ${txt}<br><small>${Math.min(have, need)}/${need}</small></span></div>`;
+    const all = MIS.cheers >= 2 && MIS.tramos >= 1 && MIS.shared;
+    h += `<div class="esec"><b>🎯 Misiones del día</b><p class="small">Cumple las 3 y gana un <b>🔥 TURBO de 1 hora</b> a 60 km/h.</p>
+      ${m(MIS.cheers >= 2, '👏 Anima a 2 corredores', MIS.cheers, 2)}${m(MIS.tramos >= 1, '🏃 Juega 1 tramo turbo', MIS.tramos, 1)}${m(MIS.shared, '📤 Comparte tu tarjeta, foto o reto', MIS.shared ? 1 : 0, 1)}
+      <button id="misBtn" class="ebtn big" ${MIS.claimed || !all ? 'disabled' : ''}>${MIS.claimed ? '✅ Turbo cobrado · mañana hay más' : all ? '🔥 ¡COBRAR MI TURBO DE 1 HORA!' : 'Te faltan misiones'}</button></div>`; }
   h += `<div class="esec"><b>🎯 Retos del día</b><p class="small">Cada reto da <b>30 min a 60 km/h</b>. Se renuevan cada día.</p>
     ${row('ver', '👀 Ve correr a tu corredor 3 minutos', Math.floor(vs / 60), 3, 'min')}
     ${row('animar', '👏 Anima a 2 corredores (en su ficha)', ch, 2, 'ánimos')}
@@ -2182,6 +2226,10 @@ function dailyWire() {
       loadEN(); loadEnergy(); }, 3400);
   };
   if (G('pushBtn')) G('pushBtn').onclick = enablePush;
+  if (G('misBtn')) G('misBtn').onclick = async () => { const b = G('misBtn'); b.disabled = true;
+    try { const j = await rpc('lgv_mission_claim', { p_token: token }); giveLocal(me, 60); toast('🔥 ¡Misiones cumplidas! 1 hora a 60 km/h para tu corredor', 6000); }
+    catch (e) { toast('🎯 ' + soon(e, 'Las misiones')); }
+    await loadDaily(); loadEnergy(); };
 }
 
 // 🔔 avisos aunque la página esté cerrada (los manda el bot cada 10 min: te rebasaron, se acaba tu tanque)
@@ -2205,6 +2253,68 @@ async function enablePush() {
   } catch (e) { toast('🔔 ' + soon(e, 'Los avisos'), 5000); }
   if (G('energy').style.display === 'grid') renderEnergy();
 }
+// 🔔 the question comes when it matters (after a tramo, when someone is about to pass you), at most every 3 days
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function askPush(why) {
+  if (!me || !token || pushOn() || G('pushAsk')) return;
+  try { if ('Notification' in window && Notification.permission === 'denied') return;
+    if (Date.now() - (+localStorage.getItem('lgv_push_ask') || 0) < 3 * 864e5) return; localStorage.setItem('lgv_push_ask', String(Date.now())); } catch (e) { return; }
+  const box = document.createElement('div'); box.id = 'pushAsk'; box.className = 'chip';
+  const ios = isIOS && !standalone;
+  box.innerHTML = `<div class="ph">🔔 ¿Te avisamos cuando alguien te rebase?</div>
+    <p>${why === 'rebase' ? 'Alguien viene a punto de pasarte. ' : ''}Te avisamos aunque tengas la página cerrada, y también cuando se te esté acabando el tanque.</p>
+    ${ios ? `<p class="ios">📱 En iPhone los avisos solo llegan si agregas la página a tu inicio:<br>1. Toca <b>Compartir</b> ⬆️ abajo<br>2. Elige <b>"Agregar a inicio"</b><br>3. Abre La Gran Vuelta desde el ícono y toca 🔔 aquí</p>` : ''}
+    <div class="wb"><button id="paYes" class="ebtn">${ios ? '👍 ENTENDIDO' : '🔔 SÍ, AVÍSAME'}</button><button id="paNo" class="ebtn">AHORA NO</button></div>`;
+  document.body.appendChild(box);
+  G('paNo').onclick = () => box.remove();
+  G('paYes').onclick = () => { box.remove(); if (!ios) enablePush(); };
+}
+setTimeout(() => askPush('inicio'), 90000);
+// 🏁 your overtaking prizes (the bot gives them every 10 min): told once
+async function checkRebases() {
+  if (!ONLINE || !token) return;
+  let list; try { list = await rpc('lgv_my_rebases', { p_token: token }); } catch (e) { return; }
+  let seen; try { seen = JSON.parse(localStorage.getItem('lgv_rb_seen') || '[]'); } catch (e) { seen = []; }
+  const fresh = (list || []).filter(([i]) => !seen.includes(i));
+  if (fresh.length) { toast(fresh.length === 1 ? `🏁 ¡Rebasaste a @${fresh[0][1]}! Premio: 10 min a +5 km/h` : `🏁 ¡Rebasaste a ${fresh.length} corredores! Premio: ${fresh.length * 10} min a +5 km/h`, 6500);
+    try { localStorage.setItem('lgv_rb_seen', JSON.stringify(seen.concat(fresh.map((f) => f[0])).slice(-60))); } catch (e) {} }
+}
+setTimeout(checkRebases, 15000); setInterval(checkRebases, 5 * 60000);
+// 👋 first visit: a 20-second tour of what you can do
+function tour() {
+  try { if (localStorage.getItem('lgv_tour') || new URLSearchParams(location.search).get('reto')) return; } catch (e) { return; }
+  const S = [['🌍', 'Esta es la carrera', 'Cada monito es una persona real que comentó en <b>@lagranvuelta_</b>. Van dando la vuelta al mundo, en vivo.'],
+    ['💬', 'Así ganas energía', 'Cada comentario = <b>1 hora corriendo</b>. Con latas, el ⚡ tramo turbo, los retos y la 🔥 hora turbo (8 pm) vas más rápido.'],
+    ['⚔️', 'Así retas a alguien', 'Juega el <b>⚡ TRAMO TURBO</b>, saca tu mejor marca y reta al que va delante de ti o a un amigo: si te gana, se lleva +10 min.'],
+    ['🏁', 'Rebasar tiene premio', 'Cada vez que pasas a alguien en la tabla ganas <b>10 min a +5 km/h</b>. Y te avisamos 🔔 cuando alguien te pase a ti.']];
+  let i = 0; const box = document.createElement('div'); box.id = 'tour'; box.className = 'chip'; document.body.appendChild(box);
+  const end = () => { box.remove(); try { localStorage.setItem('lgv_tour', '1'); } catch (e) {} setTimeout(askCountry, 1500); };
+  const draw = () => { const [e, t, d] = S[i];
+    box.innerHTML = `<div class="te">${e}</div><div class="tt">${t}</div><p>${d}</p><div class="dots">${S.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="wb"><button id="tSkip" class="ebtn">SALTAR</button><button id="tNext" class="ebtn">${i < S.length - 1 ? 'SIGUIENTE ▶' : '¡A CORRER! 🏃'}</button></div>`;
+    G('tSkip').onclick = end; G('tNext').onclick = () => { if (++i >= S.length) end(); else draw(); }; clearTimeout(tour.t); tour.t = setTimeout(() => { if (box.isConnected && ++i < S.length) draw(); else if (box.isConnected) end(); }, 5000); };
+  draw();
+}
+setTimeout(tour, 4000);
+// 🌎 which country you run for (asked once, kept with your @ in the database)
+const COUNTRIES = [['MX', '🇲🇽', 'México'], ['CO', '🇨🇴', 'Colombia'], ['AR', '🇦🇷', 'Argentina'], ['US', '🇺🇸', 'EE. UU.'], ['ES', '🇪🇸', 'España'], ['PE', '🇵🇪', 'Perú'],
+  ['CL', '🇨🇱', 'Chile'], ['VE', '🇻🇪', 'Venezuela'], ['EC', '🇪🇨', 'Ecuador'], ['GT', '🇬🇹', 'Guatemala'], ['HN', '🇭🇳', 'Honduras'], ['SV', '🇸🇻', 'El Salvador'],
+  ['NI', '🇳🇮', 'Nicaragua'], ['CR', '🇨🇷', 'Costa Rica'], ['PA', '🇵🇦', 'Panamá'], ['DO', '🇩🇴', 'Rep. Dom.'], ['CU', '🇨🇺', 'Cuba'], ['PR', '🇵🇷', 'Puerto Rico'],
+  ['BO', '🇧🇴', 'Bolivia'], ['PY', '🇵🇾', 'Paraguay'], ['UY', '🇺🇾', 'Uruguay'], ['BR', '🇧🇷', 'Brasil'], ['XX', '🌐', 'Otro']];
+function askCountry(force) {
+  if (!me || !token || G('ccAsk') || G('tour')) return;
+  try { if (!force && (localStorage.getItem('lgv_cc_' + me) || Date.now() - (+localStorage.getItem('lgv_cc_ask') || 0) < 864e5)) return; localStorage.setItem('lgv_cc_ask', String(Date.now())); } catch (e) { return; }
+  const box = document.createElement('div'); box.id = 'ccAsk'; box.className = 'chip';
+  box.innerHTML = `<div class="ph">🌎 ¿De qué país corres?</div><p>Tus km suman para tu país en la tabla de países.</p>
+    <div class="cc">${COUNTRIES.map(([c, f, n]) => `<button data-cc="${c}"><span>${f}</span>${n}</button>`).join('')}</div><button id="ccNo" class="ebtn">LUEGO</button>`;
+  document.body.appendChild(box);
+  G('ccNo').onclick = () => box.remove();
+  box.querySelectorAll('[data-cc]').forEach((b) => (b.onclick = async () => {
+    try { await rpc('lgv_set_country', { p_token: token, p_cc: b.dataset.cc }); localStorage.setItem('lgv_cc_' + me, b.dataset.cc);
+      box.remove(); toast(`${b.querySelector('span').textContent} ¡Listo! Corres por ${b.textContent.slice(b.querySelector('span').textContent.length)}`, 4000); }
+    catch (e) { box.remove(); toast('🌎 ' + soon(e, 'Elegir país'), 4000); } }));
+}
+setTimeout(() => askCountry(), 9000);
 function notify(msg) {                                     // in the page, and as a system notice if the tab is in the background
   toast(msg, 6500);
   try { if (document.hidden && Notification.permission === 'granted')
@@ -2212,7 +2322,7 @@ function notify(msg) {                                     // in the page, and a
 }
 
 // 🔥 REBASE EN VIVO: who is right in front of / behind your runner, and the moment you pass or get passed
-const speedOf = (r) => (sprintNow(r) ? 120 : !isRunning(r) ? 10 : Math.max(energyNow(r) ? 60 : 40, turboNow() ? 80 : 40));
+const speedOf = (r) => { const en = energyNow(r); return sprintNow(r) ? 120 : !isRunning(r) ? 10 : Math.max(en ? Math.round(40 * en[2]) : 40, turboNow() ? 80 : 40); };
 var RB = { ahead: '', behind: '', key: '' };
 setInterval(() => {
   const el = G('rebase'), r = me && RUN.find((x) => x.user === me);
@@ -2226,7 +2336,7 @@ setInterval(() => {
   RB.ahead = ah ? ah.user : ''; RB.behind = bh ? bh.user : '';
   let txt = '', cls = '';
   if (ah && da < 5 && speedOf(r) > speedOf(ah)) { txt = `🔥 ¡Estás por rebasar a <b>@${ah.user}</b>! · a ${kmTxt(da)}`; cls = 'hot'; }
-  else if (bh && db < 5 && speedOf(bh) > speedOf(r)) { txt = `⚠️ ¡<b>@${bh.user}</b> te va a rebasar! · a ${kmTxt(db)}`; cls = 'warn'; }
+  else if (bh && db < 5 && speedOf(bh) > speedOf(r)) { txt = `⚠️ ¡<b>@${bh.user}</b> te va a rebasar! · a ${kmTxt(db)}`; cls = 'warn'; askPush('rebase'); }
   if (!txt) { el.style.display = 'none'; RB.key = ''; return; }
   const can = EN && EN.cans > 0 && !energyNow(r) && isRunning(r), tramo = EN && EN.tramos_today < 3 && isRunning(r);
   const html = txt + (can || tramo ? '<br>' : '') + (can ? '<button data-rb="can">⚡ TOMAR LATA</button>' : '') + (tramo ? '<button data-rb="tramo">🏃 JUGAR TRAMO</button>' : '');
@@ -2536,7 +2646,9 @@ function tramoRecorder(T, overlay, label) {
     stop() { if (on) { on = false; try { rec.stop(); } catch (e) {} } } };
   return R;
 }
+function markShare() { if (token) rpc('lgv_mission_share', { p_token: token }).then(() => { if (MIS) MIS.shared = true; }).catch(() => {}); }
 async function shareFile(blob, name, text) {
+  markShare();
   const file = new File([blob], name, { type: blob.type });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -2570,7 +2682,7 @@ const SND = (() => {
     cheer: () => { noise(2.6, 1300, 0.6, 0.3, 0, 0.5); noise(2.2, 2600, 1.2, 0.12, 0.25, 0.4); } };
 })();
 // 📸 your result as a story-sized image (1080×1920) to post and tag @lagranvuelta_
-async function tramoShare(r, mins, G, shot) {
+async function tramoShare(r, mins, G, shot, ch) {
   const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
   const k = Math.max(W / shot.width, H / shot.height), sw = shot.width * k, sh = shot.height * k; x.drawImage(shot, (W - sw) / 2, (H - sh) / 2, sw, sh);
   const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(26,10,16,.8)'); gr.addColorStop(0.28, 'rgba(26,10,16,0)'); gr.addColorStop(0.6, 'rgba(26,10,16,0)'); gr.addColorStop(1, 'rgba(26,10,16,.9)');
@@ -2580,9 +2692,10 @@ async function tramoShare(r, mins, G, shot) {
   txt('⚡ TRAMO TURBO', 150, 96, '#FFD23F', 16); txt('@' + r.user + (r.pos ? ` · #${r.pos} en la carrera` : ''), 265, 56, '#ffffff', 12);
   txt(`+${mins} min`, 1400, 200, '#FFD23F', 24); txt('a 60 km/h en La Gran Vuelta', 1545, 52, '#ffffff', 10);
   txt(`${G.hits ? `😣 ${G.hits} tropiezo${G.hits > 1 ? 's' : ''}` : '🏆 sin tropezar'} · 🔥 combo ${G.best}`, 1640, 48, '#7FD3FF', 10);
-  txt('¿Me ganas? lagranvuelta.com', 1785, 58, '#ffffff', 12); txt('@lagranvuelta_', 1860, 44, '#FFD23F', 10);
+  if (ch) { txt(ch.line, 1740, 64, '#FF7A7A', 14); txt('lagranvuelta.com · @lagranvuelta_', 1850, 44, '#FFD23F', 10); }
+  else { txt('¿Me ganas? lagranvuelta.com', 1785, 58, '#ffffff', 12); txt('@lagranvuelta_', 1860, 44, '#FFD23F', 10); }
   const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
-  await shareFile(blob, 'tramo-turbo.png', `Hice +${mins} min en el ⚡ TRAMO TURBO de La Gran Vuelta. ¿Me ganas? https://lagranvuelta.com @lagranvuelta_`);
+  await shareFile(blob, ch ? 'reto-tramo-turbo.png' : 'tramo-turbo.png', ch ? ch.text : `Hice +${mins} min en el ⚡ TRAMO TURBO de La Gran Vuelta. ¿Me ganas? https://lagranvuelta.com @lagranvuelta_`);
 }
 function runTramo(r, id, left) {
   const box = document.getElementById('tramo'), cv = document.getElementById('tramoCv'), c = cv.getContext('2d');
@@ -2758,7 +2871,8 @@ function runTramo(r, id, left) {
         else if (dr.why === 'perdiste') duelTxt = `⚔️ @${duel.user} sigue ganando (${dr.need} min). ¡Inténtalo otra vez!`;
         else if (['ya', 'tuyo', 'no'].includes(dr.why)) localStorage.removeItem('lgv_duel'); } catch (e) {} }
     const more = left > 0;
-    end.innerHTML = `<div class="te"><div class="tt">¡TRAMO TERMINADO!</div>
+    const rk = kmNow(r), rival = RUN.filter((o) => o !== r && kmNow(o) > rk).sort((a, b) => kmNow(a) - kmNow(b))[0];
+    end.innerHTML = `<div class="te"><div class="tt">¡TRAMO TERMINADO!</div>${res && res.hora_turbo ? '<p><b>🔥 HORA TURBO: ¡premio doble!</b></p>' : ''}
       ${res ? `<div class="tb">⚡ +${res.minutes} min</div><p>energizado a <b>60 km/h</b> en la carrera${res.start / 60 > nowMin() + 1 ? ' (empieza cuando se acabe tu energía de ahora)' : ''}</p>
         ${res.cans ? `<p>🥫 +${res.cans} lata${res.cans > 1 ? 's' : ''} guardada${res.cans > 1 ? 's' : ''}</p>` : G.cans ? '<p>🥫 Ya tienes el máximo de latas por hoy</p>' : ''}
         <p class="ts">${G.hits ? `😣 Tropezaste ${G.hits} ${G.hits === 1 ? 'vez' : 'veces'}` : '🏆 ¡Sin tropezar!'} · 🔥 mejor combo: ${G.best}</p>`
@@ -2766,7 +2880,8 @@ function runTramo(r, id, left) {
       ${(duelTxt ? [duelTxt] : []).concat(vsTxt, G.passed ? [`🏃 Rebasaste a ${G.passed} corredor${G.passed > 1 ? 'es' : ''}`] : []).map((t) => `<p class="ts"><b>${t}</b></p>`).join('')}
       <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
         <button id="tShare" class="ebtn">📸 FOTO</button>${REC ? '<button id="tVid" class="ebtn" disabled>🎬 VIDEO…</button>' : ''}
-        ${res && id !== 'demo' ? '<button id="tDuel" class="ebtn">⚔️ RETAR A UN AMIGO</button>' : ''}</div>
+        ${res && id !== 'demo' ? '<button id="tDuel" class="ebtn">⚔️ A UN AMIGO</button>' : ''}</div>
+      ${res && id !== 'demo' && rival ? `<button id="tRival" class="ebtn big">⚔️ RETA A @${rival.user}<br><small>va justo delante de ti · foto + link para tu historia</small></button>` : ''}
       ${more ? `<button id="tAgain" class="ebtn big">🏃 JUGAR OTRO (te quedan ${left} hoy)</button>` : '<p class="ts">Ya jugaste tus 3 tramos de hoy</p>'}
       <button id="tBack" class="ebtn">VOLVER A LA CARRERA</button></div>`;
     document.getElementById('tBack').onclick = () => { close(); loadEN(); select(r.user); };
@@ -2775,9 +2890,13 @@ function runTramo(r, id, left) {
     const pm = res ? res.minutes : mins, vb = document.getElementById('tVid');
     if (vb) { const ok = () => { vb.disabled = false; vb.textContent = '🎬 VIDEO'; vb.onclick = () => shareFile(REC.blob, 'tramo-turbo.' + REC.ext, `Mi sprint en el ⚡ TRAMO TURBO: +${pm} min. ¿Me ganas? https://lagranvuelta.com @lagranvuelta_`); };
       if (REC.blob) ok(); else REC.ready = ok; }
+    const rb = document.getElementById('tRival');
+    if (rb) rb.onclick = () => { const url = `https://lagranvuelta.com/?reto=${id}`;
+      tramoShare(r, pm, G, shot, { line: `⚔️ @${rival.user}, ¿me ganas?`, text: `⚔️ @${rival.user} te reto en el TRAMO TURBO de La Gran Vuelta: hice ${pm} min. Si me ganas te llevas +10 min 👉 ${url} @lagranvuelta_` }); };
+    setTimeout(() => askPush('tramo'), 2500);
     const db = document.getElementById('tDuel');
     if (db) db.onclick = async () => { const url = `https://lagranvuelta.com/?reto=${id}`, text = `⚔️ Te reto en el TRAMO TURBO de La Gran Vuelta: hice ${pm} min. Si me ganas te llevas +10 min 👉`;
-      if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      markShare(); if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
       try { await navigator.clipboard.writeText(text + ' ' + url); toast('⚔️ Link del reto copiado: mándaselo a tu amigo por DM', 5000); } catch (e) { prompt('Manda este link a tu amigo:', url); } };
     loadEN();
   }

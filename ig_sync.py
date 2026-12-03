@@ -59,12 +59,21 @@ def fill_tank(segs, stamps, sprints=()):
 
 
 ENERGY_X = 1.5   # ⚡ energized (can or turbo stretch): 60 km/h instead of 40, without using hours
+REBASE_X = 45 / 40   # 🏁 bonus for passing someone: 10 min at 45 km/h (+5)
+REBASE_DAY = 3       # at most 3 of those bonuses a day per runner
+HORA_TURBO = 20      # 🔥 hora turbo: comments made from 8 to 9 pm (Mexico City) are worth 2 hours
+HORA_TURBO_FROM = 1796349600   # 2026-12-04 02:00 UTC = Dec 3, 8 pm in Mexico City (comments before it are not touched)
+
+
+def hora_turbo(t):
+    return t >= HORA_TURBO_FROM and datetime.datetime.fromtimestamp(t, datetime.timezone(datetime.timedelta(hours=-6))).hour == HORA_TURBO
 
 
 def energize(segs, windows):
     """⚡ Marks the running stretches inside each (start, end) window as [s, e, 1.5]. Walking time is not touched
     (energy only works with hours in the tank) and a sprint keeps its 3 (the higher speed wins)."""
-    for a, b in windows:
+    for w in windows:
+        a, b, wx = w[0], w[1], (w[2] if len(w) > 2 else ENERGY_X)
         out = []
         for g in segs:
             s, e, x = g[0], g[1], (g[2] if len(g) > 2 else 1)
@@ -72,7 +81,7 @@ def energize(segs, windows):
             if lo >= hi:
                 out.append(g); continue
             keep = lambda p, q: [p, q] if x == 1 else [p, q, x]
-            out += ([keep(s, lo)] if lo > s else []) + [[lo, hi, max(x, ENERGY_X)]] + ([keep(hi, e)] if e > hi else [])
+            out += ([keep(s, lo)] if lo > s else []) + [[lo, hi, max(x, wx)]] + ([keep(hi, e)] if e > hi else [])
         segs = out
     return segs
 
@@ -420,12 +429,16 @@ def standings(src, since, exclude, store, full=False):
     idx = {m["id"]: i for i, m in enumerate(posts)}
     per = defaultdict(lambda: [0] * len(posts))   # comentarios de cada @ en cada video
     stamps = defaultdict(list)
+    ht_h = defaultdict(int)       # 🔥 extra hours from the hora turbo
     ex2 = store.export()
     for u, pid, t in ex2["rows"]:
         if pid not in idx or not u or u.lower() in exclude:
             continue
         per[u][idx[pid]] += 1
-        stamps[u].append(t)
+        if hora_turbo(int(t)):
+            stamps[u].append((int(t), 2 * HOUR)); ht_h[u] += 1
+        else:
+            stamps[u].append(t)
     # energy earned on the website (daily check-in, invites, votes): extra hours in the tank from that moment
     bonus_h = defaultdict(float)
     for u, t, h in ex2.get("bonus", []):
@@ -445,8 +458,9 @@ def standings(src, since, exclude, store, full=False):
     energy = defaultdict(list)    # ⚡ energized windows (cans and turbo stretches from the website)
     if not isinstance(store, MemoryStore):
         try:
-            for u, a, b in store.rpc("lgv_energy_export"):
-                energy[u.lower()].append((int(a), int(b)))
+            for row in store.rpc("lgv_energy_export"):
+                u, a, b = row[:3]
+                energy[u.lower()].append((int(a), int(b), REBASE_X if len(row) > 3 and row[3] == "rebase" else ENERGY_X))
         except SystemExit as e:   # energizantes.sql not run yet
             print(f"Energizantes: no se pudieron leer ({e})")
     now = time.time()
@@ -465,7 +479,7 @@ def standings(src, since, exclude, store, full=False):
         n, segs = sum(vs), energize(fill_tank([], stamps[u], sprints.get(u.lower(), ())), energy.get(u.lower(), ()))
         km = km_at(segs, now)
         ran = sum(max(0, min(g[1], now) - g[0]) for g in segs) / HOUR
-        row = {"user": u, "comments": n, "hours": n + bonus_h.get(u, 0) + share_h.get(u, 0), "km": int(km), "run_km": int(ran * RUN_KMH),
+        row = {"user": u, "comments": n, "hours": n + bonus_h.get(u, 0) + share_h.get(u, 0) + ht_h.get(u, 0), "km": int(km), "run_km": int(ran * RUN_KMH),
                "walk_km": int(km - ran * RUN_KMH), "tank_h": round(max(0, segs[-1][1] - now) / HOUR, 1),
                "since": iso(min(x if isinstance(x, int) else x[0] for x in stamps[u])), "last": vs[-1], "segs": segs,
                "bonus_h": bonus_h.get(u, 0), "sprints": sum(len(g) > 2 and g[2] >= SPRINT_X for g in segs),
@@ -603,6 +617,48 @@ def tell_champion(src, store, env):
     print(f"🥇 Campeón del tramo de ayer @{u} ({mins} min): avisado por {', '.join(how) or 'nada (sin comentario reciente ni avisos)'}")
 
 
+def rebase_bonus(store, env, old_rows, rows):
+    """🏁 Whoever moved up in the table passed someone: 10 min at +5 km/h (max 3 a day, the server counts),
+    and a 🔔 notice if they turned notices on."""
+    if not old_rows:
+        return
+    old = {r["user"].lower(): r["pos"] for r in old_rows}
+    new = {r["user"].lower(): r["pos"] for r in rows}
+    by_pos_old = {r["pos"]: r["user"].lower() for r in old_rows}
+    pairs = []
+    for u, p in new.items():
+        q = old.get(u)
+        if q is None or p >= q:
+            continue
+        passed = [by_pos_old[k] for k in range(p, q) if by_pos_old.get(k) and new.get(by_pos_old[k], 0) > p]
+        if passed:
+            pairs.append([u, passed[0]])
+    if not pairs:
+        return
+    try:
+        got = store.rpc("lgv_rebase_bonus", p_rows=pairs[:400]) or []
+    except SystemExit as e:
+        print(f"Bonus al rebasar: aún no se puede ({e})"); return
+    print(f"🏁 Bonus al rebasar: {len(got)} corredores ganaron 10 min a +5 km/h")
+    key = env.get("LGV_VAPID_PRIVATE")
+    if not key or not got:
+        return
+    try:
+        from pywebpush import webpush
+        subs = store.rpc("lgv_push_export") or []
+    except Exception:
+        return
+    who = {u: v for u, v in got}
+    for u, sub in subs:
+        if u.lower() in who:
+            try:
+                webpush(subscription_info=sub, data=json.dumps({"title": f"🎉 ¡Rebasaste a @{who[u.lower()]}!", "body": "Premio: 10 min a +5 km/h. ¡Sigue así!",
+                        "tag": "rebasaste", "url": "https://lagranvuelta.com/"}, ensure_ascii=False),
+                        vapid_private_key=key, vapid_claims={"sub": "https://lagranvuelta.com"}, ttl=3600)
+            except Exception:
+                pass
+
+
 CDMX = datetime.timezone(datetime.timedelta(hours=-6))   # Mexico City, no daylight saving since 2022
 PREDICT_HOUR = 21                                       # 🔮 each round is decided at 9 pm Mexico City time
 PREDICT_WAIT = 20 * 60                                  # wait for comments made before the cutoff to arrive
@@ -720,6 +776,10 @@ def main():
             send_pushes(store, env, prev.get("standings", []), rows)
         except Exception as e:   # 🔔 same for the notices
             print(f"Avisos: falló ({type(e).__name__}: {str(e)[:120]})")
+        try:
+            rebase_bonus(store, env, prev.get("standings", []), rows)
+        except Exception as e:   # 🏁 and for the overtaking bonus
+            print(f"Bonus al rebasar: falló ({type(e).__name__}: {str(e)[:120]})")
     build(rows, "instagram", now, posts[-1].get("permalink"), epoch(posts[-1]["timestamp"]), LAST_BOOSTS, kings)
     b = LAST_BOOSTS
     print(f"❤️ {b.get('likes')} likes (+{b.get('likes_new')} nuevos, {len(b.get('turbos', []))} turbos) · "
