@@ -3266,8 +3266,17 @@ async function loadEnergy() {
   if ($('energy').style.display === 'grid') renderEnergy();
 }
 function renderEnergy() {
-  const box = $('ebody'), who = me || '';
+  const box = $('ebody');
+  try { renderEnergyIn(box); }
+  catch (e) {                                                            // never leave the panel empty: show what failed
+    console.error('energía', e);
+    box.innerHTML = (box.innerHTML || '') + `<div class="esec"><b>⚠️ Algo no cargó</b><p class="small">Cierra y vuelve a abrir. Si sigue, mándanos captura: ${String(e && e.message || e).slice(0, 140)}</p></div>`;
+  }
+}
+function renderEnergyIn(box) {
+  const who = me || '';
   let h = '';
+  const part = (name, f) => { try { h += f(); } catch (e) { console.error(name, e); h += `<div class="esec"><b>⚠️ ${name}</b><p class="small">No cargó: ${String(e && e.message || e).slice(0, 120)}</p></div>`; } };
   if (!meState) {
     h += `<div class="esec"><b>Primero verifica tu @</b><p>Es gratis y toma un minuto: comentas un código en el último video y listo.</p>
       <div class="erow"><input id="euser" placeholder="tu @ de Instagram" value="${who}"><button id="ever" class="ebtn">✅ VERIFICAR</button></div></div>`;
@@ -3280,7 +3289,7 @@ function renderEnergy() {
       <button id="echeck" class="ebtn big" ${!meState || today ? 'disabled' : ''}>${!meState ? '🔒 Verifícate para recargar'
         : today ? `✅ Ya recargaste hoy · mañana ${hTxt(REWARD(st + 1))}` : `⚡ ¡RECARGAR ENERGÍA! ${hTxt(REWARD(next))}`}</button>
       ${meState ? `<p class="small">Racha: <b>${st} ${st === 1 ? 'día' : 'días'}</b> · energía ganada en la web: <b>${Math.round(meState.bonus_h * 10) / 10} h</b></p>` : ''}</div>`;
-  h += dailyHtml(st, today);
+  part('Retos y ruleta', () => dailyHtml(st, today));
   // 2) invite
   const link = `https://lagranvuelta.com/?r=${encodeURIComponent(who || 'tu_usuario')}`;
   h += `<div class="esec"><b>🤝 Invita a un amigo</b><p>Cuando un amigo entra con tu link y se verifica, <b>ganan +2 h los dos</b>.</p>
