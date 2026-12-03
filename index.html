@@ -1918,7 +1918,7 @@ function select(user) {
   document.getElementById('cmedals').innerHTML = (kd ? `<span title="Días que corrió más km que nadie">👑 Rey del día ×${kd}</span>` : '') + (md.length ? md.map(([i, p]) => `<span title="${MEDAL_TXT[i]} en llegar a ${p}">${MEDAL[i]} ${p}</span>`).join('') : '<em>Llega primero a un lugar y gana tu medalla</em>');
   hideGhost(); clearDream();
   document.getElementById("cmine").style.display = me === r.user ? "block" : "none";
-  document.getElementById("iam").style.display = ONLINE && me !== r.user ? "block" : "none";
+  document.getElementById("iam").style.display = ONLINE && !(me && localStorage.getItem("lgv_token")) && me !== r.user ? "block" : "none";   // already verified: no "SOY YO" on other runners
   document.getElementById('card').style.display = 'block';
   document.querySelectorAll('#board li').forEach((li) => li.classList.toggle('sel', li.dataset.user === r.user));
   flyTo(g.position);
@@ -2065,17 +2065,19 @@ function renderCheer(r) {
   const done = !!(DAY && DAY.cheered && DAY.cheered.includes(r.user.toLowerCase())), full = !!(DAY && DAY.cheers_given >= 10);
   el.style.display = 'block';
   el.innerHTML = `<button id="cheerBtn" class="ebtn" ${done || full ? 'disabled' : ''}>${done ? '👏 Ya lo animaste hoy' : full ? '👏 Ya diste tus 10 ánimos de hoy'
-    : `👏 ANIMAR A @${r.user} · +5 min a 60 km/h`}</button><div class="cs" id="cheerCount">&nbsp;</div>`;
+    : `👏 ANIMAR A @${r.user} · +5 min para los dos`}</button><div class="cs" id="cheerCount">&nbsp;</div>`;
   G('cheerBtn').onclick = (e) => { e.stopPropagation(); doCheer(r); };
   rpc('lgv_cheers', { p_user: r.user }).then((c) => { if (c && selected && selected.userData.r === r && G('cheerCount'))
-    G('cheerCount').textContent = c.total ? `👏 ${c.today} ${c.today === 1 ? 'ánimo' : 'ánimos'} hoy · ${c.total} en total` : '👏 Sé el primero en animarlo'; }).catch(() => {});
+    G('cheerCount').innerHTML = (c.total ? `@${r.user} recibió ${c.today} hoy · ${c.total} en total` : `Nadie ha animado a @${r.user} todavía`)
+      + (me && token ? `<br><b>Tú diste ${DAY ? DAY.cheers_given : 0}/10 ánimos hoy</b> · al llegar a 10 ganas +30 min` : ''); }).catch(() => {});
 }
 async function doCheer(r) {
   if (!me || !token) { toast('🔒 Para animar a otros primero verifica tu @', 4000); return; }
   const b = G('cheerBtn'); b.disabled = true; b.textContent = '👏 …';
   try { const j = await rpc('lgv_cheer', { p_token: token, p_to: r.user });
-    giveLocal(r.user, 5); giveLocal(me, 1);
-    toast(`👏 ¡Animaste a @${r.user}! Le diste 5 min a 60 km/h y tú ganaste 1 min · te quedan ${j.left} hoy`, 5000); }
+    giveLocal(r.user, 5); giveLocal(me, j.bonus ? 35 : 5);
+    toast(j.bonus ? `🏆 ¡10 ánimos dados! @${r.user} ganó 5 min y tú ganaste 5 + 30 min extra a 60 km/h`
+      : `👏 ¡Animaste a @${r.user}! Los dos ganan 5 min a 60 km/h · llevas ${j.given ?? 10 - j.left}/10 hoy (a los 10: +30 min)`, 5500); }
   catch (e) { toast('👏 ' + soon(e, 'Animar')); }
   await loadDaily(); if (selected) renderCheer(selected.userData.r);
 }

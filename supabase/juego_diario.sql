@@ -3,7 +3,8 @@
 -- Necesita energizantes.sql antes. Se pega una vez en Supabase → SQL Editor → Run. Se puede volver a correr.
 --
 -- Reglas (las pone el servidor):
---   👏 Animar: tocas 👏 en la ficha de otro corredor → él gana 5 min a 60 km/h y tú 1 min. Máximo 10 al día,
+--   👏 Animar: tocas 👏 en la ficha de otro corredor → él gana 5 min a 60 km/h y tú también 5 min; al dar los 10 del día
+--      ganas 30 min extra. Máximo 10 al día,
 --      1 vez por corredor al día, a ti no.
 --   🎯 Retos del día (cada uno da 30 min a 60 km/h): ver tu corredor 3 minutos · animar a 2 personas · jugar 1 tramo turbo.
 --   🎡 Ruleta: 1 giro al día → 15 min, 1 hora, una lata o "sin premio".
@@ -72,8 +73,9 @@ begin
   insert into cheers (from_user, to_user) values (u, t) on conflict do nothing;
   if not found then raise exception 'Ya animaste a @% hoy', t; end if;
   perform private.lgv_add_boost(t, 'animo', 5);
-  perform private.lgv_add_boost(u, 'animo', 1);
-  return jsonb_build_object('ok', true, 'left', 9 - n,
+  perform private.lgv_add_boost(u, 'animo', 5);                     -- quien anima también gana 5 min
+  if n + 1 = 10 then perform private.lgv_add_boost(u, 'animo', 30); end if;   -- y 30 min extra al dar los 10
+  return jsonb_build_object('ok', true, 'left', 9 - n, 'given', n + 1, 'bonus', n + 1 = 10,
     'today', (select count(*) from cheers where to_user = t and day = private.lgv_today()),
     'total', (select count(*) from cheers where to_user = t));
 end $$;
