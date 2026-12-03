@@ -2481,7 +2481,10 @@ function runTramo(r, id, left) {
     for (let i = 0; i + 1 < str.length; i += 2) { const a = str.charCodeAt(i) - 97, v = parseInt(str[i + 1], 36) || 0; gs.push({ lane: Math.max(0, Math.min(2, a >> 1)), air: a & 1 }); dist.push(acc); acc += v * 0.1; }
     return { s: gs, dist, n: gs.length, m, label }; };
   try { const mine = JSON.parse(localStorage.getItem('lgv_ghost_' + r.user) || 'null'); if (mine) G.ghosts.me = ghostOf(mine.g, mine.m, `👻 TU RÉCORD · ${mine.m} min`); } catch (e) {}
-  rpc('lgv_ghost_top', {}).then((t) => { if (t && t.ghost && t.username !== r.user) G.ghosts.top = ghostOf(t.ghost, t.minutes, `👑 @${t.username} · ${t.minutes} min`); }).catch(() => {});
+  // from the database: today's #1 and your best ever (on any phone or computer where you're verified); the phone copy is only a backup
+  rpc('lgv_ghost_top', { p_token: (r.user === me && token) || null }).then((t) => { if (!t) return;
+    if (t.ghost && t.username !== r.user) G.ghosts.top = ghostOf(t.ghost, t.minutes, `👑 @${t.username} · ${t.minutes} min`);
+    const m = t.mine; if (m && m.ghost && (!G.ghosts.me || m.minutes >= G.ghosts.me.m)) G.ghosts.me = ghostOf(m.ghost, m.minutes, `👻 TU RÉCORD · ${m.minutes} min`); }).catch(() => {});
   SND.wake();
   const sb = document.getElementById('tramoSnd'); sb.textContent = SND.on ? '🔊' : '🔇';
   sb.onclick = (e) => { e.stopPropagation(); sb.textContent = SND.toggle() ? '🔊' : '🔇'; };
