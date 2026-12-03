@@ -447,14 +447,26 @@
   }
   /* 🎮 VERLO CORRER on a phone = a game screen: only what you play with (runner, ☰, FICHA, TURBO, the three views) */
   @media (max-width: 760px) {
-    body.m-run #top, body.m-run #search, body.m-run #sugg, body.m-run #board, body.m-run #radar, body.m-run #near, body.m-run #views,
-    body.m-run #bottom #boost, body.m-run #bottom #lookBtn, body.m-run #bottom #ctx, body.m-run #bottom #cta, body.m-run #clean, body.m-run .lbl.nextstop { display:none !important; }
+    body.m-run #top, body.m-run #search, body.m-run #sugg, body.m-run #board, body.m-run #near, body.m-run #views,
+    body.m-run #bottom #boost, body.m-run #bottom #ctx, body.m-run #bottom #cta, body.m-run #clean, body.m-run .lbl.nextstop { display:none !important; }
     body.m-run #bottom #hud { position:fixed; top:8px; left:8px; right:56px; bottom:auto; transform:none; justify-content:flex-start !important; }
     body.m-run #bottom #watch { font-size:12px; padding:3px 4px; }
     body.m-run #bottom #watch span { max-width:56vw; overflow:hidden; text-overflow:ellipsis; padding:0 6px; }
     body.m-run #bottom #playBtn { font-size:15px; padding:10px 22px; margin:0 0 8px; }
     body.m-run #bottom #dock { padding:2px; } body.m-run #bottom #dock button { padding:5px 4px; }
     body.m-run #cardTab { top:50px !important; bottom:auto !important; }
+    body.m-run #radar { top:54px !important; left:8px; right:auto; width:min(290px,72vw) !important; transform:none; height:50px; }   /* ◀ ATRÁS · ADELANTE ▶ in the corner: tap a dot to jump */
+    body.m-run #card { top:150px !important; }
+    body.m-run #bottom #playBtn, body.m-run #bottom #lookBtn { display:none !important; }     /* (they live in the right column) */
+    body.m-run #bottom #dock button { padding:11px 6px; } body.m-run #bottom #dock i { font-size:21px; } body.m-run #bottom #dock b::after { font-size:13px; }
+    body.m-run .lbl { font-size:10px !important; padding:2px 7px !important; } body.m-run .lbl.me { font-size:12px !important; }
+    /* 🎮 the right column under FICHA: what you play with */
+    #rcol { display:none; }
+    body.m-run:not(.cardOpen):not(.intro):not(.clean) #rcol { display:flex; position:fixed; z-index:13; right:6px; top:96px; flex-direction:column; align-items:flex-end; gap:7px; }
+    #rcol button { padding:7px 11px; border-radius:13px; font:900 11px "Arial Black", sans-serif; cursor:pointer; box-shadow:0 3px 0 var(--ink); }
+    #rcol #qSprint { background:linear-gradient(90deg,#FF5A1F,#FFB01F); color:#fff; -webkit-text-stroke:3px var(--ink); paint-order:stroke; }
+    #rcol #qEnergy { background:var(--yellow); } #rcol #qTurbo { background:#7CFF6A; font-size:12px; padding:9px 12px; } #rcol #qLook { background:#D6F0FF; }
+    body:not(.play-ok) #rcol #qTurbo { display:none; }
   }
 </style>
 </head>
@@ -495,7 +507,7 @@
 <button id="vFollow" class="chip"></button>
 <div id="angles"><button class="chip" id="aMenu">🎬 CÁMARAS</button><span id="aList"><button class="chip" data-a="0">LADO</button><button class="chip" data-a="1">FRENTE</button><button class="chip" data-a="3">DETRÁS</button><button class="chip" data-a="2">ARRIBA</button><button class="chip" data-a="4">RAS DEL SUELO</button><button class="chip" data-a="5">👟 A PIE DE PISTA</button></span></div>
 <div id="intro"></div><div id="turboFx"></div><div id="cloudFx"></div><button id="clean" class="chip" title="Ocultar los botones para ver el mapa">🙈 OCULTAR</button>
-<button id="menuBtn" class="chip" title="Menú">☰</button><button id="cardTab" class="chip">👤 FICHA</button><div id="menu" class="chip"></div><div id="near" class="chip"></div><button id="playBtn" class="chip">⚡ ¡CORRE CON ÉL! · TRAMO TURBO</button><div id="rebase" class="chip"></div><button id="lookBtn" class="chip">🔄 VER QUIÉN VIENE ATRÁS</button><div id="airNote" class="chip"><span>✈️ <b>Vista desde el aire:</b> aquí se ven gigantes para encontrarlos. Así no corren de verdad 😉</span><button id="airGo" class="ebtn">👟 VER CÓMO CORRE DE VERDAD</button></div><div id="quick"><button class="chip" id="qLead">🏆 VER AL LÍDER DE CERCA</button><button class="chip" id="qPack">👥 VER DONDE HAY MÁS</button><button class="chip" id="qMe">✅ VER MI CORREDOR</button></div>
+<button id="menuBtn" class="chip" title="Menú">☰</button><button id="cardTab" class="chip">👤 FICHA</button><div id="rcol"><button id="qSprint" class="chip">🚀 SPRINT</button><button id="qEnergy" class="chip">⚡ ENERGÍA</button><button id="qTurbo" class="chip">🎮 ¡JUGAR!</button><button id="qLook" class="chip">🔄 ATRÁS</button></div><div id="menu" class="chip"></div><div id="near" class="chip"></div><button id="playBtn" class="chip">⚡ ¡CORRE CON ÉL! · TRAMO TURBO</button><div id="rebase" class="chip"></div><button id="lookBtn" class="chip">🔄 VER QUIÉN VIENE ATRÁS</button><div id="airNote" class="chip"><span>✈️ <b>Vista desde el aire:</b> aquí se ven gigantes para encontrarlos. Así no corren de verdad 😉</span><button id="airGo" class="ebtn">👟 VER CÓMO CORRE DE VERDAD</button></div><div id="quick"><button class="chip" id="qLead">🏆 VER AL LÍDER DE CERCA</button><button class="chip" id="qPack">👥 VER DONDE HAY MÁS</button><button class="chip" id="qMe">✅ VER MI CORREDOR</button></div>
 <div id="radar" class="chip"><div class="rtrack"></div><span class="rside l">◀ ATRÁS</span><span class="rside r">ADELANTE ▶</span><div id="rdots"></div></div>
 <div id="welcome" class="chip"><span id="wx">✕</span><div class="wh">👋 ¡Bienvenido a La Gran Vuelta!</div>
   <p>Una carrera de verdad alrededor del mundo: <b>cada comentario en @lagranvuelta_ = 1 hora corriendo</b> a 40 km/h.</p>
@@ -2902,13 +2914,20 @@ document.getElementById('cardTab').onclick = () => { const on = document.body.cl
 setInterval(() => { if (innerWidth < 760) layoutTop(); }, 700);
 // 📱 ☰ menu on phones: the secondary buttons, built from the real ones so they do exactly the same thing
 { const btn = document.getElementById('menuBtn'), menu = document.getElementById('menu');
-  const items = () => [['vHow', '❓ ¿Cómo funciona?'], ['vIdeas', '💡 Ideas para el juego'], ['vEnergy', '⚡ Energía'], ['vLead', '🏆 Ver al líder'], ['vPack', '👥 Ver el pelotón'],
-    ...(document.getElementById('meChip').style.display !== 'none' && document.getElementById('meChip').textContent ? [['meChip', '✅ Mi corredor'], ['myLink', '🔗 Mi link personal']] : []),
+  const items = (mine = document.getElementById('meChip').style.display !== 'none' && document.getElementById('meChip').textContent) => [   // most important first
+    ...(mine ? [['meChip', '🏃 Ver mi corredor']] : []),
+    ['vEnergy', '⚡ Ganar energía (horas)'],
+    ['_find', '🔍 Buscar a alguien'],
+    ['vLead', '🏆 Ver al líder'], ['vPack', '👥 Ver el pelotón'],
+    ...(mine ? [['myLink', '🔗 Mi link personal']] : []),
+    ['vHow', '❓ ¿Cómo funciona?'], ['vIdeas', '💡 Ideas para el juego'],
     ['clean', document.body.classList.contains('clean') ? '👀 Mostrar botones' : '🙈 Ocultar botones']];
+  const act = (id) => { if (id !== '_find') return document.getElementById(id).click();
+    document.querySelector('#dock button[data-mode=space]').click(); setTimeout(() => { const q = document.getElementById('q'); q.scrollIntoView({ block: 'center' }); q.focus(); }, 300); };
   btn.onclick = (e) => { e.stopPropagation();
     if (menu.classList.toggle('open')) { menu.innerHTML = '';
       for (const [id, label] of items()) { const b = document.createElement('button'); b.textContent = label;
-        b.onclick = () => { menu.classList.remove('open'); document.getElementById(id).click(); }; menu.appendChild(b); } } };
+        b.onclick = () => { menu.classList.remove('open'); act(id); }; menu.appendChild(b); } } };
   addEventListener('pointerdown', (e) => { if (menu.classList.contains('open') && !menu.contains(e.target) && e.target !== btn) menu.classList.remove('open'); }); }
 // 🙈 hide / show all the buttons (remembered on this device)
 { const b = document.getElementById('clean'), set = (on) => { document.body.classList.toggle('clean', on); b.textContent = on ? '👀 MOSTRAR' : '🙈 OCULTAR';
@@ -2940,6 +2959,14 @@ $('ix').onclick = () => ($('ideas').style.display = 'none');
 $('ideas').onclick = (e) => { if (e.target.id === 'ideas') $('ideas').style.display = 'none'; };
 $('myLink').onclick = (e) => { e.stopPropagation(); copyMyLink(); };
 $('sprintBtn').onclick = (e) => { e.stopPropagation(); doSprint(); };
+// 🎮 phone right column (watching them run): sprint, energy, play the turbo stretch, look back
+$('qSprint').onclick = (e) => { e.stopPropagation(); doSprint(); };
+$('qEnergy').onclick = (e) => { e.stopPropagation(); $('vEnergy').click(); };
+$('qTurbo').onclick = (e) => { e.stopPropagation(); $('playBtn').click(); };
+$('qLook').onclick = (e) => { e.stopPropagation(); $('lookBtn').click(); };
+setInterval(() => { const sp = me && RUN.find((x) => x.user === me), on = sp && sprintNow(sp);
+  $('qSprint').textContent = on ? `🚀 ${Math.max(1, Math.round(on[1] - nowMin()))} min` : '🚀 SPRINT';
+  $('qLook').textContent = document.body.classList.contains('lookback') ? '🔄 ADELANTE' : '🔄 ATRÁS'; }, 1000);
 // ❓ how it works
 $('vHow').onclick = () => { $('hvideo').href = window.LGV.latest || IG; $('how').style.display = 'grid'; };
 $('hx').onclick = () => ($('how').style.display = 'none');
@@ -3149,7 +3176,7 @@ renderer.setAnimationLoop(() => {
       el.textContent = fmtKm(kmNow(r)); el.classList.toggle('run', isRunning(r)); }
     if (t - (odoT || 0) > 0.2) { odoT = t;                          // the meters tick up as they run (11 m every second at 40 km/h)
       for (const g of runners) { const lbl = g.userData.label, r = g.userData.r; g.userData.sprint = !!sprintNow(r); g.userData.energy = !g.userData.sprint && isRunning(r) && !!energyNow(r);
-        if (lbl && lbl.element.style.visibility !== 'hidden') lbl.element.textContent = (sprintNow(r) ? '🚀 @' : isRunning(r) && energyNow(r) ? '⚡ @' : isRunning(r) ? '🏃 @' : '🚶 @') + r.user + ' · ' + fmtKm(kmNow(r)) + speedTxt(r); }
+        if (lbl && lbl.element.style.visibility !== 'hidden') lbl.element.textContent = (sprintNow(r) ? '🚀 @' : isRunning(r) && energyNow(r) ? '⚡ @' : isRunning(r) ? '🏃 @' : '🚶 @') + r.user + (innerWidth < 760 ? '' : ' · ' + fmtKm(kmNow(r))) + speedTxt(r); }
       document.querySelectorAll('#board li[data-live="1"]').forEach((li) => { const r = RUN.find((x) => x.user === li.dataset.user);
         if (r) li.querySelector('.k').textContent = kmNow(r).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' km'; });
     } }
