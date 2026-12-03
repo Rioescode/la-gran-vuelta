@@ -566,6 +566,43 @@ def send_pushes(store, env, old_rows, rows):
         print(f"🔔 Avisos enviados: {sent}")
 
 
+def tell_champion(src, store, env):
+    """🥇 Only the #1 of yesterday's TRAMO TURBO hears about it (nobody else gets someone else's win):
+    a private reply on one of their recent comments, and a 🔔 notice if they turned notices on. Once per day."""
+    try:
+        c = store.rpc("lgv_champ_todo")
+    except SystemExit as e:
+        print(f"Campeón del tramo: aún no se puede ({e})"); return
+    if not c:
+        return
+    u, mins, cid, how = c["username"], c["minutes"], c.get("comment_id"), []
+    txt = (f"🏆 ¡@{u}, fuiste el #1 del ⚡ TRAMO TURBO de ayer con {mins} min!\n"
+           "Nadie corrió mejor que tú. Hoy hay pista nueva: defiende tu corona 👑\nhttps://lagranvuelta.com/")
+    if cid and hasattr(src, "private_reply"):
+        ok, r = src.private_reply(src.page(), cid, txt)
+        if ok:
+            how.append("dm")
+        else:
+            print(f"Campeón @{u}: Instagram dijo «{r}»")
+    key = env.get("LGV_VAPID_PRIVATE")
+    if key:
+        try:
+            from pywebpush import webpush
+            for su, sub in store.rpc("lgv_push_export") or []:
+                if su.lower() == u:
+                    try:
+                        webpush(subscription_info=sub, data=json.dumps({"title": "🏆 ¡Fuiste el #1 del tramo turbo!", "body": f"Ayer nadie te ganó: {mins} min. Defiende tu corona hoy 👑",
+                                "tag": "campeon", "url": "https://lagranvuelta.com/"}, ensure_ascii=False),
+                                vapid_private_key=key, vapid_claims={"sub": "https://lagranvuelta.com"}, ttl=86400)
+                        how.append("push")
+                    except Exception as e:
+                        print(f"Campeón @{u}: aviso falló ({type(e).__name__})")
+        except Exception as e:
+            print(f"Campeón: avisos no disponibles ({type(e).__name__})")
+    store.rpc("lgv_champ_mark", p_day=c["day"], p_user=u, p_comment=cid if "dm" in how else None, p_how=",".join(how) or "nada")
+    print(f"🥇 Campeón del tramo de ayer @{u} ({mins} min): avisado por {', '.join(how) or 'nada (sin comentario reciente ni avisos)'}")
+
+
 CDMX = datetime.timezone(datetime.timedelta(hours=-6))   # Mexico City, no daylight saving since 2022
 PREDICT_HOUR = 21                                       # 🔮 each round is decided at 9 pm Mexico City time
 PREDICT_WAIT = 20 * 60                                  # wait for comments made before the cutoff to arrive
@@ -662,6 +699,10 @@ def main():
                 send_dms(src, store, rows)
             except Exception as e:   # 💬 a DM problem never stops the race
                 print(f"DM: falló ({type(e).__name__}: {str(e)[:120]})")
+            try:
+                tell_champion(src, store, env)
+            except Exception as e:   # 🥇 nor does this
+                print(f"Campeón: falló ({type(e).__name__}: {str(e)[:120]})")
     kings = update_kings(rows, since, save=not isinstance(store, MemoryStore))
     live_f = HERE / "standings_live.json"
     prev = json.load(open(live_f, encoding="utf-8")) if live_f.exists() else {}

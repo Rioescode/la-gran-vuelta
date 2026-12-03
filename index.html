@@ -535,7 +535,7 @@
 <div id="tramo"><canvas id="tramoCv"></canvas>
   <div id="tramoHud"><span id="tramoTime">⏱ 45</span><div id="tramoBar"><div id="tramoFill"></div><span>IMPULSO</span></div><span id="tramoCans">⚡ ×0</span><button id="tramoSnd" aria-label="Sonido">🔊</button><button id="tramoX">✕</button></div>
   <div id="tramoSub"><span id="tramoMin">≈ 0 min a 60 km/h</span></div>
-  <div id="tramoHint" class="chip">👆 Toca para <b>saltar</b> · 👈👉 desliza para <b>cambiar de carril</b><br><small>Junta ⚡ 💧 y la 🏅 · salta conos, charcos, vallas y perros · esquiva las barreras ⛔<br>🔥 3 seguidos sin chocar = COMBO ×2 · 6 = ×3</small></div>
+  <div id="tramoHint" class="chip">👆 Toca para <b>saltar</b> · 👈👉 desliza para <b>cambiar de carril</b><br><small>Junta ⚡ 💧 🏅 y poderes 🧲🛡️🚀 · salta conos, charcos, vallas y perros · esquiva las barreras ⛔<br>🔥 3 seguidos sin chocar = COMBO ×2 · 6 = ×3</small></div>
   <div id="tramoEnd"></div></div>
 <button id="canDrop" title="¡Agárrala!">🥫⚡</button>
 <div id="away" class="chip"></div><div id="king" class="chip"></div>
@@ -2083,7 +2083,7 @@ const energyEnd = (r) => Math.max(nowMin(), ...(r.segs || []).filter((g) => g[2]
 function giveLocal(user, mins) { const r = RUN.find((x) => x.user.toLowerCase() === user.toLowerCase()); if (!r || !mins) return; const a = energyEnd(r); applyBoostLocal(r, a, a + mins); }
 
 // 👏 ANIMAR: on someone else's card. They get 5 min at 60 km/h, you get 1 min. 10 a day.
-var DAY = null, TOP = null;
+var DAY = null, TOP = null, WEEK = null;
 async function loadDaily() {
   if (!ONLINE || !token) { DAY = null; return; }
   try { DAY = await rpc('lgv_daily', { p_token: token }); if (!DAY || !DAY.ok) DAY = null; } catch (e) { DAY = null; }
@@ -2147,7 +2147,9 @@ function topHtml() {
   if (!TOP) return '';
   const rows = (TOP.top || []).map(([u, m], i) => `<li class="${u === me ? 'me' : ''}"><span>#${i + 1} @${u}</span><b>${m} min</b></li>`).join('');
   return `<div class="esec"><b>🏆 Top del día · tramo turbo</b>${rows ? `<ol class="top10">${rows}</ol>` : '<p class="small">Nadie ha jugado hoy. ¡Sé el primero!</p>'}
-    ${me && token ? `<p class="small">Tu mejor de hoy: <b>${TOP.mine_today || 0} min</b> · tu récord: <b>${TOP.mine_best || 0} min</b></p>` : ''}</div>`;
+    ${me && token ? `<p class="small">Tu mejor de hoy: <b>${TOP.mine_today || 0} min</b> · tu récord: <b>${TOP.mine_best || 0} min</b></p>` : ''}</div>`
+    + (WEEK && WEEK.length ? `<div class="esec"><b>📅 Récord de la semana</b><p class="small">🎬 El #1 del domingo sale en el próximo reel de @lagranvuelta_</p>
+      <ol class="top10">${WEEK.map(([u, m], i) => `<li class="${u === me ? 'me' : ''}"><span>${i ? '#' + (i + 1) : '👑'} @${u}</span><b>${m} min</b></li>`).join('')}</ol></div>` : '');
 }
 function dailyWire() {
   document.querySelectorAll('[data-reto]').forEach((b) => (b.onclick = async () => { b.disabled = true;
@@ -2279,6 +2281,9 @@ function tramoBuild() {
     pillars: inst(cube, toon(0xA9AEBB), 60),
     hills: inst(ball, toon(0xffffff), 30),
     wind: inst(cube, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }), 60),
+    rain: inst(cube, new THREE.MeshBasicMaterial({ color: 0xCFE6FF, transparent: true, opacity: 0.55, depthWrite: false }), 260),
+    poles: inst(cube, toon(0x4A4F5C), 120),
+    lamps: inst(ball, new THREE.MeshBasicMaterial({ color: 0xFFE9A0 }), 120),
   };
   // obstacles and items: shared shapes, a small group per item
   const stripe = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d');
@@ -2289,10 +2294,12 @@ function tramoBuild() {
   const M = { orange: toon(0xFF7A1A), white: toon(0xffffff), ink: new THREE.MeshBasicMaterial({ color: 0x1A0A10 }), bar: new THREE.MeshBasicMaterial({ map: stripe }),
     can: toon(0xffffff, { map: bolt }), lid: toon(0xC9CDD6), water: new THREE.MeshToonMaterial({ color: 0x7FD3FF, gradientMap: ramp, transparent: true, opacity: 0.75 }), cap: toon(0x2F7BE0),
     puddle: new THREE.MeshBasicMaterial({ color: 0x3C8CE6, transparent: true, opacity: 0.8, depthWrite: false }), shine: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }),
-    dog: toon(0xC98A4E), gold: toon(0xFFC21F), rib1: toon(0xE53935), rib2: toon(0x2F7BE0), red: new THREE.MeshBasicMaterial({ color: 0xE53935, side: THREE.DoubleSide }) };
+    dog: toon(0xC98A4E), gold: toon(0xFFC21F), mag: toon(0xE53935), steel: toon(0xD9DDE4), rocket: toon(0xF2F2F2), flame: new THREE.MeshBasicMaterial({ color: 0xFF9A1F }),
+    shield: new THREE.MeshBasicMaterial({ color: 0x6FD0FF, transparent: true, opacity: 0.35, depthWrite: false }), rib1: toon(0xE53935), rib2: toon(0x2F7BE0), red: new THREE.MeshBasicMaterial({ color: 0xE53935, side: THREE.DoubleSide }) };
   const G3 = { cone: new THREE.ConeGeometry(0.34, 0.85, 18), band: new THREE.CylinderGeometry(0.2, 0.24, 0.14, 18), canB: new THREE.CylinderGeometry(0.24, 0.24, 0.55, 20),
     canT: new THREE.CylinderGeometry(0.2, 0.24, 0.05, 20), bottle: new THREE.CylinderGeometry(0.16, 0.18, 0.62, 16), neck: new THREE.CylinderGeometry(0.08, 0.15, 0.16, 12),
-    capG: new THREE.CylinderGeometry(0.085, 0.085, 0.09, 12), circle: new THREE.CircleGeometry(1, 28), medal: new THREE.CylinderGeometry(0.36, 0.36, 0.08, 26) };
+    capG: new THREE.CylinderGeometry(0.085, 0.085, 0.09, 12), circle: new THREE.CircleGeometry(1, 28), medal: new THREE.CylinderGeometry(0.36, 0.36, 0.08, 26), arc: new THREE.TorusGeometry(0.3, 0.1, 10, 24, Math.PI),
+    nose: new THREE.ConeGeometry(0.17, 0.32, 16), body: new THREE.CylinderGeometry(0.17, 0.17, 0.6, 16) };
   const mk = (type) => { const g = new THREE.Group(); const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, ol) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); if (ol) outline(m, ol); g.add(m); return m; };
     if (type === 'cone') { add(cube, M.ink, 0, 0.03, 0, 0.8, 0.06, 0.8); add(G3.cone, M.orange, 0, 0.47, 0, 1, 1, 1, 1.08); add(G3.band, M.white, 0, 0.5, 0); }
     else if (type === 'puddle') { const a = add(G3.circle, M.puddle, 0, 0.02, 0, 0.95, 0.6, 1); a.rotation.x = -Math.PI / 2; const b = add(G3.circle, M.shine, -0.25, 0.025, -0.1, 0.25, 0.08, 1); b.rotation.x = -Math.PI / 2; }
@@ -2308,6 +2315,11 @@ function tramoBuild() {
       g.userData.legs = [[-0.35, -1], [-0.35, 1], [0.35, -1], [0.35, 1]].map(([lx, sz]) => { const q = new THREE.Group(); q.position.set(lx, 0.42, sz * 0.14);
         const l = new THREE.Mesh(cube, M.dog); l.scale.set(0.1, 0.42, 0.1); l.position.y = -0.2; q.add(l); g.add(q); return q; });
       g.userData.tail = add(cube, M.dog, -0.58, 0.78, 0, 0.32, 0.08, 0.08); }
+    else if (type === 'magnet') { const a = add(G3.arc, M.mag, 0, 0.05, 0, 1, 1, 1, 1.1); a.rotation.z = Math.PI;
+      for (const sx of [-1, 1]) add(cube, M.steel, sx * 0.3, -0.12, 0, 0.2, 0.16, 0.2, 1.1); }
+    else if (type === 'shield') { add(ball, M.shield, 0, 0, 0, 0.42, 0.42, 0.42); add(cube, M.cap, 0, 0, 0, 0.34, 0.4, 0.08, 1.1); add(cube, M.white, 0, 0.02, 0.05, 0.08, 0.26, 0.02); }
+    else if (type === 'rocket') { add(G3.body, M.rocket, 0, 0, 0, 1, 1, 1, 1.1); add(G3.nose, M.mag, 0, 0.46, 0, 1, 1, 1, 1.1);
+      for (const sx of [-1, 1]) add(cube, M.mag, sx * 0.2, -0.22, 0, 0.14, 0.22, 0.05); add(G3.nose, M.flame, 0, -0.42, 0, 0.8, -0.8, 0.8); }
     else if (type === 'gold') { const md = add(G3.medal, M.gold, 0, 0, 0, 1, 1, 1, 1.12); md.rotation.x = Math.PI / 2;
       add(cube, M.rib1, -0.12, 0.45, 0, 0.13, 0.5, 0.04); add(cube, M.rib2, 0.12, 0.45, 0, 0.13, 0.5, 0.04); }
     else { add(G3.bottle, M.water, 0, 0, 0, 1, 1, 1, 1.08); add(G3.neck, M.water, 0, 0.39, 0); add(G3.capG, M.cap, 0, 0.5, 0); }
@@ -2316,13 +2328,32 @@ function tramoBuild() {
   const ghost = (col) => { const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, depthWrite: false });
     const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 1.0, 4, 10), mat); b.position.y = 1.05; g.add(b);
     const h = new THREE.Mesh(ball, mat); h.scale.setScalar(0.34); h.position.y = 2.05; g.add(h); g.visible = false; sc.add(g); return g; };
-  const T = { ren, sc, cam, land, track, lane, deck, P, skyMat, items: new Map(), runner: null, look: '', mk, W: 1, H: 1, ghosts: { me: ghost(0x7FD3FF), top: ghost(0xFFD23F) },
+  const bubble = new THREE.Mesh(ball, M.shield); bubble.scale.setScalar(1.35); bubble.visible = false; sc.add(bubble);
+  const T = { ren, sc, cam, land, track, lane, deck, P, skyMat, items: new Map(), runner: null, look: '', mk, W: 1, H: 1, bubble, rivals: [],
+    ghosts: { me: ghost(0x7FD3FF), top: ghost(0xFFD23F), duel: ghost(0xFF5A5A) },
     resize(w, h) { T.W = w; T.H = h; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = h > w ? 72 : 56; cam.updateProjectionMatrix(); } };
   return T;
 }
 const t3M = new THREE.Matrix4(), t3P = new THREE.Vector3(), t3S = new THREE.Vector3(), t3Q = new THREE.Quaternion(), t3C = new THREE.Color(), t3V = new THREE.Vector3();
+const T3PICK = new Set(['can', 'water', 'gold', 'magnet', 'shield', 'rocket']);
 const t3Put = (im, n, x, y, z, sx, sy, sz, col) => { t3P.set(x, y, z); t3S.set(sx, sy, sz); im.setMatrixAt(n, t3M.compose(t3P, t3Q, t3S)); if (col !== undefined) im.setColorAt(n, t3C.set(col)); };
-function tramoWorld(r) {
+// your runner (and the rivals) as the same 3D characters as in the race, turned to run away from the camera
+function t3Runner(r) {
+  const g = makeRunner(r); globe.remove(g);
+  const tags = []; g.traverse((o) => { if (o.isCSS2DObject) tags.push(o); }); tags.forEach((o) => { o.element.remove(); o.parent.remove(o); });
+  g.userData.mini = g.userData.label = null; dressUp(g);
+  g.position.set(0, 0, 0); g.quaternion.identity(); g.rotation.set(0, Math.PI, 0); g.scale.setScalar(0.78);
+  (g.userData.puffs || []).forEach((m) => (m.visible = false)); (g.userData.detail || []).forEach((d) => (d.visible = true));
+  return g;
+}
+function t3Stride(g, d, air) {
+  const u = g.userData, a = Math.sin(d * 0.75 + u.phase);
+  u.legs[0].rotation.x = air ? 0.8 : a * 1.1; u.legs[1].rotation.x = air ? -0.6 : -a * 1.1;
+  if (u.arms) { u.arms[0].rotation.x = air ? -1.6 : -a * 0.95; u.arms[1].rotation.x = air ? -1.6 : a * 0.95; }
+  if (u.tail) u.tail.rotation.x = 0.3 + Math.abs(a) * 0.4;
+  return a;
+}
+function tramoWorld(r, special) {
   if (!T3) T3 = tramoBuild();
   const T = T3, km = kmNow(r) % LAP, sea = liftAt(lonOf(km)) > 0.5, zone = biome(km);
   const city = !sea && PLACES.some(([k, n]) => !/OCÉANO|MAR |BAHÍA|ISLA|ATOLÓN/.test(n) && Math.min(Math.abs(km - k), LAP - Math.abs(km - k)) < 20);
@@ -2332,20 +2363,22 @@ function tramoWorld(r) {
   T.track.material.color.set(TRACK[0]); T.lane.material.color.set(TRACK[1]); T.land.material.color.set(ground);
   T.land.position.y = sea ? -7 : -0.03; T.deck.visible = sea;
   T.ground = ground; T.palms = T.look === 'caribe' || T.look === 'pacifico';
-  const night = typeof nightNow !== 'undefined' && nightNow;
-  T.skyMat.uniforms.top.value.set(night ? 0x0B1233 : 0x3E8FE0); T.skyMat.uniforms.hor.value.set(night ? 0x5A5F9A : 0xD6EEFF); T.sc.fog.color.set(night ? 0x5A5F9A : 0xD6EEFF);
+  const night = special === 'noche' || (typeof nightNow !== 'undefined' && nightNow), wet = special === 'lluvia';
+  T.special = special; T.night = night;
+  T.skyMat.uniforms.top.value.set(night ? 0x0B1233 : wet ? 0x6F7F94 : 0x3E8FE0); T.skyMat.uniforms.hor.value.set(night ? 0x5A5F9A : wet ? 0xB4BFCC : 0xD6EEFF);
+  T.sc.fog.color.set(night ? 0x5A5F9A : wet ? 0xB4BFCC : 0xD6EEFF); T.sc.fog.near = wet ? 40 : 70;
   // far hills (fixed): a soft horizon in the colour of the land
   const hc = new THREE.Color(ground).multiplyScalar(0.82).getHex(); let n = 0;
   if (!sea) for (let i = 0; i < 30; i++) { const sx = i % 2 ? 1 : -1, Wd = 40 + hash('h' + i, 1) * 90; t3Put(T.P.hills, n++, sx * (70 + hash('h' + i, 2) * 160), -Wd * 0.05, -120 - hash('h' + i, 3) * 420, Wd, Wd * (0.14 + hash('h' + i, 4) * 0.2), Wd * 0.8, hc); }
   T.P.hills.count = n; T.P.hills.instanceMatrix.needsUpdate = true; if (T.P.hills.instanceColor) T.P.hills.instanceColor.needsUpdate = true;
   // your runner: the same 3D character as in the race (outfit, number, hair), turned to run away from the camera
   if (T.runner) T.sc.remove(T.runner);
-  const g = makeRunner(r); globe.remove(g);
-  const tags = []; g.traverse((o) => { if (o.isCSS2DObject) tags.push(o); }); tags.forEach((o) => { o.element.remove(); o.parent.remove(o); });
-  g.userData.mini = g.userData.label = null; dressUp(g);
-  g.position.set(0, 0, 0); g.quaternion.identity(); g.rotation.set(0, Math.PI, 0); g.scale.setScalar(0.78);
-  (g.userData.puffs || []).forEach((m) => (m.visible = false)); (g.userData.detail || []).forEach((d) => (d.visible = true));
-  T.sc.add(g); T.runner = g;
+  const g = t3Runner(r); T.sc.add(g); T.runner = g;
+  // 🏃 rivals: the 3 real runners closest ahead of you in the race, running at the edge of the track; you pass them
+  T.rivals.forEach((q) => T.sc.remove(q.g)); T.rivals = [];
+  const k0 = kmNow(r), near = RUN.filter((o) => o !== r).map((o) => ({ o, dk: kmNow(o) - k0 })).filter((q) => q.dk >= 0).sort((a, b) => a.dk - b.dk).slice(0, 3);
+  if (near.length < 3) RUN.filter((o) => o !== r && !near.some((q) => q.o === o)).map((o) => ({ o, dk: Math.abs(kmNow(o) - k0) })).sort((a, b) => a.dk - b.dk).slice(0, 3 - near.length).forEach((q) => near.push(q));
+  near.forEach((q, i) => { const rg = t3Runner(q.o); T.sc.add(rg); T.rivals.push({ g: rg, user: q.o.user, d0: 45 + i * 70, v: 10 + i, x: i % 2 ? 3.25 : -3.25, passed: false }); });
   for (const m of T.items.values()) T.sc.remove(m); T.items.clear();
   T.frame = (G) => tramoFrame(T, G);
   T.head = () => { t3V.set(T.runner.position.x, T.runner.position.y + 2.5, 0).project(T.cam); return { x: (t3V.x + 1) / 2, y: (1 - t3V.y) / 2 }; };
@@ -2381,6 +2414,12 @@ function tramoFrame(T, G) {
       if (T.palms) { t3Put(P.leaves, nf++, x, H + 0.3, z, 2.6 * kk, 0.55 * kk, 2.6 * kk, 0x3E9E4A); t3Put(P.leaves, nf++, x, H + 0.6, z, 1.5 * kk, 0.5 * kk, 1.5 * kk, 0x4FB55A); }
       else { t3Put(P.leaves, nf++, x, H + 1.1 * kk, z, 2.5 * kk, 2.1 * kk, 2.5 * kk, 0x3E9E4A); t3Put(P.leaves, nf++, x + 1.1 * kk, H + 0.4 * kk, z + 0.7 * kk, 1.7 * kk, 1.5 * kk, 1.7 * kk, 0x4FB55A); } } }
   if (sea) for (const sx of [-1, 1]) for (let i = 0; i < 25; i++) t3Put(P.pillars, np++, sx * 4.2, -4, roll(24, 600, i), 1.6, 7, 1.6);
+  { let nr = 0, nl = 0;
+    if (T.special === 'lluvia') for (let i = 0; i < 260; i++) { const x = (hash('r' + i, 1) - 0.5) * 30, z = 8 - hash('r' + i, 2) * 70, y = 12 - (((now * 22 + hash('r' + i, 3) * 12) % 12));
+      t3Put(P.rain, nr++, x, y, z, 0.03, 0.7, 0.03); }
+    if (T.night && !sea) for (const sx of [-1, 1]) for (let i = 0; i < 50; i++) { const z = roll(12, 600, i);
+      t3Put(P.poles, nl, sx * 5.6, 1.7, z, 0.12, 3.4, 0.12); t3Put(P.lamps, nl++, sx * 5.3, 3.45, z, 0.3, 0.22, 0.3); }
+    P.rain.count = nr; P.poles.count = P.lamps.count = nl; }
   { let nw = 0; const fast = Math.max(0, (G.speed || 0) - 17);                   // 💨 speed streaks once you go fast
     for (let i = 0; i < Math.min(60, Math.round(fast * 5)); i++) { const sx = hash('w' + i, 1) < 0.5 ? -1 : 1;
       t3Put(P.wind, nw++, sx * (1.6 + hash('w' + i, 2) * 4), 0.4 + hash('w' + i, 3) * 3.4, 10 - ((((i * 9.7 - d * 1.8) % 60) + 60) % 60), 0.03, 0.03, 2.5 + fast * 0.25); }
@@ -2390,10 +2429,10 @@ function tramoFrame(T, G) {
   // obstacles and items
   const seen = new Set();
   for (const it of G.items) {
-    if ((it.done && (it.type === 'can' || it.type === 'water' || it.type === 'gold')) || it.d > 190) continue;
+    if ((it.done && T3PICK.has(it.type)) || it.d > 190) continue;
     let m = T.items.get(it); if (!m) { m = T.mk(it.type); T.items.set(it, m); }
     seen.add(it); const x = (it.lane - 1) * 2.2, z = -it.d;
-    if (it.type === 'can' || it.type === 'water' || it.type === 'gold') { m.position.set(x, (it.type === 'gold' ? 1.25 : 0.95) + Math.sin(now * 5 + it.d) * 0.12, z); m.rotation.y = now * 3; }
+    if (T3PICK.has(it.type)) { m.position.set(x, (it.type === 'can' || it.type === 'water' ? 0.95 : 1.25) + Math.sin(now * 5 + it.d) * 0.12, z); m.rotation.y = now * 3; }
     else { m.position.set(x, 0, z); m.rotation.set(0, 0, 0);
       if (it.type === 'dog') { const ph = now * 16; m.rotation.y = it.dir > 0 ? 0 : Math.PI; m.position.y = Math.abs(Math.sin(ph)) * 0.06;
         m.userData.legs.forEach((l, j) => (l.rotation.z = Math.sin(ph + (j % 2) * Math.PI) * 0.7)); m.userData.tail.rotation.z = 0.5 + Math.sin(now * 22) * 0.5; }
@@ -2402,25 +2441,64 @@ function tramoFrame(T, G) {
   }
   for (const [it, m] of T.items) if (!seen.has(it)) { T.sc.remove(m); T.items.delete(it); }
   // your runner: lane, jump, stride, stumble
-  const g = T.runner, u = g.userData, air = G.y > 0.02, a = Math.sin(d * 0.75 + u.phase), x = (G.lx - 1) * 2.2;
-  g.position.set(x, G.y * 0.9 + (air ? 0 : Math.abs(a) * 0.07), 0);
-  g.rotation.z = G.stumble > 0 ? Math.sin(G.stumble * 18) * 0.25 : 0; g.rotation.x = G.stumble > 0 ? 0.25 : -0.08;
-  u.legs[0].rotation.x = air ? 0.8 : a * 1.1; u.legs[1].rotation.x = air ? -0.6 : -a * 1.1;
-  if (u.arms) { u.arms[0].rotation.x = air ? -1.6 : -a * 0.95; u.arms[1].rotation.x = air ? -1.6 : a * 0.95; }
-  if (u.tail) u.tail.rotation.x = 0.3 + Math.abs(a) * 0.4;
+  const g = T.runner, air = G.y > 0.02, a = t3Stride(g, d * (G.rocket > 0 ? 1.4 : 1), air), x = (G.lx - 1) * 2.2;
+  g.position.set(x, G.y * 0.9 + (air ? 0 : Math.abs(a) * 0.07) + (G.rocket > 0 ? 0.35 : 0), 0);
+  T.bubble.visible = !!G.shield; T.bubble.position.set(x, g.position.y + 1.05, 0); T.bubble.scale.setScalar(1.35 + Math.sin(now * 6) * 0.04);
+  for (const q of T.rivals) { const rz = -(q.d0 + q.v * Math.max(0, G.t) - d); q.z = rz; q.g.visible = rz < 8 && rz > -170;
+    if (q.g.visible) { q.g.position.set(q.x, 0, rz); t3Stride(q.g, q.d0 + q.v * G.t, false); } }
+  g.rotation.z = G.stumble > 0 ? Math.sin(G.stumble * 18) * 0.25 : 0; g.rotation.x = G.stumble > 0 ? 0.25 : G.rocket > 0 ? -0.3 : -0.08;
   // camera: behind and above, following the lane a little
   const sp = Math.max(0, (G.speed || 15) - 15), sh = Math.max(0, G.shake || 0), jx = (Math.random() - 0.5) * sh * 0.9, jy = (Math.random() - 0.5) * sh * 0.6;
   const fov = (T.H > T.W ? 72 : 56) + sp * 0.55; if (Math.abs(T.cam.fov - fov) > 0.05) { T.cam.fov = fov; T.cam.updateProjectionMatrix(); }   // faster = wider view
   T.cam.position.set(x * 0.55 + jx, (T.H > T.W ? 4.4 : 3.6) + jy, T.H > T.W ? 8.2 : 6.6);
   T.cam.lookAt(x * 0.8 + jx * 0.5, 1.1, -12);
-  for (const k of ['me', 'top']) { const gh = G.ghosts && G.ghosts[k], m = T.ghosts[k]; m.visible = false; if (gh) gh.show = false;
+  for (const q of T.rivals) if (q.g.visible) { t3V.set(q.x, 2.7, q.z).project(T.cam); q.sx = (t3V.x + 1) / 2; q.sy = (1 - t3V.y) / 2; }
+  for (const k of ['me', 'top', 'duel']) { const gh = G.ghosts && G.ghosts[k], m = T.ghosts[k]; m.visible = false; if (gh) gh.show = false;
     if (!gh || G.t < 0) continue;
     const f = G.t * 10, i = Math.min(gh.n - 1, Math.floor(f)), j = Math.min(gh.n - 1, i + 1), z = -(gh.dist[i] + (gh.dist[j] - gh.dist[i]) * (f - i) - d);
     if (z > 6 || z < -160) continue;
     const ln = gh.s[i].lane + (gh.s[j].lane - gh.s[i].lane) * Math.min(1, (f - i) * 2);
-    m.visible = true; gh.show = true; m.position.set((ln - 1) * 2.2 + (k === 'top' ? 0.3 : -0.3), gh.s[i].air ? 0.85 : Math.abs(Math.sin(now * 12)) * 0.08, z);
+    m.visible = true; gh.show = true; m.position.set((ln - 1) * 2.2 + (k === 'top' ? 0.3 : k === 'duel' ? 0 : -0.3), gh.s[i].air ? 0.85 : Math.abs(Math.sin(now * 12)) * 0.08, z);
     t3V.set(m.position.x, m.position.y + 2.7, z).project(T.cam); gh.sx = (t3V.x + 1) / 2; gh.sy = (1 - t3V.y) / 2; }
   T.ren.render(T.sc, T.cam);
+}
+// 🗓️ DESAFÍO DEL DÍA: everyone gets the same stretch that day (same obstacles, items and powers, from a seed = the date in CDMX).
+// Players who crash a lot see a few obstacles quietly removed (never added), so the course stays the same for everybody.
+const cdmxDow = () => new Date().toLocaleDateString('en-US', { timeZone: 'America/Mexico_City', weekday: 'short' });
+const seeded = (str) => { let a = 7; for (const ch of str) a = Math.imul(a ^ ch.charCodeAt(0), 2654435761) >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+// ⚔️ a friend's challenge link (?reto=<their tramo>) is kept until you win it
+const duelGet = () => { try { return JSON.parse(localStorage.getItem('lgv_duel') || 'null'); } catch (e) { return null; } };
+{ const rid = new URLSearchParams(location.search).get('reto');
+  if (rid && /^[0-9a-f-]{36}$/i.test(rid)) setTimeout(() => {   // (after the page has set itself up)
+    const qs = new URLSearchParams(location.search); qs.delete('reto'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : ''));
+    rpc('lgv_duel', { p_id: rid }).then((d) => { if (!d || !d.username) return toast('⚔️ Ese reto ya venció (duran 7 días)', 4500);
+      if (d.username === (me || '')) return toast('⚔️ Este es tu propio reto: mándaselo a un amigo', 4500);
+      try { localStorage.setItem('lgv_duel', JSON.stringify({ id: rid, user: d.username, m: d.minutes })); } catch (e) {}
+      setTimeout(() => toast(`⚔️ @${d.username} te retó en el ⚡ TRAMO TURBO: hizo ${d.minutes} min. ¡Gánale y llévate +10 min! (abre ⚡ ENERGÍA)`, 8000), 2500); }).catch(() => {}); }, 0); }
+// 🎬 the last 6 seconds of your stretch as a vertical video (with the HUD), to share
+function tramoRecorder(T, overlay, label) {
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
+  const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m)); if (!mime) return null;
+  const cv = document.createElement('canvas'); cv.width = 540; cv.height = 960; const x = cv.getContext('2d');
+  let rec, parts = [], on = false;
+  const R = { blob: null, mime, ext: /mp4/.test(mime) ? 'mp4' : 'webm',
+    start() { try { rec = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 3500000 }); } catch (e) { return; }
+      rec.ondataavailable = (e) => e.data.size && parts.push(e.data); rec.onstop = () => { R.blob = new Blob(parts, { type: mime }); if (R.ready) R.ready(); }; rec.start(); on = true; },
+    frame() { if (!on) return; const src = T.ren.domElement, sw = src.width, sh = src.height, k = Math.max(540 / sw, 960 / sh), w = sw * k, h = sh * k;
+      x.drawImage(src, (540 - w) / 2, (960 - h) / 2, w, h); const o = overlay, ok = Math.max(540 / o.width, 960 / o.height);
+      x.drawImage(o, (540 - o.width * ok) / 2, (960 - o.height * ok) / 2, o.width * ok, o.height * ok);
+      x.font = '900 30px "Arial Black", sans-serif'; x.textAlign = 'center'; x.lineWidth = 7; x.strokeStyle = '#1A0A10'; x.fillStyle = '#FFD23F'; x.lineJoin = 'round';
+      x.strokeText(label, 270, 905, 520); x.fillText(label, 270, 905, 520); },
+    stop() { if (on) { on = false; try { rec.stop(); } catch (e) {} } } };
+  return R;
+}
+async function shareFile(blob, name, text) {
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('📥 Guardado: súbelo a tu historia y etiqueta a @lagranvuelta_', 5500);
 }
 // 🔊 the tramo's sounds, made on the fly with WebAudio (no files to load). 🔇 button in the HUD, remembered.
 const SND = (() => {
@@ -2461,21 +2539,20 @@ async function tramoShare(r, mins, G, shot) {
   txt(`${G.hits ? `😣 ${G.hits} tropiezo${G.hits > 1 ? 's' : ''}` : '🏆 sin tropezar'} · 🔥 combo ${G.best}`, 1640, 48, '#7FD3FF', 10);
   txt('¿Me ganas? lagranvuelta.com', 1785, 58, '#ffffff', 12); txt('@lagranvuelta_', 1860, 44, '#FFD23F', 10);
   const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
-  const file = new File([blob], 'tramo-turbo.png', { type: 'image/png' });
-  const text = `Hice +${mins} min en el ⚡ TRAMO TURBO de La Gran Vuelta. ¿Me ganas? https://lagranvuelta.com @lagranvuelta_`;
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tramo-turbo.png'; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  toast('📸 Imagen guardada: súbela a tu historia y etiqueta a @lagranvuelta_', 5500);
+  await shareFile(blob, 'tramo-turbo.png', `Hice +${mins} min en el ⚡ TRAMO TURBO de La Gran Vuelta. ¿Me ganas? https://lagranvuelta.com @lagranvuelta_`);
 }
 function runTramo(r, id, left) {
   const box = document.getElementById('tramo'), cv = document.getElementById('tramoCv'), c = cv.getContext('2d');
   const lead = r.pos === 1, top = r.pos <= 3;
   const shirt = lead ? '#FFD23F' : top ? '#FFFFFF' : ['#7CFF6A', '#3EC4B4', '#F27A9A', '#B48CE8', '#F29A4A'][Math.floor(hash(r.user, 3) * 5)];
   const skin = ['#F5C9A0', '#E0A47A', '#C0845A', '#8E5B3C'][Math.floor(hash(r.user, 5) * 4)];
-  const G = { lane: 1, lx: 1, y: 0, vy: 0, dist: 0, speed: 0, t: -3, items: [], next: 0.6, imp: 0, cans: 0, canSpawns: 0, hits: 0, stumble: 0, emo: '', emoT: 0, done: false,
-    combo: 0, mult: 1, best: 0, shake: 0, goldT: 10 + Math.random() * 22, gold: false, pops: [], rec: '', recN: 0, ghosts: {}, stepD: 0, beepN: 4, place: '' };
-  if (id === 'demo') window.__G = G;                                  // (demo only: to inspect the stretch)
+  const RND = seeded('lgv-tramo-' + cdmxDay(nowMin())), dow = cdmxDow(), first = localStorage.getItem('lgv_tut') !== '1';
+  const G = { lane: 1, lx: 1, y: 0, vy: 0, dist: 0, speed: 0, t: first ? -5 : -3, items: [], next: 0.6, imp: 0, cans: 0, canSpawns: 0, hits: 0, stumble: 0, emo: '', emoT: 0, done: false,
+    combo: 0, mult: 1, best: 0, shake: 0, goldT: 10 + RND() * 22, gold: false, pops: [], rec: '', recN: 0, ghosts: {}, stepD: 0, beepN: first ? 6 : 4, place: '',
+    ease: 0, powers: 0, magnet: 0, shield: false, rocket: 0, passed: 0, first, special: dow === 'Sat' ? 'noche' : dow === 'Sun' ? 'lluvia' : '' };
+  const duel = r.user === me ? duelGet() : null;
+  if (duel && duel.user !== r.user) rpc('lgv_duel', { p_id: duel.id }).then((d) => { if (d && d.ghost) G.ghosts.duel = ghostOf(d.ghost, d.minutes, `⚔️ @${d.username} · ${d.minutes} min`); }).catch(() => {});
+  if (id === 'demo') { window.__G = G; if (window.__SP !== undefined) G.special = window.__SP; }                                  // (demo only: to inspect the stretch)
   // 👻 ghosts: 2 letters per 0.1 s (lane+jump, speed) → replayed next to you
   const ghostOf = (str, m, label) => { if (!str || str.length < 40) return null; const gs = [], dist = []; let acc = 0;
     for (let i = 0; i + 1 < str.length; i += 2) { const a = str.charCodeAt(i) - 97, v = parseInt(str[i + 1], 36) || 0; gs.push({ lane: Math.max(0, Math.min(2, a >> 1)), air: a & 1 }); dist.push(acc); acc += v * 0.1; }
@@ -2492,7 +2569,7 @@ function runTramo(r, id, left) {
   const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); if (T3) T3.resize(W, H); };
   size(); addEventListener('resize', size);
   TR.on = true; box.style.display = 'block'; document.getElementById('tramoEnd').style.display = 'none';
-  document.getElementById('tramoHint').style.display = 'block';
+  document.getElementById('tramoHint').style.display = localStorage.getItem('lgv_tut') !== '1' ? 'none' : 'block';   // (first time: an animated hand shows how)
   const emote = (e) => { G.emo = e; G.emoT = 0.9; };
   const jump = () => { if (G.t < 0 || G.done) return; if (G.y <= 0.01) { G.vy = 9.2; SND.hop(); } };
   const move = (d) => { if (G.t < 0 || G.done) return; G.lane = Math.max(0, Math.min(2, G.lane + d)); };
@@ -2504,23 +2581,26 @@ function runTramo(r, id, left) {
     if (['ArrowLeft', 'a', 'A'].includes(e.key)) move(-1); else if (['ArrowRight', 'd', 'D'].includes(e.key)) move(1);
     else if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key)) jump(); else return; e.preventDefault(); };
   addEventListener('keydown', key);
-  const close = () => { TR.on = false; cancelAnimationFrame(raf); removeEventListener('resize', size); removeEventListener('keydown', key); box.style.display = 'none'; };
+  const close = () => { TR.on = false; cancelAnimationFrame(raf); if (REC) REC.stop(); removeEventListener('resize', size); removeEventListener('keydown', key); box.style.display = 'none'; };
   document.getElementById('tramoX').onclick = () => { if (G.done || confirm('¿Salir del tramo? Se cuenta como jugado y no ganas nada.')) close(); };
 
   // what comes at you: more kinds of obstacles as the stretch goes on (dogs from 8 s, big puddles from 14 s, barriers from 20 s)
   const spawn = () => {
-    const lanes = [0, 1, 2].sort(() => Math.random() - 0.5), k = Math.random(), D = 110;
-    const pool = ['cone', 'puddle', 'hurdle', 'cone', 'puddle', 'hurdle'].concat(G.t > 8 ? ['dog'] : [], G.t > 14 ? ['big'] : [], G.t > 20 ? ['wall', 'wall'] : []);
-    const ob = (lane) => { const type = pool[Math.floor(Math.random() * pool.length)];
-      if (type === 'big') return { d: D, lane: lane === 0 ? 0.5 : lane === 2 ? 1.5 : Math.random() < 0.5 ? 0.5 : 1.5, type };   // covers 2 lanes
-      if (type === 'dog') { const dir = Math.random() < 0.5 ? 1 : -1; return { d: D, lane: dir > 0 ? -0.2 : 2.2, dir, type }; }    // crosses the track
+    const lanes = [0, 1, 2].map((l) => [l, RND()]).sort((a, b) => a[1] - b[1]).map((q) => q[0]), k = RND(), D = 110;
+    const pool = ['cone', 'puddle', 'hurdle', 'cone', 'puddle', 'hurdle'].concat(G.t > 8 ? ['dog'] : [], G.t > 14 ? ['big'] : [], G.t > 20 ? ['wall', 'wall'] : [],
+      G.special === 'lluvia' ? ['puddle', 'puddle', 'big'] : []);
+    const ob = (lane) => { const type = pool[Math.floor(RND() * pool.length)], f = RND();
+      if (type === 'big') return { d: D, lane: lane === 0 ? 0.5 : lane === 2 ? 1.5 : f < 0.5 ? 0.5 : 1.5, type };   // covers 2 lanes
+      if (type === 'dog') { const dir = f < 0.5 ? 1 : -1; return { d: D, lane: dir > 0 ? -0.2 : 2.2, dir, type }; }    // crosses the track
       return { d: D, lane, type }; };
+    const put = (it) => { if (G.ease > 0 && Math.random() < G.ease) return; G.items.push(it); };   // 🤝 easier for who crashes a lot
     if (!G.gold && G.t >= G.goldT) { G.gold = true; G.items.push({ d: D, lane: lanes[0], type: 'gold' }); }
-    else if (k < 0.55) { const a = ob(lanes[0]); G.items.push(a);
-      if (G.t > 12 && Math.random() < 0.45 && a.type !== 'big') { const b = ob(lanes[1]); if (b.type !== 'big' && !(a.type === 'wall' && b.type === 'wall')) G.items.push(b); } }
-    else if (k < 0.8 || G.canSpawns >= 4) G.items.push({ d: D, lane: lanes[0], type: 'water' });
+    else if (k < 0.55) { const a = ob(lanes[0]), two = RND() < 0.45, b = ob(lanes[1]); put(a);
+      if (G.t > 12 && two && a.type !== 'big' && b.type !== 'big' && !(a.type === 'wall' && b.type === 'wall')) put(b); }
+    else if (k < 0.61 && G.t > 6 && G.powers < 3) { G.powers++; G.items.push({ d: D, lane: lanes[0], type: ['magnet', 'shield', 'rocket'][Math.floor(RND() * 3)] }); }
+    else if (k < 0.82 || G.canSpawns >= 4) G.items.push({ d: D, lane: lanes[0], type: 'water' });
     else { G.items.push({ d: D, lane: lanes[0], type: 'can' }); G.canSpawns++; }
-    G.next = G.t + Math.max(0.42, 1.05 - G.t * 0.013) + Math.random() * 0.35;
+    G.next = G.t + Math.max(0.42, 1.05 - G.t * 0.013) + RND() * 0.35;
   };
   const pick = (base, emo) => { G.combo++; G.best = Math.max(G.best, G.combo); const mult = G.combo >= 6 ? 3 : G.combo >= 3 ? 2 : 1;
     if (mult > G.mult) { G.pops.push({ txt: `🔥 ¡COMBO ×${mult}!`, col: '#FF7A1A', t: 1.2 }); SND.combo(mult); }
@@ -2530,9 +2610,11 @@ function runTramo(r, id, left) {
       if (G.t >= 0) document.getElementById('tramoHint').style.display = 'none'; return; }
     G.t += dt;
     if (G.t >= TLEN) return finish();
-    G.stumble -= dt; G.emoT -= dt; G.shake = Math.max(0, G.shake - dt * 1.6);
+    G.stumble -= dt; G.emoT -= dt; G.shake = Math.max(0, G.shake - dt * 1.6); G.ease = Math.max(0, G.ease - dt * 0.012);
+    G.magnet = Math.max(0, G.magnet - dt); G.rocket = Math.max(0, G.rocket - dt); if (G.rocket > 0) G.imp += dt * 1.5;
+    for (const q of T3.rivals) if (!q.passed && q.z > 1.5) { q.passed = true; G.passed++; G.pops.push({ txt: `🏃 ¡Rebasaste a @${q.user}!`, col: '#7CFF6A', t: 1.4 }); SND.combo(1); }
     G.pops.forEach((q) => (q.t -= dt)); G.pops = G.pops.filter((q) => q.t > 0);
-    const want = G.stumble > 0 ? 5 : 14 + G.t * 0.34; G.speed += (want - G.speed) * Math.min(1, dt * 3);   // faster and faster: ~29 at the end
+    const want = G.rocket > 0 ? 42 : G.stumble > 0 ? 5 : 14 + G.t * 0.34; G.speed += (want - G.speed) * Math.min(1, dt * 3);   // faster and faster: ~29 at the end
     G.dist += G.speed * dt;
     while (G.recN <= G.t * 10 && G.recN < 460) { G.rec += String.fromCharCode(97 + G.lane * 2 + (G.y > 0.3 ? 1 : 0)) + Math.max(0, Math.min(35, Math.round(G.speed))).toString(36); G.recN++; }
     if (G.y <= 0.01 && G.stumble <= 0) { G.stepD += G.speed * dt; if (G.stepD > 4.2) { G.stepD = 0; SND.step(); } }
@@ -2544,16 +2626,23 @@ function runTramo(r, id, left) {
       if (it.type === 'dog') { it.lane += it.dir * dt * (it.hit ? 3 : 0.75);
         if (!it.hit && (it.lane < -0.2 || it.lane > 2.2)) { it.dir *= -1; it.lane = Math.max(-0.2, Math.min(2.2, it.lane)); }
         if (!it.barked && it.d < 45) { it.barked = true; SND.woof(); } }
+      if (G.magnet > 0 && !it.done && T3PICK.has(it.type) && it.d < 30) it.lane += (G.lx - it.lane) * Math.min(1, dt * 7);   // 🧲 pulls them to you
       if (it.done || it.d > 0.9 || it.d < -0.6 || Math.abs(G.lx - it.lane) > (it.type === 'big' ? 1.0 : 0.45)) continue;
       it.done = true;
       if (it.type === 'can') { G.cans++; pick(9, '⚡'); SND.bling(); }
       else if (it.type === 'water') { pick(4, '💧'); SND.water(); }
       else if (it.type === 'gold') { pick(17, '🏅'); SND.gold(); G.pops.push({ txt: '🏅 ¡MEDALLA DE ORO!', col: '#FFD23F', t: 1.6 }); }
+      else if (it.type === 'magnet') { G.magnet = 6; pick(2, '🧲'); SND.gold(); G.pops.push({ txt: '🧲 ¡IMÁN! 6 s', col: '#FF6B6B', t: 1.4 }); }
+      else if (it.type === 'shield') { G.shield = true; pick(2, '🛡️'); SND.gold(); G.pops.push({ txt: '🛡️ ¡ESCUDO! aguanta 1 choque', col: '#6FD0FF', t: 1.4 }); }
+      else if (it.type === 'rocket') { G.rocket = 3; pick(2, '🚀'); SND.gold(); G.shake = 0.3; G.pops.push({ txt: '🚀 ¡COHETE!', col: '#FFD23F', t: 1.4 }); }
+      else if ((G.rocket > 0 || G.shield) && G.y < (it.type === 'wall' ? 99 : it.type === 'hurdle' ? 0.85 : 0.5)) {   // 🚀/🛡️ smash through
+        it.hit = true; if (it.type === 'dog') it.dir = it.lane < 1 ? -1 : 1; else if (it.type !== 'puddle' && it.type !== 'big') { it.fly = true; it.ft = performance.now() / 1000; it.fx = Math.random() < 0.5 ? -1 : 1; }
+        if (G.rocket <= 0) { G.shield = false; G.pops.push({ txt: '🛡️ ¡El escudo te salvó!', col: '#6FD0FF', t: 1.2 }); } G.shake = 0.3; SND.hit(); }
       else if (G.y < (it.type === 'wall' ? 99 : it.type === 'hurdle' ? 0.85 : 0.5)) {           // 💥 crash
         it.hit = true; const wet = it.type === 'puddle' || it.type === 'big';
         if (it.type === 'dog') it.dir = it.lane < 1 ? -1 : 1;                                 // the dog runs off
         else if (!wet) { it.fly = true; it.ft = performance.now() / 1000; it.fx = Math.random() < 0.5 ? -1 : 1; }
-        G.stumble = it.type === 'wall' ? 1.1 : 0.85; G.hits++; G.imp = Math.max(0, G.imp - 7); G.shake = 0.55;
+        G.stumble = it.type === 'wall' ? 1.1 : 0.85; G.hits++; G.imp = Math.max(0, G.imp - 7); G.shake = 0.55; G.ease = Math.min(0.45, G.ease + 0.12);
         if (G.combo >= 3) G.pops.push({ txt: '💔 combo perdido', col: '#ffffff', t: 1 }); G.combo = 0; G.mult = 1;
         emote(wet ? '💦' : '😣'); SND.hit(); if (navigator.vibrate) navigator.vibrate(120); }
       else { pick(1.5, '💪'); }
@@ -2563,7 +2652,8 @@ function runTramo(r, id, left) {
     if (G.t >= G.next) spawn();
   };
   // ---- drawing: the real track in 3D (the same look as VERLO CORRER for where your runner is), your runner from behind
-  tramoWorld(r); T3.resize(W, H);
+  tramoWorld(r, G.special); T3.resize(W, H);
+  const ov = cv, REC = tramoRecorder(T3, ov, `⚡ TRAMO TURBO · @${r.user} · lagranvuelta.com`);
   G.place = `📍 ${placeAt(kmNow(r))} · ${{ ciudad: 'pista de asfalto', desierto: 'pista de tierra', puente: 'sobre el puente', caribe: 'pista de madera', pacifico: 'pista de madera' }[T3.look] || 'pista de tartán'}`;
   const draw = () => {
     T3.frame(G);
@@ -2573,13 +2663,22 @@ function runTramo(r, id, left) {
     if (G.t < 0) { const n = Math.ceil(-G.t); c.font = `900 ${Math.round(Math.min(W, H) * 0.22)}px "Arial Black", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.lineWidth = 14; c.strokeStyle = '#1A0A10'; c.fillStyle = '#FFD23F'; c.strokeText(String(n), W / 2, H * 0.36); c.fillText(String(n), W / 2, H * 0.36);
       c.font = `900 ${Math.round(Math.min(W, H) * 0.045)}px "Arial Black", sans-serif`; c.lineWidth = 7; c.fillStyle = '#fff'; c.strokeText(G.place, W / 2, H * 0.5, W - 20); c.fillText(G.place, W / 2, H * 0.5, W - 20);
-      const vs = [G.ghosts.me && '👻 gánale a tu récord', G.ghosts.top && '👑 gánale al #1 de hoy'].filter(Boolean).join(' · ');
-      if (vs) { c.font = `900 ${Math.round(Math.min(W, H) * 0.035)}px "Arial Black", sans-serif`; c.fillStyle = '#7FD3FF'; c.strokeText(vs, W / 2, H * 0.56, W - 20); c.fillText(vs, W / 2, H * 0.56, W - 20); } }
+      const vs = [G.ghosts.duel && '⚔️ gánale a tu retador', G.ghosts.me && '👻 gánale a tu récord', G.ghosts.top && '👑 gánale al #1 de hoy'].filter(Boolean).join(' · ');
+      const sub = (t, y, col) => { c.font = `900 ${Math.round(Math.min(W, H) * 0.035)}px "Arial Black", sans-serif`; c.lineWidth = 6; c.fillStyle = col; c.strokeText(t, W / 2, y, W - 20); c.fillText(t, W / 2, y, W - 20); };
+      sub(G.special === 'noche' ? '🌙 Sábado: tramo nocturno' : G.special === 'lluvia' ? '🌧️ Domingo de lluvia: más charcos' : '🗓️ Desafío del día: la misma pista para todos', H * 0.555, '#FFE81F');
+      if (vs) sub(vs, H * 0.605, '#7FD3FF');
+      if (G.first) { const ph = (-G.t) % 2, hx = W / 2 + Math.sin(performance.now() / 260) * Math.min(W, H) * 0.16;           // 🖐️ first time: how to play
+        c.font = `${Math.round(Math.min(W, H) * 0.11)}px system-ui, sans-serif`; c.fillText(ph > 1 ? '👆' : '🖐️', ph > 1 ? W / 2 : hx, H * 0.8);
+        sub(ph > 1 ? 'TOCA = SALTAR' : '👈 DESLIZA = CAMBIAR DE CARRIL 👉', H * 0.9, '#fff'); } }
     else if (G.t < 0.8) { c.font = `900 ${Math.round(Math.min(W, H) * 0.16)}px "Arial Black", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.lineWidth = 12; c.strokeStyle = '#1A0A10'; c.fillStyle = '#7CFF6A'; c.strokeText('¡YA!', W / 2, H * 0.36); c.fillText('¡YA!', W / 2, H * 0.36); }
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (const k of ['me', 'top']) { const gh = G.ghosts[k]; if (!gh || !gh.show) continue;
-      c.font = `900 ${Math.round(Math.min(W, H) * 0.028 + 4)}px "Arial Black", sans-serif`; c.lineWidth = 5; c.strokeStyle = '#1A0A10'; c.fillStyle = k === 'top' ? '#FFD23F' : '#7FD3FF';
+    for (const q of T3.rivals) if (q.g.visible && !q.passed && q.z > -60) { c.font = `900 ${Math.round(Math.min(W, H) * 0.024 + 4)}px "Arial Black", sans-serif`; c.lineWidth = 5;
+      c.strokeStyle = '#1A0A10'; c.fillStyle = '#fff'; c.strokeText('@' + q.user, q.sx * W, q.sy * H); c.fillText('@' + q.user, q.sx * W, q.sy * H); }
+    if (G.t >= 0 && !G.done && (G.magnet > 0 || G.rocket > 0 || G.shield)) { const t = [G.magnet > 0 && `🧲 ${Math.ceil(G.magnet)}`, G.rocket > 0 && `🚀 ${Math.ceil(G.rocket)}`, G.shield && '🛡️'].filter(Boolean).join('  ');
+      c.font = `900 ${Math.round(Math.min(W, H) * 0.045)}px "Arial Black", sans-serif`; c.lineWidth = 6; c.strokeStyle = '#1A0A10'; c.fillStyle = '#fff'; c.strokeText(t, W / 2, H * 0.215); c.fillText(t, W / 2, H * 0.215); }
+    for (const k of ['me', 'top', 'duel']) { const gh = G.ghosts[k]; if (!gh || !gh.show) continue;
+      c.font = `900 ${Math.round(Math.min(W, H) * 0.028 + 4)}px "Arial Black", sans-serif`; c.lineWidth = 5; c.strokeStyle = '#1A0A10'; c.fillStyle = k === 'top' ? '#FFD23F' : k === 'duel' ? '#FF7A7A' : '#7FD3FF';
       c.strokeText(gh.label, gh.sx * W, gh.sy * H); c.fillText(gh.label, gh.sx * W, gh.sy * H); }
     G.pops.forEach((q, i) => { const y = H * (0.25 - i * 0.07) - (1.2 - q.t) * 30; c.globalAlpha = Math.min(1, q.t * 2.5);
       c.font = `900 ${Math.round(Math.min(W, H) * 0.075)}px "Arial Black", sans-serif`; c.lineWidth = 10; c.strokeStyle = '#1A0A10'; c.fillStyle = q.col;
@@ -2591,13 +2690,15 @@ function runTramo(r, id, left) {
     document.getElementById('tramoFill').style.width = G.imp + '%';
     document.getElementById('tramoMin').textContent = `≈ ${m} min a 60 km/h`;
     document.getElementById('tramoCans').textContent = `⚡ ×${G.cans}`;
+    if (REC) { if (!G.recOn && G.t >= TLEN - 6 && !G.done) { G.recOn = true; REC.start(); } REC.frame(); }
   };
   const loop = (now) => { const dt = Math.min(TEST || location.hash === '#tramodemo' ? 1 : 0.05, (now - last) / 1000); last = now; if (!G.done) step(dt); draw(); if (TR.on) raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
   async function finish() {
     if (G.done) return; G.done = true;
     const end = document.getElementById('tramoEnd'), mins = Math.round(G.imp * 0.3);
-    SND.cheer();
+    SND.cheer(); try { localStorage.setItem('lgv_tut', '1'); } catch (e) {}
+    if (REC) setTimeout(() => REC.stop(), 900);
     T3.frame(G); const shot = document.createElement('canvas'); shot.width = T3.ren.domElement.width; shot.height = T3.ren.domElement.height; shot.getContext('2d').drawImage(T3.ren.domElement, 0, 0);
     const gk = 'lgv_ghost_' + r.user, prev = (() => { try { return JSON.parse(localStorage.getItem(gk) || 'null'); } catch (e) { return null; } })();
     if (G.rec.length > 100 && (!prev || mins > prev.m)) try { localStorage.setItem(gk, JSON.stringify({ m: mins, g: G.rec })); } catch (e) {}
@@ -2607,20 +2708,34 @@ function runTramo(r, id, left) {
     let res = null, err = '';
     try { res = await rpc('lgv_tramo_end', { p_token: token, p_id: id, p_minutes: mins, p_cans: G.cans }); } catch (e) { err = e.message; }
     if (res && res.minutes > 0) applyBoostLocal(r, res.start / 60, res.end / 60);
-    if (res && id !== 'demo' && G.rec.length > 100) rpc('lgv_tramo_ghost', { p_token: token, p_id: id, p_ghost: G.rec }).catch(() => {});
+    if (res && id !== 'demo' && G.rec.length > 100) await rpc('lgv_tramo_ghost', { p_token: token, p_id: id, p_ghost: G.rec }).catch(() => {});
+    let duelTxt = '';
+    if (res && duel && id !== 'demo') { try { const dr = await rpc('lgv_duel_claim', { p_token: token, p_tramo: id, p_duel: duel.id });
+        if (dr.ok) { duelTxt = `⚔️ ¡Le ganaste el reto a @${dr.rival}! +10 min`; applyBoostLocal(r, dr.end / 60 - 10, dr.end / 60); localStorage.removeItem('lgv_duel'); }
+        else if (dr.why === 'perdiste') duelTxt = `⚔️ @${duel.user} sigue ganando (${dr.need} min). ¡Inténtalo otra vez!`;
+        else if (['ya', 'tuyo', 'no'].includes(dr.why)) localStorage.removeItem('lgv_duel'); } catch (e) {} }
     const more = left > 0;
     end.innerHTML = `<div class="te"><div class="tt">¡TRAMO TERMINADO!</div>
       ${res ? `<div class="tb">⚡ +${res.minutes} min</div><p>energizado a <b>60 km/h</b> en la carrera${res.start / 60 > nowMin() + 1 ? ' (empieza cuando se acabe tu energía de ahora)' : ''}</p>
         ${res.cans ? `<p>🥫 +${res.cans} lata${res.cans > 1 ? 's' : ''} guardada${res.cans > 1 ? 's' : ''}</p>` : G.cans ? '<p>🥫 Ya tienes el máximo de latas por hoy</p>' : ''}
         <p class="ts">${G.hits ? `😣 Tropezaste ${G.hits} ${G.hits === 1 ? 'vez' : 'veces'}` : '🏆 ¡Sin tropezar!'} · 🔥 mejor combo: ${G.best}</p>`
         : `<p>😕 ${err || 'No se pudo cobrar'}</p>`}
-      ${vsTxt.map((t) => `<p class="ts"><b>${t}</b></p>`).join('')}
-      <button id="tShare" class="ebtn big">📸 COMPARTIR MI RESULTADO</button>
+      ${(duelTxt ? [duelTxt] : []).concat(vsTxt, G.passed ? [`🏃 Rebasaste a ${G.passed} corredor${G.passed > 1 ? 'es' : ''}`] : []).map((t) => `<p class="ts"><b>${t}</b></p>`).join('')}
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+        <button id="tShare" class="ebtn">📸 FOTO</button>${REC ? '<button id="tVid" class="ebtn" disabled>🎬 VIDEO…</button>' : ''}
+        ${res && id !== 'demo' ? '<button id="tDuel" class="ebtn">⚔️ RETAR A UN AMIGO</button>' : ''}</div>
       ${more ? `<button id="tAgain" class="ebtn big">🏃 JUGAR OTRO (te quedan ${left} hoy)</button>` : '<p class="ts">Ya jugaste tus 3 tramos de hoy</p>'}
       <button id="tBack" class="ebtn">VOLVER A LA CARRERA</button></div>`;
     document.getElementById('tBack').onclick = () => { close(); loadEN(); select(r.user); };
     if (more) document.getElementById('tAgain').onclick = () => { close(); openTramo(); };
     document.getElementById('tShare').onclick = () => tramoShare(r, res ? res.minutes : mins, G, shot);
+    const pm = res ? res.minutes : mins, vb = document.getElementById('tVid');
+    if (vb) { const ok = () => { vb.disabled = false; vb.textContent = '🎬 VIDEO'; vb.onclick = () => shareFile(REC.blob, 'tramo-turbo.' + REC.ext, `Mi sprint en el ⚡ TRAMO TURBO: +${pm} min. ¿Me ganas? https://lagranvuelta.com @lagranvuelta_`); };
+      if (REC.blob) ok(); else REC.ready = ok; }
+    const db = document.getElementById('tDuel');
+    if (db) db.onclick = async () => { const url = `https://lagranvuelta.com/?reto=${id}`, text = `⚔️ Te reto en el TRAMO TURBO de La Gran Vuelta: hice ${pm} min. Si me ganas te llevas +10 min 👉`;
+      if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(text + ' ' + url); toast('⚔️ Link del reto copiado: mándaselo a tu amigo por DM', 5000); } catch (e) { prompt('Manda este link a tu amigo:', url); } };
     loadEN();
   }
 }
@@ -3099,6 +3214,7 @@ async function loadEnergy() {
   try { predData = await rpc('lgv_prediction', { p_token: token || null }); } catch (e) { predData = null; }
   await loadDaily();
   try { TOP = await rpc('lgv_top_tramos', { p_token: token || null }); } catch (e) { TOP = null; }
+  try { WEEK = await rpc('lgv_top_week', {}); } catch (e) { WEEK = null; }
   const ready = meState && !meState.today, b = $('vEnergy');
   b.classList.toggle('ready', !!ready || !!(predData && predData.open && !predData.open.mine && meState));
   b.textContent = ready ? '⚡ ¡RECARGA LISTA!' : '⚡ ENERGÍA';
