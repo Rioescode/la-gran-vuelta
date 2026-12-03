@@ -2339,10 +2339,9 @@ function tramoBuild() {
       add(cube, M.rib1, -0.12, 0.45, 0, 0.13, 0.5, 0.04); add(cube, M.rib2, 0.12, 0.45, 0, 0.13, 0.5, 0.04); }
     else { add(G3.bottle, M.water, 0, 0, 0, 1, 1, 1, 1.08); add(G3.neck, M.water, 0, 0.39, 0); add(G3.capG, M.cap, 0, 0.5, 0); }
     sc.add(g); return g; };
-  // 👻 ghosts: your best run (blue) and today's #1 (gold), see-through
-  const ghost = (col) => { const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, depthWrite: false });
-    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 1.0, 4, 10), mat); b.position.y = 1.05; g.add(b);
-    const h = new THREE.Mesh(ball, mat); h.scale.setScalar(0.34); h.position.y = 2.05; g.add(h); g.visible = false; sc.add(g); return g; };
+  // 👻 ghosts: your best run (blue), today's #1 (gold), your challenger (red). Each one is that player's own chibi (t3GhostDress),
+  // see-through in the ghost's colour with a glowing outline, a halo and a wispy trail; this is just the empty holder.
+  const ghost = (col) => { const g = new THREE.Group(); g.userData.col = col; g.visible = false; sc.add(g); return g; };
   const bubble = new THREE.Mesh(ball, M.shield); bubble.scale.setScalar(1.35); bubble.visible = false; sc.add(bubble);
   const T = { ren, sc, cam, land, track, lane, deck, P, skyMat, items: new Map(), runner: null, look: '', mk, W: 1, H: 1, bubble, rivals: [],
     ghosts: { me: ghost(0x7FD3FF), top: ghost(0xFFD23F), duel: ghost(0xFF5A5A) },
@@ -2360,6 +2359,30 @@ function t3Runner(r) {
   g.position.set(0, 0, 0); g.quaternion.identity(); g.rotation.set(0, Math.PI, 0); g.scale.setScalar(0.78);
   (g.userData.puffs || []).forEach((m) => (m.visible = false)); (g.userData.detail || []).forEach((d) => (d.visible = true));
   return g;
+}
+// 👻 a player's chibi turned into a ghost: translucent body tinted with the ghost colour, glowing outline, a halo and a trail
+const t3GlowTex = (() => { let t = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.35, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); t = new THREE.CanvasTexture(c); return t; }; })();
+function t3GhostDress(holder, user) {
+  const col = new THREE.Color(holder.userData.col);
+  while (holder.children.length) holder.remove(holder.children[0]);
+  let body = null;
+  try { const r = RUN.find((x) => x.user === user) || { user: user || '?', km: 0, pos: 999, last: 0, comments: 0 }; body = t3Runner(r); } catch (e) { body = null; }
+  if (body) {
+    body.traverse((o) => { if (!o.isMesh) return; const m = o.material = o.material.clone(); m.transparent = true; m.depthWrite = false;
+      if (m.side === THREE.BackSide) { m.color = col.clone(); m.opacity = 0.9; o.scale.multiplyScalar(1.04); }               // the ink outline becomes a glowing rim
+      else { if (m.color) m.color.lerp(col, 0.6); m.opacity = 0.5; if ('emissive' in m) { m.emissive = col.clone(); m.emissiveIntensity = 0.45; } } });
+    holder.add(body);
+  } else {                                                                                       // (no character data: the old simple ghost)
+    const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, depthWrite: false });
+    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 1.0, 4, 10), mat); b.position.y = 1.05; holder.add(b);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat); h.scale.setScalar(0.34); h.position.y = 2.05; holder.add(h); }
+  const sp = (o, y, z, sc) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t3GlowTex(), color: col, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending }));
+    s.position.set(0, y, z); s.scale.set(sc, sc * 1.25, 1); holder.add(s); return s; };
+  const halo = sp(0.55, 1.2, -0.05, 3.2);
+  const trail = [0, 1, 2, 3].map((i) => sp(0.32 - i * 0.07, 1.1 - i * 0.05, 0.9 + i * 0.85, 1.9 - i * 0.3));    // behind the ghost = towards the camera (+z)
+  holder.userData = { ...holder.userData, user, body, halo, trail };
 }
 function t3Stride(g, d, air) {
   const u = g.userData, a = Math.sin(d * 0.75 + u.phase);
@@ -2473,7 +2496,12 @@ function tramoFrame(T, G) {
     const f = G.t * 10, i = Math.min(gh.n - 1, Math.floor(f)), j = Math.min(gh.n - 1, i + 1), z = -(gh.dist[i] + (gh.dist[j] - gh.dist[i]) * (f - i) - d);
     if (z > 6 || z < -160) continue;
     const ln = gh.s[i].lane + (gh.s[j].lane - gh.s[i].lane) * Math.min(1, (f - i) * 2);
-    m.visible = true; gh.show = true; m.position.set((ln - 1) * 2.2 + (k === 'top' ? 0.3 : k === 'duel' ? 0 : -0.3), gh.s[i].air ? 0.85 : Math.abs(Math.sin(now * 12)) * 0.08, z);
+    if (!m.userData.body && !m.userData.halo || m.userData.user !== gh.user) t3GhostDress(m, gh.user);
+    const U = m.userData, air = !!gh.s[i].air, pul = 0.5 + 0.5 * Math.sin(now * 5 + (k === 'top' ? 1 : k === 'duel' ? 2 : 0));
+    m.visible = true; gh.show = true; m.position.set((ln - 1) * 2.2 + (k === 'top' ? 0.3 : k === 'duel' ? 0 : -0.3), (air ? 0.85 : 0.18 + Math.sin(now * 3 + i) * 0.06), z);   // floats a little above the track
+    if (U.body) t3Stride(U.body, gh.dist[i] * 1.6 + now * 0.5, air);
+    if (U.halo) { U.halo.material.opacity = 0.35 + 0.25 * pul; U.halo.scale.set(3 + 0.3 * pul, 3.75 + 0.35 * pul, 1); }
+    (U.trail || []).forEach((s, q) => { s.position.x = Math.sin(now * 4 + q * 0.9) * 0.18; s.material.opacity = (0.3 - q * 0.065) * (0.8 + 0.2 * pul); });
     t3V.set(m.position.x, m.position.y + 2.7, z).project(T.cam); gh.sx = (t3V.x + 1) / 2; gh.sy = (1 - t3V.y) / 2; }
   T.ren.render(T.sc, T.cam);
 }
@@ -2566,17 +2594,17 @@ function runTramo(r, id, left) {
     combo: 0, mult: 1, best: 0, shake: 0, goldT: 10 + RND() * 22, gold: false, pops: [], rec: '', recN: 0, ghosts: {}, stepD: 0, beepN: first ? 6 : 4, place: '',
     ease: 0, powers: 0, magnet: 0, shield: false, rocket: 0, passed: 0, first, special: dow === 'Sat' ? 'noche' : dow === 'Sun' ? 'lluvia' : '' };
   const duel = r.user === me ? duelGet() : null;
-  if (duel && duel.user !== r.user) rpc('lgv_duel', { p_id: duel.id }).then((d) => { if (d && d.ghost) G.ghosts.duel = ghostOf(d.ghost, d.minutes, `⚔️ @${d.username} · ${d.minutes} min`); }).catch(() => {});
+  if (duel && duel.user !== r.user) rpc('lgv_duel', { p_id: duel.id }).then((d) => { if (d && d.ghost) G.ghosts.duel = ghostOf(d.ghost, d.minutes, `⚔️ @${d.username} · ${d.minutes} min`, d.username); }).catch(() => {});
   if (id === 'demo') { window.__G = G; if (window.__SP !== undefined) G.special = window.__SP; }                                  // (demo only: to inspect the stretch)
   // 👻 ghosts: 2 letters per 0.1 s (lane+jump, speed) → replayed next to you
-  const ghostOf = (str, m, label) => { if (!str || str.length < 40) return null; const gs = [], dist = []; let acc = 0;
+  const ghostOf = (str, m, label, user) => { if (!str || str.length < 40) return null; const gs = [], dist = []; let acc = 0;
     for (let i = 0; i + 1 < str.length; i += 2) { const a = str.charCodeAt(i) - 97, v = parseInt(str[i + 1], 36) || 0; gs.push({ lane: Math.max(0, Math.min(2, a >> 1)), air: a & 1 }); dist.push(acc); acc += v * 0.1; }
-    return { s: gs, dist, n: gs.length, m, label }; };
-  try { const mine = JSON.parse(localStorage.getItem('lgv_ghost_' + r.user) || 'null'); if (mine) G.ghosts.me = ghostOf(mine.g, mine.m, `👻 TU RÉCORD · ${mine.m} min`); } catch (e) {}
+    return { s: gs, dist, n: gs.length, m, label, user }; };
+  try { const mine = JSON.parse(localStorage.getItem('lgv_ghost_' + r.user) || 'null'); if (mine) G.ghosts.me = ghostOf(mine.g, mine.m, `👻 TU RÉCORD · ${mine.m} min`, r.user); } catch (e) {}
   // from the database: today's #1 and your best ever (on any phone or computer where you're verified); the phone copy is only a backup
   rpc('lgv_ghost_top', { p_token: (r.user === me && token) || null }).then((t) => { if (!t) return;
-    if (t.ghost && t.username !== r.user) G.ghosts.top = ghostOf(t.ghost, t.minutes, `👑 @${t.username} · ${t.minutes} min`);
-    const m = t.mine; if (m && m.ghost && (!G.ghosts.me || m.minutes >= G.ghosts.me.m)) G.ghosts.me = ghostOf(m.ghost, m.minutes, `👻 TU RÉCORD · ${m.minutes} min`); }).catch(() => {});
+    if (t.ghost && t.username !== r.user) G.ghosts.top = ghostOf(t.ghost, t.minutes, `👑 @${t.username} · ${t.minutes} min`, t.username);
+    const m = t.mine; if (m && m.ghost && (!G.ghosts.me || m.minutes >= G.ghosts.me.m)) G.ghosts.me = ghostOf(m.ghost, m.minutes, `👻 TU RÉCORD · ${m.minutes} min`, r.user); }).catch(() => {});
   SND.wake();
   const sb = document.getElementById('tramoSnd'); sb.textContent = SND.on ? '🔊' : '🔇';
   sb.onclick = (e) => { e.stopPropagation(); sb.textContent = SND.toggle() ? '🔊' : '🔇'; };
@@ -2705,7 +2733,7 @@ function runTramo(r, id, left) {
     document.getElementById('tramoFill').style.width = G.imp + '%';
     document.getElementById('tramoMin').textContent = `≈ ${m} min a 60 km/h`;
     document.getElementById('tramoCans').textContent = `⚡ ×${G.cans}`;
-    if (REC) { if (!G.recOn && G.t >= TLEN - 6 && !G.done) { G.recOn = true; REC.start(); } REC.frame(); }
+    if (REC) { if (!G.recOn && G.t >= TLEN - 15 && !G.done) { G.recOn = true; REC.start(); } REC.frame(); }
   };
   const loop = (now) => { const dt = Math.min(TEST || location.hash === '#tramodemo' ? 1 : 0.05, (now - last) / 1000); last = now; if (!G.done) step(dt); draw(); if (TR.on) raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
