@@ -445,6 +445,17 @@
     #card #sprintBtn { order:11; grid-column:auto; padding:7px 4px; border:3px solid var(--ink); border-radius:11px; box-shadow:0 3px 0 var(--ink); font-size:10px; }
     #card .mine { order:12; font-size:12px; padding:4px 8px; } #card .iam { order:13; font-size:12px; padding:7px; border-width:3px; box-shadow:0 3px 0 var(--ink); }
   }
+  /* 🎮 VERLO CORRER on a phone = a game screen: only what you play with (runner, ☰, FICHA, TURBO, the three views) */
+  @media (max-width: 760px) {
+    body.m-run #top, body.m-run #search, body.m-run #sugg, body.m-run #board, body.m-run #radar, body.m-run #near, body.m-run #views,
+    body.m-run #bottom #boost, body.m-run #bottom #lookBtn, body.m-run #bottom #ctx, body.m-run #bottom #cta, body.m-run #clean, body.m-run .lbl.nextstop { display:none !important; }
+    body.m-run #bottom #hud { position:fixed; top:8px; left:8px; right:56px; bottom:auto; transform:none; justify-content:flex-start !important; }
+    body.m-run #bottom #watch { font-size:12px; padding:3px 4px; }
+    body.m-run #bottom #watch span { max-width:56vw; overflow:hidden; text-overflow:ellipsis; padding:0 6px; }
+    body.m-run #bottom #playBtn { font-size:15px; padding:10px 22px; margin:0 0 8px; }
+    body.m-run #bottom #dock { padding:2px; } body.m-run #bottom #dock button { padding:5px 4px; }
+    body.m-run #cardTab { top:50px !important; bottom:auto !important; }
+  }
 </style>
 </head>
 <body class="intro">
@@ -1951,14 +1962,16 @@ function stateTxt(r) {
 // 🚀 the sprint button, on your own runner's card
 function sprintBtn(r) {
   const b = document.getElementById('sprintBtn'); if (!b) return;
-  b.style.display = !me || me === r.user ? 'block' : 'none';         // not verified: shown on every card, and asks to verify
-  if (me !== r.user) { b.disabled = false; b.textContent = '🚀 SPRINT · quema 50 h → 1 h a 120 km/h'; return; }
-  const sp = sprintNow(r), left = tankLeft(r) / 60;
-  b.disabled = !!sp || sprintToday(r) || left < SPRINT_H;
+  const mine = me && RUN.find((x) => x.user === me);                  // verified: the sprint is always YOUR runner's, on every card
+  b.style.display = 'block';
+  if (!mine) { b.disabled = false; b.textContent = '🚀 SPRINT · quema 50 h → 1 h a 120 km/h'; return; }
+  const tag = mine === r ? '🚀 SPRINT' : `🚀 MI SPRINT (@${me})`;
+  const sp = sprintNow(mine), left = tankLeft(mine) / 60;
+  b.disabled = !!sp || sprintToday(mine) || left < SPRINT_H;
   b.textContent = sp ? `🚀 EN SPRINT · quedan ${Math.max(1, Math.round(sp[1] - nowMin()))} min`
-    : sprintToday(r) ? '🚀 Sprint de hoy ya usado · mañana otro'
-    : left < SPRINT_H ? `🚀 SPRINT · te faltan ${Math.ceil(SPRINT_H - left)} h de tanque`
-    : '🚀 SPRINT · quema 50 h → 1 h a 120 km/h';
+    : sprintToday(mine) ? '🚀 Sprint de hoy ya usado · mañana otro'
+    : left < SPRINT_H ? `${tag} · te faltan ${Math.ceil(SPRINT_H - left)} h de tanque`
+    : `${tag} · quema 50 h → 1 h a 120 km/h`;
 }
 async function doSprint() {
   if (!me || !token) { toast('🔒 Para usar el 🚀 SPRINT primero verifica que este corredor eres tú', 4500); document.getElementById('iam').click(); return; }
@@ -1978,7 +1991,7 @@ async function doSprint() {
 }
 // 🚀 news: who is sprinting right now (once per sprint)
 function sprintNews() {
-  const now = RUN.map((r) => [r, sprintNow(r)]).filter(([, g]) => g && !sprintNews.seen.has(r.user + '|' + Math.round(g[0])));
+  const now = RUN.map((r) => [r, sprintNow(r)]).filter(([r, g]) => g && !sprintNews.seen.has(r.user + '|' + Math.round(g[0])));
   now.forEach(([r, g]) => sprintNews.seen.add(r.user + '|' + Math.round(g[0])));
   if (now.length) toast(now.length === 1 ? `🚀 @${now[0][0].user} quemó ${SPRINT_H} horas de su tanque: ¡va a ${SPRINT_KMH} km/h!`
     : `🚀 ${now.length} corredores en SPRINT a ${SPRINT_KMH} km/h: ${now.slice(0, 3).map(([r]) => '@' + r.user).join(', ')}`, 6000);
@@ -2785,7 +2798,7 @@ let token = localStorage.getItem('lgv_token');
 { const qs = new URLSearchParams(location.search), k = qs.get('k'), u = (qs.get('u') || '').toLowerCase().replace(/^@+/, '');
   if (k && /^[0-9a-f-]{36}$/i.test(k) && /^[a-z0-9._]{1,30}$/.test(u)) {
     token = k; me = u; try { localStorage.setItem('lgv_token', k); localStorage.setItem('lgv_me', u); } catch (e) {}
-    showMe(); history.replaceState(null, '', location.pathname); setTimeout(() => toast(`✅ Entraste como @${u}`, 4000), 3000); } }
+    showMe(); history.replaceState(null, '', location.pathname); window.LGV_GO = u; setTimeout(() => toast(`✅ Entraste como @${u}`, 4000), 3000); } }
 function copyMyLink() {
   if (!token || !me) return toast('🔒 Primero verifica tu @', 3000);
   const link = `https://lagranvuelta.com/?k=${token}&u=${encodeURIComponent(me)}`;
@@ -3187,7 +3200,12 @@ worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpd
   // open the page: the whole world (the race around the planet); the 🎬 buttons take you down to the runners
   // and the race already plays 📺 EN VIVO (sped up) without moving the camera
   setTimeout(() => { if (!live && !replay) startLive(false, true); }, 600);
-  startIntro(); });
+  const go = window.LGV_GO && RUN.find((r) => r.user === window.LGV_GO);   // came from their personal link (DM): straight to their runner, running
+  if (go) { try { localStorage.setItem('lgv_seen', '1'); } catch (e) {} document.body.classList.remove('intro');
+    const down = (n) => { if (!live && n < 30) return setTimeout(() => down(n + 1), 300);
+      select(go.user); setMode('run'); updateWatch(); setTimeout(awayReport, 5000); };
+    setTimeout(() => down(0), 1500); }
+  else startIntro(); });
 </script>
 </body>
 </html>
