@@ -86,6 +86,63 @@ def energize(segs, windows):
     return segs
 
 
+# 👻 LA NOCHE DEL FANTASMA (creator, 2026-12-03): Saturday 5 Dec 2026, 8 to 10 pm Mexico City. The Fantasma appears just
+# behind the last runner and runs at 50 km/h. Whoever it reaches while WALKING is frozen 24 h (0 km/h) and then carries
+# on; the hours they had or earn meanwhile wait until then. Whoever is RUNNING when it passes survives. Runners who
+# joined in the 24 h before it are immune. Every runner it catches makes it 2 km/h faster (up to 150 km/h). Stateless: recomputed from the comments on every run (the page does the same live).
+NOCHE = {"s": 1796522400, "h": 2, "kmh": 50, "plus": 2, "max": 150, "back": 2, "freeze": 24 * HOUR, "immune": 24 * HOUR}
+
+
+def running_at(segs, t):
+    return any(g[0] <= t < g[1] and not (len(g) > 2 and g[2] == 0) for g in segs)
+
+
+def freeze(segs, f0, f1):
+    """Stops a runner from f0 to f1 (a [f0, f1, 0] stretch = 0 km/h). Running stretches that fell inside move after f1."""
+    out, cur, put = [], f1, False
+    for g in segs:
+        s, e, rest = g[0], g[1], list(g[2:])
+        if e <= f0:
+            out.append(g); continue
+        if s < f0:
+            out.append([s, f0, *rest]); s = f0
+        if not put:
+            out.append([f0, f1, 0]); put = True
+        st = max(s, cur)
+        out.append([st, st + (e - s), *rest]); cur = st + (e - s)
+    if not put:
+        out.append([f0, f1, 0])
+    return out
+
+
+def noche_fantasma(allsegs, now, t0):
+    """Runs the night minute by minute; freezes whoever the Fantasma reached while walking. Returns what happened."""
+    N = NOCHE; S = N["s"]
+    if now < S:
+        return {}
+    k = lambda u, t: km_at(allsegs[u], t) - (km_at(allsegs[u], t0) if t0 else 0.0)
+    elig = [u for u, sg in allsegs.items() if sg and sg[0][0] <= S - N["immune"]]
+    if not elig:
+        return {}
+    at_s = {u: k(u, S) for u in elig}
+    g0 = max(0.0, min(at_s.values()) - N["back"])
+    left = {u for u in elig if at_s[u] <= g0 + N["max"] * N["h"]}   # nobody further ahead can be reached
+    caught, g = [], g0
+    for i in range(1, N["h"] * 60 + 1):
+        t = S + 60 * i
+        if t > now:
+            break
+        g += min(N["max"], N["kmh"] + N["plus"] * len(caught)) / 60   # minute by minute: faster with every catch
+        for u in sorted(left):
+            if g >= k(u, t):
+                left.discard(u)
+                if not running_at(allsegs[u], t):
+                    caught.append([u, t])
+    for u, t in caught:
+        allsegs[u] = freeze(allsegs[u], t, t + N["freeze"])
+    return {"s": S, "e": S + N["h"] * HOUR, "kmh": N["kmh"], "plus": N["plus"], "max": N["max"], "g0": round(g0, 3), "freeze": N["freeze"], "caught": caught}
+
+
 def load_env():
     env = {}
     f = HERE / ".env"
@@ -537,16 +594,22 @@ def standings(src, since, exclude, store, full=False):
     allsegs = {u: energize(fill_tank([], stamps[u], sprints.get(u.lower(), ())), energy.get(u.lower(), ())) for u in per}
     season = season_update(allsegs, now, save=not isinstance(store, MemoryStore))   # 🏛️ may close the season (hall of fame)
     t0 = season.get("t0") or 0
+    try:   # 👻 la noche del fantasma
+        make_data.NOCHE.clear(); make_data.NOCHE.update(noche_fantasma(allsegs, now, t0))
+        if make_data.NOCHE:
+            print(f"Noche del Fantasma: salió en el km {make_data.NOCHE['g0']:.1f}, atrapados {len(make_data.NOCHE['caught'])}")
+    except Exception as e:   # never let the event stop the race
+        print(f"Noche del Fantasma: falló ({e})"); make_data.NOCHE.clear()
     out = []
     for u, vs in per.items():
         n, segs = sum(vs), allsegs[u]
         km = km_at(segs, now) - (km_at(segs, t0) if t0 else 0.0)
-        ran = sum(max(0, min(g[1], now) - max(g[0], t0)) for g in segs) / HOUR
+        ran = sum(max(0, min(g[1], now) - max(g[0], t0)) for g in segs if not (len(g) > 2 and g[2] == 0)) / HOUR
         row = {"user": u, "comments": n, "hours": n + bonus_h.get(u, 0) + share_h.get(u, 0) + ht_h.get(u, 0), "km": int(km), "run_km": int(ran * RUN_KMH),
-               "walk_km": int(km - ran * RUN_KMH), "tank_h": round(max(0, segs[-1][1] - now) / HOUR, 1),
+               "walk_km": int(km - ran * RUN_KMH), "tank_h": round(sum(max(0, g[1] - max(g[0], now)) for g in segs if not (len(g) > 2 and g[2] == 0)) / HOUR, 1),
                "since": iso(min(x if isinstance(x, int) else x[0] for x in stamps[u])), "last": vs[-1], "segs": segs,
                "bonus_h": bonus_h.get(u, 0), "sprints": sum(len(g) > 2 and g[2] >= SPRINT_X for g in segs),
-               "energy_min": int(sum(g[1] - g[0] for g in segs if len(g) > 2 and g[2] < SPRINT_X) // 60)}
+               "energy_min": int(sum(g[1] - g[0] for g in segs if len(g) > 2 and 0 < g[2] < SPRINT_X) // 60)}
         row.update({f"v{i + 1}": v for i, v in enumerate(vs)})
         out.append(row)
     out.sort(key=lambda r: (-r["km"], r["since"]))  # empate: quien entró antes

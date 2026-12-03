@@ -24,6 +24,8 @@ MEDAL_PLACES = [(314, "VERACRUZ"), (994, "MÉRIDA"), (1750, "LA HABANA"), (2803,
 TURBOS = []
 # 🏛️ temporada actual (ig_sync.py la llena desde seasons.json): {"n": 1, "t0": inicio en segundos o None, "hall": [...]}
 SEASON = {}
+# 👻 La Noche del Fantasma (ig_sync.py la llena): {"s", "e", "kmh", "g0", "freeze", "caught": [[@, t], ...]} en segundos
+NOCHE = {}
 
 
 def run_pieces(a, b):
@@ -43,7 +45,10 @@ def pieces(segs):
         s, e = g[0], g[1]
         if s > t:
             out.append((t, s, WALK_KMH))
-        if len(g) > 2:
+        if len(g) > 2 and g[2] == 0:   # 👻 frozen by the Fantasma: 0 km/h
+            if e > max(s, t):
+                out.append((max(s, t), e, 0))
+        elif len(g) > 2:
             out.extend((p, q, max(v, RUN_KMH * g[2])) for p, q, v in run_pieces(max(s, t), e))
         else:
             out.extend(run_pieces(max(s, t), e))
@@ -68,6 +73,8 @@ def reached_at(segs, k):
     """Instante (segundos epoch) en que llegó al km k."""
     km = 0.0
     for a, b, v in pieces(segs):
+        if not v:
+            continue
         step = v * (b - a) / 3600
         if km + step >= k:
             return a + (k - km) / v * 3600
@@ -123,6 +130,9 @@ def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None
     if SEASON:  # 🏛️ temporada y salón de la fama (en minutos, como los segs)
         out["season"] = {"n": SEASON.get("n", 1), "t0": int(SEASON["t0"] // 60) if SEASON.get("t0") else None}
         out["hall"] = [{"n": h["n"], "end": int(h["end"] // 60), "top": h["top"]} for h in SEASON.get("hall", [])]
+    if NOCHE:  # 👻 la noche del fantasma: dónde salió y a quién atrapó (en minutos, como los segs)
+        out["noche"] = {"s": NOCHE["s"] // 60, "e": NOCHE["e"] // 60, "kmh": NOCHE["kmh"], "plus": NOCHE["plus"], "max": NOCHE["max"], "g0": NOCHE["g0"],
+                        "freeze": NOCHE["freeze"] // 60, "caught": [[u, t // 60] for u, t in NOCHE["caught"]]}
     if latest:  # link al video más reciente (ahí se comenta el código para verificarse)
         out["latest"] = latest
     if updated:  # solo los datos de Instagram dicen "actualizado hace…"; los conteos a mano no

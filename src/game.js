@@ -38,6 +38,7 @@ const turboNow = () => { const t = nowMin(); return TURBOS.find(([s, e]) => t >=
 var SEASON = window.LGV.season || { n: 1, t0: null }, HALL = window.LGV.hall || [];
 function kmAt(r, t) {                                        // km of THIS season (the whole race if there is no season start yet)
   if (r.fant) return fantKm(t);
+  if (r.noche) return nocheKm(t) || 0;
   if (!r.segs && !r.since) return r.km;
   const k = kmAbs(r, t); if (!SEASON.t0) return k;
   if (r.k0s !== r.segs || r.k0 == null) { r.k0 = kmAbs(r, SEASON.t0); r.k0s = r.segs; }
@@ -49,6 +50,7 @@ function kmAbs(r, t) {
   for (const [s, e, x] of r.segs) {
     if (t <= at) break;
     if (s > at) { km += (Math.min(t, s) - at) / 60 * WALK_KMH; at = s; }
+    if (x === 0) { at = Math.max(at, e); continue; }                                                   // 👻 frozen by the Fantasma
     if (t > at) { const X = x || 1, dt = Math.min(t, e) - at, tm = turboMin(at, Math.min(t, e));   // x: 🚀 sprint 3, ⚡ energized 1.5
       km += ((dt - tm) * X + tm * Math.max(2, X)) / 60 * RUN_KM; }                                     // ❤️ turbo x2: the higher speed wins
     at = Math.max(at, e);
@@ -56,14 +58,33 @@ function kmAbs(r, t) {
   if (t > at) km += (t - at) / 60 * WALK_KMH;
   return km;
 }
-const tankLeft = (r) => (r.segs ? Math.max(0, r.segs[r.segs.length - 1][1] - nowMin()) : 0); // minutes
-const isRunning = (r) => tankLeft(r) > 0;
+// 👻 LA NOCHE DEL FANTASMA (creator, 2026-12-03; same rules as NOCHE in ig_sync.py): Saturday 5 Dec, 8 to 10 pm Mexico City.
+// The Fantasma appears 2 km behind the last runner (whoever joined in the 24 h before is immune) and runs at 50 km/h, +2 km/h
+// for every runner it catches (up to 150). Whoever it reaches while WALKING is frozen 24 h ([t, t+1440, 0] in segs) and then
+// carries on. The bot makes it official every 10 min (LGV.noche + the frozen stretch); in between the page catches live.
+var NOCHE = Object.assign({ s: 29942040, e: 29942160, kmh: 50, plus: 2, max: 150, back: 2, freeze: 1440, immune: 1440, g0: null, caught: [] }, window.LGV.noche || {});
+if (location.hash === '#nochedemo') { const n = Math.floor(Date.now() / 60000); Object.assign(NOCHE, { s: n - 60, e: n + 60, g0: null, caught: [] }); }
+function nocheOn(t = nowMin()) { return t >= NOCHE.s && t < NOCHE.e; }
+function frozenAt(r, t = nowMin()) { return r && r.segs ? r.segs.find((g) => g[2] === 0 && t >= g[0] && t < g[1]) || null : null; }
+function runningAt(r, t) { return !!(r.segs && r.segs.some((g) => g[2] !== 0 && t >= g[0] && t < g[1])); }
+function freezeSegs(segs, f0, f1) {                          // same as freeze() in ig_sync.py: running stretches inside move after f1
+  const out = []; let cur = f1, put = false;
+  for (const g of segs) { let [s, e, ...rest] = g;
+    if (e <= f0) { out.push(g); continue; }
+    if (s < f0) { out.push([s, f0, ...rest]); s = f0; }
+    if (!put) { out.push([f0, f1, 0]); put = true; }
+    const st = Math.max(s, cur); out.push([st, st + (e - s), ...rest]); cur = st + (e - s); }
+  if (!put) out.push([f0, f1, 0]);
+  return out;
+}
+const tankLeft = (r) => (r.segs ? r.segs.reduce((m, g) => m + (g[2] === 0 ? 0 : Math.max(0, g[1] - Math.max(g[0], nowMin()))), 0) : 0); // minutes
+const isRunning = (r) => (r.noche ? nocheOn() : tankLeft(r) > 0 && !frozenAt(r));
 // 🚀 SPRINT: burn 50 hours of the tank to run 1 hour at 120 km/h (once a day, Mexico City time)
 const SPRINT_H = 50, SPRINT_KMH = 120;
 const sprintNow = (r, t = nowMin()) => (r.segs ? r.segs.find((g) => g[2] >= 3 && t >= g[0] && t < g[1]) || null : null);
 const cdmxDay = (min) => new Date(min * 60000 - 6 * 3600000).toISOString().slice(0, 10);
 const sprintToday = (r) => !!(r.segs && r.segs.some((g) => g[2] >= 3 && cdmxDay(g[0]) === cdmxDay(nowMin())));
-const speedTxt = (r) => (sprintNow(r) ? ' · 🚀 120 km/h' : isRunning(r) ? (turboNow() ? ' · 🔥 80 km/h' : energyNow(r) ? ' · ⚡ 60 km/h' : ' · 40 km/h') : ' · 10 km/h');
+const speedTxt = (r) => (frozenAt(r) ? ' · 👻 ATRAPADO' : sprintNow(r) ? ' · 🚀 120 km/h' : isRunning(r) ? (turboNow() ? ' · 🔥 80 km/h' : energyNow(r) ? ' · ⚡ 60 km/h' : ' · 40 km/h') : ' · 10 km/h');
 const fmtLeft = (m) => { const h = Math.floor(m / 60), d = Math.floor(h / 24);
   return d >= 1 ? `${d} d ${h % 24} h` : h >= 1 ? `${h} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`; };
 // live ranking: by km right now (ties: who entered first)
@@ -644,7 +665,95 @@ try { FANT.km = fantKm(); fantG = makeRunner(FANT, true);
   const d = document.createElement('div'); d.className = 'lbl fant'; const o = new CSS2DObject(d); o.position.set(0, 3.2, 0); fantG.add(o); fantG.userData.label = o;
   const upd = () => { FANT.km = fantKm(); if (!live && !replay) placeRunner(fantG); d.textContent = '👻 EL FANTASMA · ' + fmt(FANT.km) + ' km'; };
   setTimeout(upd, 0); setInterval(upd, 2000); } catch (e) { console.error('fantasma', e); }
-function fantLine(r) { const d = kmNow(r) - fantKm(); return d >= 0 ? `👻 Le gana al Fantasma por ${kmTxt(d)}` : `👻 <b>ATRAPADO</b>: el Fantasma le lleva ${kmTxt(-d)}`; }
+// ---------------------------------------------------------------- 👻 LA NOCHE DEL FANTASMA: the ghost on the globe, live catches, chip and card
+var CAUGHT = new Map(NOCHE.caught.map(([u, t]) => [u, t]));
+const NTRACK = [], NOCHE_LOAD = nowMin(), NOCHE_R = { user: 'EL FANTASMA', pos: 999, comments: 0, km: 0, last: 0, segs: null, noche: true };
+let nocheLeft = null, nocheGr = null;
+const nocheV = (n) => Math.min(NOCHE.max, NOCHE.kmh + NOCHE.plus * n);
+const nocheBefore = (t) => { let n = 0; for (const x of CAUGHT.values()) if (x < t) n++; return n; };
+const nocheSpeed = (t = nowMin()) => nocheV(nocheBefore(Math.floor(Math.min(t, NOCHE.e))));
+function nocheG0() {
+  if (NOCHE.g0 != null) return NOCHE.g0;
+  let m = Infinity; for (const r of RUN) if (r.segs && r.segs[0][0] <= NOCHE.s - NOCHE.immune) m = Math.min(m, kmAt(r, NOCHE.s));
+  return m < Infinity ? (NOCHE.g0 = Math.max(0, m - NOCHE.back)) : null;
+}
+function nocheKm(t = nowMin()) {                             // NTRACK[i] = its km at minute s+i; in between at its current speed
+  if (!NTRACK.length) return null; const x = Math.min(t, NOCHE.e) - NOCHE.s, i = Math.max(0, Math.min(NTRACK.length - 1, Math.floor(x)));
+  return NTRACK[i] + nocheV(nocheBefore(NOCHE.s + i + 1)) * Math.max(0, Math.min(1, x - i)) / 60;
+}
+function nocheTick() { try {
+  const now = Math.min(nowMin(), NOCHE.e); if (now < NOCHE.s) return;
+  if (!NTRACK.length) { const g0 = nocheG0(); if (g0 == null) return; NTRACK.push(g0); }
+  const bot = window.LGV.noche && nowMin() > NOCHE.e + 15;    // well after the end, only the bot's list counts
+  if (!nocheLeft) { const reach = NTRACK[0] + NOCHE.max * (NOCHE.e - NOCHE.s) / 60;
+    nocheLeft = RUN.filter((r) => r.segs && r.segs[0][0] <= NOCHE.s - NOCHE.immune && !CAUGHT.has(r.user) && kmAt(r, NOCHE.s) <= reach); }
+  while (NOCHE.s + NTRACK.length <= now) {                   // minute by minute, exactly like the bot
+    const t = NOCHE.s + NTRACK.length, g = NTRACK[NTRACK.length - 1] + nocheV(nocheBefore(t)) / 60; NTRACK.push(g);
+    nocheLeft = nocheLeft.filter((r) => { if (CAUGHT.has(r.user)) return false; if (g < kmAt(r, t)) return true;
+      if (!bot && !runningAt(r, t)) nocheCatch(r, t); return false; });
+  }
+} catch (e) { console.error('noche', e); } }
+function nocheCatch(r, t) {
+  CAUGHT.set(r.user, t); r.segs = freezeSegs(r.segs, t, t + NOCHE.freeze); r.km = kmNow(r);
+  const g = runners.find((x) => x.userData.r === r); if (g) g.userData.running = false;
+  if (t < NOCHE_LOAD - 2) return;                             // catches found while loading the page: no noise
+  if (r.user === me) aviso(1, 'card', () => openNoche(), { ttl: 600000 });
+  else avisoToast(4, `👻 ¡El Fantasma atrapó a @${r.user}! Ahora va a ${nocheSpeed()} km/h`, 3500);
+}
+function nocheGlobe() { try {
+  const on = nocheOn() && NTRACK.length > 0;
+  if (on && !nocheGr) { nocheGr = makeRunner(NOCHE_R); nocheGr.userData.running = true;
+    nocheGr.traverse((m) => { if (m.isMesh && m.material && m.material.color && m.material.side !== THREE.BackSide && !nocheGr.userData.eyes.includes(m)) {
+      m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0xE6E2FF), 0.8); m.material.transparent = true; m.material.opacity = 0.82; } });
+    nocheGr.userData.base *= 1.8; nocheGr.scale.setScalar(nocheGr.userData.base);
+    const d = document.createElement('div'); d.className = 'lbl noche'; const o = new CSS2DObject(d); o.position.set(0, 3.2, 0); nocheGr.add(o); nocheGr.userData.nlabel = o;
+    runners.push(nocheGr); }
+  if (!on && nocheGr) { globe.remove(nocheGr); runners.splice(runners.indexOf(nocheGr), 1); nocheGr = null; }
+  if (fantG) fantG.visible = !on;
+  if (nocheGr) { NOCHE_R.km = nocheKm(); nocheGr.userData.nlabel.element.textContent = `👻 EL FANTASMA · ${nocheSpeed()} km/h`; }
+} catch (e) { console.error('noche globe', e); } }
+function nocheLine(r) {
+  const n = nowMin(), f = frozenAt(r, n), near = n >= NOCHE.s - 3 * 1440 && n < NOCHE.e + 2 * 1440;
+  if (f) return `👻 <b>ATRAPADO</b> por el Fantasma · se suelta en ${fmtLeft(f[1] - n)}`;
+  if (!near) return '';
+  if (CAUGHT.has(r.user)) return '👻 Lo atrapó el Fantasma; ya sigue su camino';
+  if (!r.segs || r.segs[0][0] > NOCHE.s - NOCHE.immune) return n < NOCHE.e ? '👻 Es nuevo: el Fantasma no lo puede atrapar esta vez' : '';
+  if (nocheOn(n) && NTRACK.length) { const d = kmAt(r, n) - nocheKm(n);
+    return d > 0 ? `👻 El Fantasma viene <b>${kmTxt(d)}</b> atrás${isRunning(r) ? ' · va corriendo: si lo alcanza, se salva' : ' · <b>¡comenta para correr!</b>'}` : '👻 El Fantasma ya lo pasó: <b>se salvó</b>'; }
+  if (n < NOCHE.s) return '👻 Sábado 8 pm sale el Fantasma: llega con horas en el tanque';
+  return n < NOCHE.e + 1440 ? '👻 Se salvó del Fantasma' : '';
+}
+const nocheClock = (t) => new Date(t * 60000 - 6 * 3600000).toISOString().slice(11, 16);
+function openNoche() {
+  const n = nowMin(), on = nocheOn(n), mr = me && RUN.find((x) => x.user === me), list = [...CAUGHT].sort((a, b) => a[1] - b[1]);
+  const st = on ? `🔴 SUELTO · km ${fmt(nocheKm() || 0)} · ${nocheSpeed()} km/h · quedan ${fmtLeft(NOCHE.e - n)}`
+    : n < NOCHE.s ? `⏳ Sábado 5 a las 8 pm (hora de CDMX) · faltan ${fmtLeft(NOCHE.s - n)}` : `✅ Terminó · atrapó a ${list.length}`;
+  const mine = mr ? nocheLine(mr) : '';
+  document.getElementById('noBody').innerHTML = `<h2>👻 LA NOCHE DEL FANTASMA</h2>
+    <div class="esec"><b>${st}</b>${mine ? `<p class="small">Tú: ${mine}</p>` : ''}
+      <p class="small">El Fantasma sale <b>justo detrás del último lugar</b> y corre <b>2 horas</b> a <b>50 km/h</b>. <b>Cada corredor que atrapa lo hace 2 km/h más rápido</b> (hasta 150 km/h).</p>
+      <p class="small">🚶 Si te alcanza <b>caminando</b>, te <b>congela 24 horas</b>. Después sigues tu camino y tus horas te esperan.<br>🏃 Si te alcanza <b>corriendo</b>, te pasa de largo y te salvas: llega a las 8 con horas en el tanque.<br>🆕 Los que entraron en las 24 h antes están a salvo.</p></div>
+    ${on && nocheGr ? '<button class="ebtn" id="noGo">👻 VER AL FANTASMA</button>' : ''}
+    ${list.length ? `<div class="esec"><b>👻 Atrapados (${list.length})</b><ol class="lst">${list.map(([u, t]) => `<li data-go="${escH(u)}" class="${u === me ? 'me' : ''}"><span>@${escH(u)}</span><b>${nocheClock(t)}</b></li>`).join('')}</ol></div>` : ''}`;
+  const close = () => (document.getElementById('noche').style.display = 'none');
+  const go = document.getElementById('noGo'); if (go) go.onclick = () => { close(); try { stopTour(); stopLive(); } catch (e) {} if (nocheGr) flyTo(nocheGr.position); };
+  document.querySelectorAll('#noBody [data-go]').forEach((li) => (li.onclick = () => { close(); select(li.dataset.go); setMode('run'); }));
+  document.getElementById('noche').style.display = 'grid';
+}
+function updNocheChip() { try {
+  const el = document.getElementById('vNoche'), n = nowMin(), show = n >= NOCHE.s - 3 * 1440 && n < NOCHE.e + 2 * 1440;
+  el.style.display = show ? '' : 'none'; if (!show) return; const on = nocheOn(n); el.classList.toggle('live', on);
+  el.textContent = on ? `🔴 FANTASMA SUELTO · ${CAUGHT.size}` : n < NOCHE.s ? `👻 FANTASMA · ${fmtLeft(NOCHE.s - n)}` : `👻 ATRAPADOS · ${CAUGHT.size}`;
+} catch (e) {} }
+document.getElementById('vNoche').onclick = () => openNoche();
+document.getElementById('noX').onclick = () => (document.getElementById('noche').style.display = 'none');
+setTimeout(() => { nocheTick(); nocheGlobe(); updNocheChip(); }, 800);
+setInterval(() => { nocheTick(); nocheGlobe(); updNocheChip(); }, 5000);
+setTimeout(() => { try { const n = nowMin(), k = 'lgv_noche_' + cdmxDay(n);
+  if (nocheOn(n)) aviso(2, 'card', () => openNoche(), { ttl: 600000 });
+  else if (n >= NOCHE.s - 3 * 1440 && n < NOCHE.s && !localStorage.getItem(k)) { localStorage.setItem(k, 1);
+    avisoToast(3, '👻 Sábado 8 pm: LA NOCHE DEL FANTASMA. Si te alcanza caminando, te congela 24 h. Toca 👻 arriba', 6500); } } catch (e) {} }, 4000);
+function fantLine(r) { const nl = nocheLine(r); if (nl) return nl; const d = kmNow(r) - fantKm(); return d >= 0 ? `👻 Le gana al Fantasma por ${kmTxt(d)}` : `👻 <b>ATRAPADO</b>: el Fantasma le lleva ${kmTxt(-d)}`; }
 function beatFant(r) {                                       // was ahead of the fantasma at some moment (checked at every change of pace)
   if (!r.segs) return false; const now = nowMin();
   for (const g of r.segs) for (const t of [g[0], g[1]]) if (t <= now && t > FANT_T0 && kmAt(r, t) > fantKm(t) + 0.01) return true;
@@ -1484,6 +1593,7 @@ function stateTxt(r) {
   if (sp) return `🚀 SPRINT · 120 km/h · ${Math.max(1, Math.round(sp[1] - nowMin()))} min`;
   const en = isRunning(r) && energyNow(r);
   if (en) return `⚡ ENERGIZADO · 60 km/h · ${Math.max(1, Math.round(en[1] - nowMin()))} min`;
+  const fz = frozenAt(r); if (fz) return `👻 ATRAPADO · 0 km/h · ${fmtLeft(fz[1] - nowMin())}`;
   return isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 10 km/h';
 }
 // 🚀 the sprint button, on your own runner's card
@@ -1503,6 +1613,7 @@ function sprintBtn(r) {
 async function doSprint() {
   if (!me || !token) { toast('🔒 Para usar el 🚀 SPRINT primero verifica que este corredor eres tú', 4500); document.getElementById('iam').click(); return; }
   const r = RUN.find((x) => x.user === me); if (!r) return toast('🔒 Primero verifica tu @', 3000);
+  if (frozenAt(r)) return toast('👻 El Fantasma te tiene congelado: el sprint vuelve cuando te suelte', 4000);
   const left = tankLeft(r) / 60;
   if (left < SPRINT_H) return toast(`🚀 Necesitas ${SPRINT_H} h en el tanque (tienes ${Math.floor(left)} h)`, 4000);
   if (!confirm(`🚀 ¿Quemar ${SPRINT_H} horas de tu tanque para correr 1 hora a ${SPRINT_KMH} km/h?\n\nTe quedarán ${fmtLeft((left - SPRINT_H) * 60)} en el tanque. Solo puedes usar 1 sprint al día.`)) return;
@@ -1544,7 +1655,7 @@ const ENERGY_X = 1.5;
 const energyNow = (r, t = nowMin()) => (r.segs ? r.segs.find((g) => g[2] && g[2] < 3 && t >= g[0] && t < g[1]) || null : null);
 function applyBoostLocal(r, a, b, x = ENERGY_X) {          // the same as energize() in ig_sync.py, in minutes
   if (!r.segs) return; const out = [];
-  for (const g of r.segs) { const [s0, e0] = g, gx = g[2] || 1, lo = Math.max(s0, a), hi = Math.min(e0, b);
+  for (const g of r.segs) { if (g[2] === 0) { out.push(g); continue; } const [s0, e0] = g, gx = g[2] || 1, lo = Math.max(s0, a), hi = Math.min(e0, b);
     if (lo >= hi) { out.push(g); continue; }
     const keep = (p, q) => (gx === 1 ? [p, q] : [p, q, gx]);
     if (lo > s0) out.push(keep(s0, lo)); out.push([lo, hi, Math.max(gx, x)]); if (e0 > hi) out.push(keep(hi, e0)); }
@@ -1777,7 +1888,7 @@ setTimeout(checkRebases, 15000); setInterval(checkRebases, 5 * 60000);
 // 4 = which country · 5 = king of the day, hora turbo, flash race today · 6 = sprints · 7 = notifications.
 // On entering: at most 2 cards (and only 1 question). After that: 1 card every 5 minutes at most, except your big moments.
 const AV = { q: [], cards: 0, asks: 0, t0: Date.now(), lastCard: 0, lastBusy: 0, welcomed: false };
-const AV_CARDS = ['welcome', 'away', 'king', 'sprintNews', 'photo', 'flash', 'hall', 'resumen', 'career', 'hub', 'country', 'look', 'energy', 'how', 'ideas', 'modal', 'verify'];
+const AV_CARDS = ['welcome', 'away', 'king', 'sprintNews', 'photo', 'flash', 'hall', 'resumen', 'career', 'hub', 'country', 'look', 'energy', 'how', 'ideas', 'modal', 'verify', 'noche'];
 function avisoBusy(forToast) {
   if (document.hidden || document.body.classList.contains('intro') || (typeof TR !== 'undefined' && TR.on) || document.body.classList.contains('directo')) return true;
   if (G('tour') || G('ccAsk') || G('pushAsk')) return true;
@@ -2651,9 +2762,9 @@ function stepLive() {
     // (from space once a second is enough)
     live.near = camD > 3 ? [] : runners.filter((g) => Math.abs(kmAtT(g) - myKm) < 60 || g.position.distanceTo(camera.position) < reach);
     for (const g of runners) { const r = g.userData.r; placeRunner(g, kmAtT(g), t);
-      g.userData.running = r.segs ? r.segs.some(([a, b]) => t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; } }
+      g.userData.running = r.segs ? r.segs.some(([a, b, x]) => x !== 0 && t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; } }
   for (const g of live.near) { const r = g.userData.r; placeRunner(g, kmAtT(g), t);
-    g.userData.running = r.segs ? r.segs.some(([a, b]) => t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; }
+    g.userData.running = r.segs ? r.segs.some(([a, b, x]) => x !== 0 && t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; }
   // camera: zoom, turn and move it as you like. It only slides along with your runner when they reach the edge of
   // the shot, moving target and camera by the same amount, so your zoom and angle stay exactly as you left them.
   const P = live.g.position, up = P.clone().normalize(), east = Y.clone().cross(up).normalize(), north = Y.clone().addScaledVector(up, -up.y).normalize();
@@ -2722,7 +2833,7 @@ document.getElementById('vReplay').onclick = () => {
 function stepReplay() {
   const k = Math.min(1, Math.max(0, (performance.now() - replay.start) / replay.dur)), t = replay.t0 + 360 * k;
   for (const g of runners) { const r = g.userData.r, km = kmAt(r, t); placeRunner(g, km, t);
-    g.userData.running = r.segs ? r.segs.some(([s, e]) => t >= s && t < e) : false;
+    g.userData.running = r.segs ? r.segs.some(([s, e, x]) => x !== 0 && t >= s && t < e) : false;
     g.visible = !r.segs || t >= r.segs[0][0]; }
   const h = Math.round((360 - 360 * k) / 60);
   document.getElementById('clock').textContent = h > 0 ? `⏩ hace ${h} h` : '⏩ ahora';
@@ -3052,7 +3163,7 @@ function addHours(user, h) {
   const r = RUN.find((x) => x.user.toLowerCase() === user.toLowerCase()); if (!r) return;
   const t = nowMin(), add = h * 60;
   if (!r.segs) r.segs = [[t, t + add]];
-  else { const last = r.segs[r.segs.length - 1]; if (last[2] && last[1] >= t) r.segs.push([last[1], last[1] + add]); else if (last[1] >= t) last[1] += add; else r.segs.push([t, t + add]); }
+  else { const last = r.segs[r.segs.length - 1]; if (last[2] === 0) { const a = Math.max(t, last[1]); r.segs.push([a, a + add]); } else if (last[2] && last[1] >= t) r.segs.push([last[1], last[1] + add]); else if (last[1] >= t) last[1] += add; else r.segs.push([t, t + add]); }
   const g = runners.find((x) => x.userData.r === r); if (g) { g.userData.running = isRunning(r); placeRunner(g); }
   if (selected && selected.userData.r === r) select(r.user);
 }
@@ -3678,7 +3789,7 @@ const DIR_ANG = { chase: ANGLES[5], front: ANGLES[6], side: { u: 0.22, n: -0.97,
   high: { u: 0.62, n: -0.35, e: -0.7, d: 6.5e-5, ahead: 1.6e-5, street: true }, low: { u: 0.12, n: 0.55, e: 0.83, d: 2.2e-5, ahead: -3e-6, street: true } };
 // 🎬 THE STORY: every beat looks for the most interesting thing happening right now (an overtake, someone who just commented and
 // started running, someone walking, someone running out of hours, a duel, a sprint…), with music that matches. Every 3rd beat, the map.
-function dirCur(r, now) { return r.segs ? r.segs.find((g) => now >= g[0] && now < g[1]) : null; }
+function dirCur(r, now) { return r.segs ? r.segs.find((g) => g[2] !== 0 && now >= g[0] && now < g[1]) : null; }
 function dirBeat() {
   const now = nowMin(), B = [], ok = (r) => r && runners.some((g) => g.userData.r === r);
   const fresh = (L) => L.filter((r) => ok(r) && !DIR.recent.includes(r.user));
@@ -3790,7 +3901,7 @@ function dirShot() {
 function dirStatus(r) {
   if (sprintNow(r)) return ['fire', '🚀 EN SPRINT'];
   if (isRunning(r)) return TURBO_ON ? ['fire', '🔥 A 80 KM/H'] : ['hot', '🏃 CORRIENDO A 40 KM/H'];
-  return ['', '🚶 CAMINANDO (sin horas)'];
+  return frozenAt(r) ? ['', '👻 ATRAPADO POR EL FANTASMA'] : ['', '🚶 CAMINANDO (sin horas)'];
 }
 function dirLower(s, refresh) {
   const L = document.getElementById('dLower'), P = document.getElementById('dPanel'), dir = document.getElementById('dir');
@@ -3974,7 +4085,7 @@ const LOOK_CAT = {
 };
 const REQ_TXT = (q) => (q.hrs ? `⏱️ ${q.hrs} h corriendo` : q.cans ? `🥫 ${q.cans} latas` : q.medal ? '🏅 una medalla' : q.racha ? '🔥 racha de 7 días' : q.fant ? '👻 vencer al Fantasma' : q.king ? '👑 rey del día' : q.flash ? '⚡ podio relámpago o 30 latas' : '');
 // ⏱️ hours this runner has really run (the whole race), for the heads
-function runH(r) { if (!r) return 0; if (!r.segs) return (r.km || 0) / 40; const now = nowMin(); return r.segs.reduce((a, g) => a + Math.max(0, Math.min(g[1], now) - g[0]), 0) / 60; }
+function runH(r) { if (!r) return 0; if (!r.segs) return (r.km || 0) / 40; const now = nowMin(); return r.segs.reduce((a, g) => a + (g[2] === 0 ? 0 : Math.max(0, Math.min(g[1], now) - g[0])), 0) / 60; }
 // 🎲 sorpresa: a different head every day, among the ones this runner has unlocked (the same for everyone who looks)
 function headKind(r, L) {
   const c = L && L.c && L.c !== 'auto' ? L.c : null; if (!c) return null;

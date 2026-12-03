@@ -12,7 +12,7 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/CSS2DRenderer.js" crossorigin>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json" as="fetch" crossorigin>
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#F2741E"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="modulepreload" href="app.js?v=47b5e978ea"><link rel="stylesheet" href="app.css?v=533a03a059">
+<link rel="modulepreload" href="app.js?v=e031af1704"><link rel="stylesheet" href="app.css?v=67acfaa103">
 </head>
 <body class="intro">
 <div id="bg"></div><div id="sky"></div>
@@ -39,7 +39,7 @@
   <p class="small">Sin comentarios tu corredor camina, pero nunca se detiene.</p>
   <a id="gfollow" target="_blank" rel="noopener">SEGUIR A @lagranvuelta_</a>
   <button class="iam" id="giam">✋ ENTRAR A LA CARRERA</button></div>
-<div id="views"><button class="chip" id="meChip"></button><button class="chip" id="vEnergy">⚡ ENERGÍA</button><button class="chip" id="vLook">🎨 PERSONALIZA</button><button class="chip" id="vFlash">⚡ RELÁMPAGO</button><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vHow">❓ ¿CÓMO FUNCIONA?</button><button class="chip" id="vMore">🎉 MÁS</button><button class="chip" id="vIdeas">💡 IDEAS</button><button class="chip" id="sndBtn" title="Sonido">🔊</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vLive">📺 EN VIVO</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="vDream">👻 ¿DÓNDE IRÍA YO?</button></div>
+<div id="views"><button class="chip" id="meChip"></button><button class="chip" id="vEnergy">⚡ ENERGÍA</button><button class="chip" id="vLook">🎨 PERSONALIZA</button><button class="chip" id="vNoche" style="display:none">👻 FANTASMA</button><button class="chip" id="vFlash">⚡ RELÁMPAGO</button><button class="chip" id="vLead">🏆 LÍDER</button><button class="chip" id="vPack">👥 PELOTÓN</button><button class="chip" id="vHow">❓ ¿CÓMO FUNCIONA?</button><button class="chip" id="vMore">🎉 MÁS</button><button class="chip" id="vIdeas">💡 IDEAS</button><button class="chip" id="sndBtn" title="Sonido">🔊</button><button class="chip" id="vPrev" title="Anterior">◀</button><button class="chip" id="vNext" title="Siguiente">▶</button><button class="chip" id="vTour">🎥 TOUR</button><button class="chip" id="vLive">📺 EN VIVO</button><button class="chip" id="vReplay">⏩ ÚLTIMAS 6 H</button><button class="chip" id="vDream">👻 ¿DÓNDE IRÍA YO?</button></div>
 <div id="toast" class="chip"></div>
 <button id="fresh" class="chip">🔄 Hay datos nuevos · toca para actualizar</button>
 <div id="boost" class="chip"></div><div id="hud"><div id="watch" class="chip"><button id="wPrev" title="Corredor anterior">◀</button><span id="wName">👀 —</span><button id="wNext" title="Siguiente corredor">▶</button></div><div id="clock" class="chip"></div></div>
@@ -71,6 +71,7 @@
 <div id="modal"><div class="box chip"><img id="shot" alt="Tu corredor"><div class="btns"><button id="doShare">COMPARTIR</button><button id="doSave">DESCARGAR</button><button id="doClose">✕</button></div>
   <p>Súbela a tu historia y menciona a <b>@lagranvuelta_</b>: compartir le da energía a tu corredor.</p></div></div>
 <div id="photo" class="pmodal"><div class="box chip"><img id="photoImg" alt="Foto"><p id="photoTxt"></p><div class="btns"><button id="phShare">📤 COMPARTIR</button><button id="phX">✕</button></div></div></div>
+<div id="noche" class="pmodal"><div class="box chip"><button id="noX" class="px">✕</button><div id="noBody"></div></div></div>
 <div id="country" class="pmodal"><div class="box chip"><button id="coX" class="px">✕</button><div id="coBody"></div></div></div>
 <div id="look" class="pmodal"><div class="box chip"><button id="lkX" class="px">✕</button><h2>🎨 PERSONALIZA TU CORREDOR</h2><img id="lkImg" alt="Tu corredor"><div id="lkBody"></div>
   <div class="btns"><button id="lkSave">💾 GUARDAR MI LOOK</button></div></div></div>
@@ -113,6 +114,6 @@
 <script src="config.js"></script>
 <script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script>
 <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script type="module" src="app.js?v=47b5e978ea"></script>
+<script type="module" src="app.js?v=e031af1704"></script>
 </body>
 </html>
