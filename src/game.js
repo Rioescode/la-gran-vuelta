@@ -4402,7 +4402,7 @@ worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpd
     const m = waterMat.clone(); const mt = new THREE.CanvasTexture(WORLD_MASK); mt.wrapS = THREE.RepeatWrapping;
     m.uniforms.uMask.value = mt; m.uniforms.uK.value = new THREE.Vector2(90, 45); m.uniforms.uNoise.value = 0; m.uniforms.uVig.value = 0;
     globalWater = new THREE.Mesh(new THREE.SphereGeometry(R * 1.00003, 192, 96), m); globalWater.renderOrder = 0.5; globe.add(globalWater); }
-  if (!PHONE) setTimeout(() => (window.requestIdleCallback || ((f) => setTimeout(f, 1)))(() => worldHQ(), { timeout: 4000 }), 3500);   // (phones: the big redraw blew their image memory and the globe went black, so they keep the first world)
+  setTimeout(() => (window.requestIdleCallback || ((f) => setTimeout(f, 1)))(() => worldHQ(), { timeout: 4000 }), 3500);
   try { buildRoadside(); } catch (e) { console.warn('paisaje', e); }
   // open the page: the whole world (the race around the planet); the 🎬 buttons take you down to the runners
   // and the race already plays 📺 EN VIVO (sped up) without moving the camera
