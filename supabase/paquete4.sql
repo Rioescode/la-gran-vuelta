@@ -1,4 +1,5 @@
--- La Gran Vuelta · paquete 4: 🎨 personaliza tu corredor (playera, gorro, estela y bandera que se desbloquean jugando).
+-- La Gran Vuelta · paquete 4: 🎨 personaliza tu corredor (cabeza, playera, gorro, estela y bandera que se desbloquean jugando).
+-- Las cabezas se desbloquean con horas corriendo: eso lo revisa la página con los datos de la carrera.
 -- La tabla de países usa lgv_countries() de paquete1.sql. Se pega una vez en Supabase → SQL Editor → Run.
 -- Se puede volver a correr sin romper nada.
 
@@ -11,20 +12,21 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   u text := lower(private.lgv_token_user(p_token));
   sh text := coalesce(p_look->>'s', 'auto'); hat text := coalesce(p_look->>'h', 'auto'); tr text := coalesce(p_look->>'t', 'nada');
-  fl boolean := coalesce((p_look->>'f')::boolean, false); c int;
+  fl boolean := coalesce((p_look->>'f')::boolean, false); hd text := coalesce(p_look->>'c', 'auto'); c int;
 begin
   if u is null then raise exception 'Verifica tu @ primero'; end if;
   if sh not in ('auto', 'rojo', 'azul', 'verde', 'morado', 'naranja', 'rosa', 'negro', 'oro')
      or hat not in ('auto', 'nada', 'gorra', 'cinta', 'sombrero', 'aureola', 'corona')
-     or tr not in ('nada', 'chispas', 'fuego', 'arcoiris', 'estrellas') then
+     or tr not in ('nada', 'chispas', 'fuego', 'arcoiris', 'estrellas')
+     or hd not in ('auto', 'sorpresa', 'gato', 'perro', 'rana', 'panda', 'robot', 'zorro', 'alien', 'calabaza', 'calavera', 'unicornio', 'dragon') then
     raise exception 'Esa opción no existe'; end if;
   c := (select count(*) from energy_cans where username = u);
   if (sh in ('morado', 'naranja') and c < 3) or (sh in ('rosa', 'negro') and c < 10) or (hat = 'cinta' and c < 3)
      or (tr = 'chispas' and c < 5) or (tr = 'arcoiris' and c < 15) then
     raise exception 'Aún no lo desbloqueas: junta más latas'; end if;
-  insert into players (username, verified_at, look) values (u, now(), jsonb_build_object('s', sh, 'h', hat, 't', tr, 'f', fl))
+  insert into players (username, verified_at, look) values (u, now(), jsonb_build_object('s', sh, 'c', hd, 'h', hat, 't', tr, 'f', fl))
     on conflict (username) do update set look = excluded.look;
-  return jsonb_build_object('ok', true, 'look', jsonb_build_object('s', sh, 'h', hat, 't', tr, 'f', fl));
+  return jsonb_build_object('ok', true, 'look', jsonb_build_object('s', sh, 'c', hd, 'h', hat, 't', tr, 'f', fl));
 end $$;
 
 -- tu look y cuántas latas has ganado en total (para saber qué tienes desbloqueado)
