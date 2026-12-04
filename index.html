@@ -12,11 +12,11 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/CSS2DRenderer.js" crossorigin>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json" as="fetch" crossorigin>
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#F2741E"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="modulepreload" href="app.js?v=a2ed023952"><link rel="stylesheet" href="app.css?v=9a4e1de9fc">
+<link rel="modulepreload" href="app.js?v=a2ed023952"><link rel="stylesheet" href="app.css?v=af9c53d641">
 </head>
 <body class="intro">
 <div id="bg"></div><div id="sky"></div>
-<div id="loading"><div class="lbox"><div class="lav"><img src="/carga.png" alt=""><i class="lsh"></i></div><b class="lt">LA GRAN VUELTA</b>
+<div id="loading"><div class="lbox"><div class="lav"><img src="/carga.webp" alt=""><i class="lrays"></i><i class="lme"></i></div>
   <div class="lbar"><i></i><span class="lrun">🏃</span></div><div class="lrow"><small class="ltip">Cargando el mundo…</small><em class="lpct">0%</em></div></div></div>
 <script>/* ⏳ the loading bar: it fills while the world loads (the game fills it to 100% and fades it when it is ready) */
 (function () { var L = document.getElementById('loading'), bar = L.querySelector('.lbar i'), run = L.querySelector('.lrun'), pc = L.querySelector('.lpct'), tip = L.querySelector('.ltip'), p = 0, k = 0, last = performance.now();
