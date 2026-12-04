@@ -5579,7 +5579,7 @@ function giftLine(r) { const now = Date.now() / 1000, g = GIFTS.filter((q) => q.
 { const fab = document.createElement('button'); fab.id = 'rescFab'; fab.className = 'chip'; document.body.appendChild(fab); let cur = null, done = {};
   const tick = () => { let g = null; try { g = watched(); } catch (e) {} const r = g && g.userData && g.userData.r;
     const on = !!r && !document.body.classList.contains('intro') && !document.body.classList.contains('directo') && !document.body.classList.contains('clean')
-      && (document.body.classList.contains('m-run') || document.body.classList.contains('m-aerial')) && r.user !== me && !isRunning(r) && !r.fant && !(RESC && RESC.today) && !done[r.user];
+      && (document.body.classList.contains('m-run') || document.body.classList.contains('m-aerial') || (!!selected && !document.body.classList.contains('pista'))) && r.user !== me && !isRunning(r) && !r.fant && !(RESC && RESC.today) && !done[r.user];
     if (!on) { if (fab.style.display !== 'none') fab.style.display = 'none'; cur = null; return; }
     if (cur !== r.user) { cur = r.user; fab.disabled = false; fab.innerHTML = `🛟 <b>¡RESCÁTALO!</b> @${escH(r.user)} va caminando<small>${token ? 'Regálale 1 hora gratis (1 al día)' : 'Verifica tu @ para regalarle 1 hora'}</small>`; }
     const bt = document.getElementById('bottom'); const y = bt ? bt.getBoundingClientRect().top : innerHeight - 140;
