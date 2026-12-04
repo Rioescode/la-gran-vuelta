@@ -2980,52 +2980,6 @@ function setMode(m) {
   useAngle(m === 'run' ? 5 : 0);
 }
 document.querySelectorAll('#dock button').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
-
-// 🌍 DESDE EL ESPACIO: each runner of the top 15 (+ you and whoever you are watching) as a round badge on the ring
-// around the world, at their real place: their photo when we have it (window.LGV.pics), else their colour and initial,
-// with their @ under it. Tap one = go to that runner.
-const PICS = (window.LGV && window.LGV.pics) || {};
-const PIN_COL = ['#E8402E', '#3E7BE8', '#1E9E46', '#B04CE8', '#FF7A1A', '#2EC4C4', '#FF5AA8', '#C9A020'];
-function makePin(g) {
-  const r = g.userData.r, d = document.createElement('div'); d.className = 'lbl pin';
-  const ini = (r.user.replace(/[^a-z]/gi, '').charAt(0) || '@').toUpperCase(), pic = PICS[r.user];
-  d.innerHTML = `<span class="pinw"><em></em><i style="background:${PIN_COL[Math.floor(hash(r.user, 7) * PIN_COL.length)]}">${pic ? `<img src="${escH(pic)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : escH(ini)}</i><b>@${escH(r.user)}</b><small></small></span>`;
-  d.onclick = (e) => { e.stopPropagation(); select(r.user); };
-  const o = new CSS2DObject(d); o.position.set(0, 3.4, 0); g.add(o); g.userData.pin = o; return o;
-}
-function updPins() { try {
-  const want = new Set(RUN.filter((r) => r.pos >= 1 && r.pos <= 15).map((r) => r.user));
-  if (me) want.add(me); if (selected) want.add(selected.userData.r.user);
-  for (const g of runners) { const r = g.userData.r, on = want.has(r.user);
-    if (on && !g.userData.pin) makePin(g);
-    const p = g.userData.pin; if (!p) continue;
-    p.visible = on; p.element.style.display = on ? '' : 'none';
-    p.element.classList.toggle('me', r.user === me); p.element.classList.toggle('top1', r.pos === 1);
-    p.element.style.zIndex = String(100 - Math.min(99, r.pos || 99)) ;
-    const sm = p.element.querySelector('small'); if (sm) sm.textContent = '#' + r.pos + ' · ' + fmt(r.km) + ' km';
-    if (g.userData.label) g.userData.label.element.style.visibility = mode === 'space' ? 'hidden' : ''; }
-} catch (e) { console.error('pins', e); } }
-// pins that would cover each other fan out around their spot (a thin line points back to where they really are)
-function fanPins() { try {
-  if (mode !== 'space') return;
-  const L = runners.filter((g) => g.userData.pin && g.userData.pin.element.style.display !== 'none')
-    .map((g) => ({ g, r: g.userData.r, el: g.userData.pin.element, b: g.userData.pin.element.getBoundingClientRect() }))
-    .filter((q) => q.b.width > 0).sort((a, b) => (a.r.user === me ? -1 : b.r.user === me ? 1 : (a.r.pos || 999) - (b.r.pos || 999)));
-  const anchors = [];
-  for (const q of L) {
-    const cx = q.b.left + q.b.width / 2, cy = q.b.top + 20;
-    let A = anchors.find((a) => Math.hypot(a.x - cx, a.y - cy) < 44);
-    let dx = 0, dy = 0;
-    if (A) { const k = A.n++, ring = k < 6 ? 0 : 1, j = ring ? k - 6 : k, per = ring ? 10 : 6, R = ring ? 128 : 74, ang = -Math.PI / 2 + (j + 0.5 * ring) * (Math.PI * 2 / per);
-      dx = A.x + Math.cos(ang) * R - cx; dy = A.y + Math.sin(ang) * R - cy; }
-    else anchors.push({ x: cx, y: cy, n: 0 });
-    const w = q.el.querySelector('.pinw'), ln = q.el.querySelector('.pinw em');
-    if (w) w.style.transform = `translate(${Math.round(dx)}px, ${Math.round(dy)}px)`;
-    if (ln) { const len = Math.hypot(dx, dy); ln.style.display = len > 8 ? 'block' : 'none'; ln.style.width = Math.max(0, len - 18) + 'px';
-      ln.style.transform = `rotate(${Math.atan2(-dy, -dx)}rad)`; }
-  }
-} catch (e) { console.error('fan', e); } }
-setInterval(updPins, 1500); setTimeout(updPins, 300); setInterval(fanPins, 250);
 document.querySelectorAll('#aList button').forEach((b) => (b.onclick = () => { markMode(+b.dataset.a === 5 ? 'run' : 'tv'); useAngle(+b.dataset.a); }));
 // 🏃 quick ways down to the runners: the leader, the pack (where most of them run together), or your own
 // (from the air, close enough to see them run with their names — at human scale the pack is spread over ~400 km)
