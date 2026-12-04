@@ -2311,7 +2311,7 @@ function tramoFrame(T, G) {
     P.banners.setMatrixAt(n++, t3M.compose(t3P, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), x < 0 ? Math.PI / 2 : -Math.PI / 2), t3S)); }
   P.banners.count = n; n = 0;
   let nh = 0;                                                       // the crowd behind the fence, cheering (hands-up bounce)
-  if (!sea) for (const sx of [-1, 1]) for (let i = 0; i < 300; i++) { const k = sx * 1000 + i, z = roll(2, 600, i) + hash('c' + k, 1) * 1.2;
+  if (!sea && !T.calm) for (const sx of [-1, 1]) for (let i = 0; i < 300; i++) { const k = sx * 1000 + i, z = roll(2, 600, i) + hash('c' + k, 1) * 1.2;
     if (hash('c' + k, 2) < 0.2) continue; const row = hash('c' + k, 3) < 0.5 ? 0 : 1, h = 0.85 + hash('c' + k, 4) * 0.3, j = Math.max(0, Math.sin(now * 7 + i)) * 0.25;
     const x = sx * (8.4 + row * 1.3 + hash('c' + k, 5) * 0.4);
     t3Put(P.people, nh, x, 0.75 * h + j, z, h, h, h, SHIRTS[Math.floor(hash('c' + k, 6) * SHIRTS.length)]); t3Put(P.heads, nh, x, 1.62 * h + j, z, h, h, h, SKINS[Math.floor(hash('c' + k, 7) * SKINS.length)]); nh++; }
@@ -2333,7 +2333,7 @@ function tramoFrame(T, G) {
       im.setMatrixAt(n, t3M.compose(t3P, q, t3S)); if (col !== undefined) im.setColorAt(n, t3C.set(col)); };
     if (sea) {
       const HULL = [0xE53935, 0xFFFFFF, 0x2F7BE0, 0xFFD23F, 0x3E9E4A, 0xFF7A1A];
-      for (let i = 0; i < 32; i++) { const sx = i % 2 ? 1 : -1, k = 'b' + i, v = (hash(k, 1) - 0.5) * 8, z = roll2(19, 610, i, v) - hash(k, 2) * 10, x = sx * (10.5 + hash(k, 3) * 12);
+      for (let i = 0; i < 32; i++) { const sx = i % 2 ? 1 : -1, k = 'b' + i, v = (hash(k, 1) - 0.5) * 8, z = roll2(19, 610, i, v) - hash(k, 2) * 10, x = sx * (10.5 + hash(k, 3) * 12 + (T.calm ? 35 + hash(k, 7) * 60 : 0));   // (calm view: the boats sail far off, small against the horizon)
         if (z > 20) continue; const B = 1.7, big = hash(k, 4) < 0.4, L = (big ? 8 : 5) * B, bob = Math.sin(now * 1.6 + i) * 0.18, y = WY + 0.45 * B + bob, tilt = Math.sin(now * 1.2 + i * 2) * 0.05;
         const ry = v > 0 ? Math.PI : 0, bs = v > 0 ? -1 : 1, Wb = (big ? 2.6 : 1.8) * B, hc = HULL[Math.floor(hash(k, 5) * HULL.length)];   // (the bow points where it sails)
         rot(P.hulls, nh2, x, y, z, tilt, ry, tilt * 0.6, Wb, 0.9 * B, L, hc);
@@ -2347,7 +2347,7 @@ function tramoFrame(T, G) {
         for (let j = 0; j < ppl; j++) { const h = 1.25, jj = Math.max(0, Math.sin(now * 6 + i + j * 2)) * 0.3, px = x + (j - (ppl - 1) / 2) * 1.0, pz = z - (big ? 2.6 : 2.0);
           t3Put(P.people, nh, px, y + 0.45 * B + 0.75 * h + jj, pz, h, h, h, SHIRTS[Math.floor(hash(k + j, 6) * SHIRTS.length)]); t3Put(P.heads, nh++, px, y + 0.45 * B + 1.62 * h + jj, pz, h, h, h, SKINS[Math.floor(hash(k + j, 7) * SKINS.length)]); }
         if (Math.abs(v) > 1) for (let f = 0; f < 3; f++) rot(P.foam, nfo++, x + (f - 1) * 0.5, WY + 0.06, z + Math.sign(v) * (L / 2 + 0.6 + f * 0.7), 0, 0, 0, 0.5 + f * 0.3, 0.05, 0.4); }
-      for (let i = 0; i < 24; i++) { const sx = i % 2 ? 1 : -1, z = roll(25, 600, i), x = sx * (9.5 + hash('u' + i, 1) * 3), y = WY + 0.25 + Math.sin(now * 2 + i) * 0.12;   // 🔴 buoys
+      if (!T.calm) for (let i = 0; i < 24; i++) { const sx = i % 2 ? 1 : -1, z = roll(25, 600, i), x = sx * (9.5 + hash('u' + i, 1) * 3), y = WY + 0.25 + Math.sin(now * 2 + i) * 0.12;   // 🔴 buoys
         t3Put(P.buoys, nbu++, x, y, z, 0.45, 0.45, 0.45, i % 3 ? 0xE53935 : 0xFFD23F); t3Put(P.buoys, nbu++, x, y + 0.42, z, 0.18, 0.18, 0.18, 0xffffff); }
       for (let i = 0; i < 14; i++) { const sx = i % 2 ? 1 : -1, k = 'd' + i, z = roll2(40, 560, i, 2), x0 = sx * (10 + hash(k, 1) * 14), ph = (now * 0.32 + hash(k, 2)) % 1;   // 🐬 dolphins jumping
         if (ph < 0.3) { const u = ph / 0.3, x = x0 + (u - 0.5) * 6 * sx, y = WY - 0.4 + Math.sin(Math.PI * u) * 3.0, a = (0.5 - u) * 2.2 * sx;
@@ -2363,7 +2363,7 @@ function tramoFrame(T, G) {
   { let nr = 0, nl = 0;
     if (T.special === 'lluvia') for (let i = 0; i < 260; i++) { const x = (hash('r' + i, 1) - 0.5) * 30, z = 8 - hash('r' + i, 2) * 70, y = 12 - (((now * 22 + hash('r' + i, 3) * 12) % 12));
       t3Put(P.rain, nr++, x, y, z, 0.03, 0.7, 0.03); }
-    if (T.night && !sea) for (const sx of [-1, 1]) for (let i = 0; i < 50; i++) { const z = roll(12, 600, i);
+    if ((T.night && !sea) || T.calm) for (const sx of [-1, 1]) for (let i = 0; i < 50; i++) { const z = T.calm ? roll(22, 1100, i) : roll(12, 600, i);   // (calm view: street lamps along the track, day and night)
       t3Put(P.poles, nl, sx * 7.8, 1.7, z, 0.12, 3.4, 0.12); t3Put(P.lamps, nl++, sx * 7.5, 3.45, z, 0.3, 0.22, 0.3); }
     P.rain.count = nr; P.poles.count = P.lamps.count = nl; }
   { let nw = 0; const fast = Math.max(0, (G.speed || 0) - 17);                   // 💨 speed streaks once you go fast
@@ -5168,8 +5168,12 @@ function pistaMake() {
 function pistaCrowd() {
   const T = PISTA.T, top = RUN.slice(0, PISTA_N), lead = top[0]; if (!lead) return;
   PISTA.key = top.map((r) => r.user).join(','); PISTA.keyT = performance.now();
-  tramoWorld(lead, nightNow ? 'noche' : '', T);
+  T.calm = true; tramoWorld(lead, nightNow ? 'noche' : '', T);
   T.rivals.forEach((q) => T.sc.remove(q.g)); T.rivals = []; T.runner.visible = false;
+  (T.signs || []).forEach((s) => T.sc.remove(s.g)); T.signs = [];                                   // 🎨 like «ver correr»: open sky and sea, a far horizon, soft colours, no crowd
+  if (!nightNow) { T.skyMat.uniforms.top.value.set(0x5E9BE0); T.skyMat.uniforms.hor.value.set(0xEAF3FB); T.sc.fog.color.set(0xEAF3FB); }
+  T.sc.fog.near = 120; T.sc.fog.far = 420; T.cam.far = 900; T.cam.updateProjectionMatrix();
+  if (T.look === 'puente') T.land.material.color.set(0x4F9BE2);
   PISTA.crowd.forEach((q) => { T.sc.remove(q.g); q.tag.remove(); }); PISTA.crowd = [];
   const tags = PISTA.box.querySelector('.ptags'); let z = -14; const k0 = kmNow(lead);
   top.forEach((r, i) => {
@@ -5183,9 +5187,9 @@ function pistaCrowd() {
   PISTA.box.querySelector('.pwhere').textContent = `📍 ${placeAt(k0)} · ${fmt(Math.round(k0))} km`;
   // camera: slides along the pack, from the leader to the last one and back, a little to the side and above
   const back = z;
-  T.camFn = (T, now) => { const u = 0.5 - 0.5 * Math.cos(now * 0.09), cz = 8 + (back + 4) * u, sx = Math.sin(now * 0.13) * 5;
-    const fov = T.H > T.W ? 70 : 52; if (Math.abs(T.cam.fov - fov) > 0.05) { T.cam.fov = fov; T.cam.updateProjectionMatrix(); }
-    T.cam.position.set(sx, T.H > T.W ? 7.5 : 6, cz); T.cam.lookAt(sx * 0.3, 1.0, cz - 26); };
+  T.camFn = (T, now) => { const u = 0.5 - 0.5 * Math.cos(now * 0.09), cz = 10 + (back + 6) * u, sw = Math.sin(now * 0.05) * 1.5;   // (from behind and to one side, a little high: the road runs off diagonally)
+    const fov = T.H > T.W ? 62 : 48; if (Math.abs(T.cam.fov - fov) > 0.05) { T.cam.fov = fov; T.cam.updateProjectionMatrix(); }
+    T.cam.position.set(-3.5 + sw, T.H > T.W ? 8 : 6.5, cz); T.cam.lookAt(9, -0.5, cz - 42); };
 }
 function pistaTick() {
   const sp = typeof RUN !== 'undefined' && RUN.length > 0 && inSpace() && !document.body.classList.contains('directo'), want = sp && !PISTA.off;
