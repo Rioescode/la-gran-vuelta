@@ -773,15 +773,15 @@ function updNocheChip() { try {
   el.style.display = show ? '' : 'none'; if (!show) return; const on = nocheOn(n); el.classList.toggle('live', on);
   el.innerHTML = '<img src="fantasma.png" alt="">' + (on ? `<span>🔴 ¡FANTASMA SUELTO!<small>atrapados: ${CAUGHT.size} · toca para escapar</small></span>` : n < NOCHE.s ? `<span>LA NOCHE DEL FANTASMA<small>sale en ${fmtLeft(NOCHE.s - n)} · toca para ver</small></span>` : `<span>👻 ATRAPADOS · ${CAUGHT.size}<small>toca para ver la lista</small></span>`);
 } catch (e) {} }
-document.getElementById('vNoche').onclick = () => openNoche();
+document.getElementById('vNoche').onclick = () => { window.__nocheAuto = 0; openNoche(); };
 document.getElementById('noX').onclick = () => (document.getElementById('noche').style.display = 'none');
 // 📣 the announcement: the Fantasma card opens by itself (from 3 days before until it ends; once every 8 h, every 30 min while it runs)
-const inSpace = () => !focused && !window.__dirOn && !window.LGV_GO && !document.body.classList.contains('m-run') && !document.body.classList.contains('m-route');   // 🌍 still looking at the world from space
+const inSpace = () => !focused && !selected && (!mode || mode === 'space') && !/[?&]u=/.test(location.search) && !window.__dirOn && !window.LGV_GO && !document.body.classList.contains('m-run') && !document.body.classList.contains('m-route');   // 🌍 still looking at the world from space
 setTimeout(() => { try {
   const n = nowMin(); if (n < NOCHE.s - 3 * 1440 || n >= NOCHE.e || !inSpace()) return;      // the Fantasma card only opens by itself in space, as they come in
   const gap = nocheOn(n) ? 1800000 : 8 * 3600000, last = +(localStorage.getItem('lgv_noche_ad') || 0);
   if (Date.now() - last < gap) return;
-  aviso(2, 'card', () => { if (!inSpace()) return; localStorage.setItem('lgv_noche_ad', String(Date.now())); openNoche(); }, { ttl: 600000 });
+  aviso(2, 'card', () => { if (!inSpace()) return; localStorage.setItem('lgv_noche_ad', String(Date.now())); openNoche(); window.__nocheAuto = 1; }, { ttl: 600000 });
 } catch (e) {} }, 6000);
 // 🚨 ¡TE ALCANZA!: when the Fantasma gets within 30 km (and again within 10) of YOUR runner, a big alert with the escape buttons
 const NAL = { lvl: 0 };
@@ -807,7 +807,7 @@ setTimeout(() => { nocheTick(); nocheGlobe(); updNocheChip(); }, 800);
 setInterval(() => { nocheTick(); nocheGlobe(); updNocheChip(); }, 5000);
 setTimeout(() => { try { const n = nowMin(), k = 'lgv_noche_' + cdmxDay(n);
   if (!inSpace()) return;
-  if (nocheOn(n)) aviso(2, 'card', () => inSpace() && openNoche(), { ttl: 600000 });
+  if (nocheOn(n)) aviso(2, 'card', () => { if (inSpace()) { openNoche(); window.__nocheAuto = 1; } }, { ttl: 600000 });
   else if (n >= NOCHE.s - 3 * 1440 && n < NOCHE.s && !localStorage.getItem(k)) { localStorage.setItem(k, 1);
     avisoToast(3, '👻 Sábado 8 pm: LA NOCHE DEL FANTASMA. Si te alcanza, te congela 24 h. Toca 👻 arriba', 6500); } } catch (e) {} }, 4000);
 function fantLine(r) { const nl = nocheLine(r); if (nl) return nl; const d = kmNow(r) - fantKm(); return d >= 0 ? `👻 Le gana al Fantasma por ${kmTxt(d)}` : `👻 <b>ATRAPADO</b>: el Fantasma le lleva ${kmTxt(-d)}`; }
@@ -1592,6 +1592,7 @@ document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => {
 let selected = null;
 renderBoard();
 function select(user) {
+  if (window.__nocheAuto) { window.__nocheAuto = 0; document.getElementById('noche').style.display = 'none'; }   // 👻 watching a runner: the space announcement goes away
   if (live) { const gg = runners.find((x) => x.userData.r.user.toLowerCase() === user.toLowerCase().replace(/^@/, '')); if (gg) { live.g = gg; live.cut = true; } }
   const g = runners.find((g) => g.userData.r.user.toLowerCase() === user.toLowerCase().replace(/^@/, ''));
   if (!g) return false;
@@ -2986,6 +2987,7 @@ function showWelcome() {
 let mode = null;
 const watched = () => (live && live.g) || selected || liveTarget();
 function markMode(m) {
+  if (m !== 'space' && window.__nocheAuto) { window.__nocheAuto = 0; document.getElementById('noche').style.display = 'none'; }   // 👻 the announcement belongs to space only
   mode = m; document.querySelectorAll('#dock button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   document.body.classList.remove('m-aerial');                         // (goAerial puts it back right after)
   if (live) LANE_SCALE = 0.12;                                       // back to the pack near the middle
