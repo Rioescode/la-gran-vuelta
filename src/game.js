@@ -3322,25 +3322,24 @@ document.getElementById('cardTab').onclick = () => { const on = document.body.cl
 setInterval(() => { if (innerWidth < 760) layoutTop(); }, 700);
 // 📱 ☰ menu on phones: the secondary buttons, built from the real ones so they do exactly the same thing
 { const btn = document.getElementById('menuBtn'), menu = document.getElementById('menu');
-  const items = (mine = document.getElementById('meChip').style.display !== 'none' && document.getElementById('meChip').textContent) => [   // most important first
-    ...(mine ? [['meChip', '🏃 Ver mi corredor']] : []),
-    ['vEnergy', '⚡ Ganar energía (horas)'],
-    ['vLook', '🎨 Personaliza tu corredor'],
-    ['vFlash', document.getElementById('vFlash').textContent.includes('VIVO') ? '🔴 Carrera relámpago EN VIVO' : '⚡ Carrera relámpago (sábado 9 pm)'],
-    ['_find', '🔍 Buscar a alguien'],
-    ['vLead', '🏆 Ver al líder'], ['vPack', '👥 Ver el pelotón'],
-    ...(mine ? [['myLink', '🔗 Mi link personal']] : []),
-    ['vHow', '❓ ¿Cómo funciona?'],
-    ['vMore', '🎉 Más: temporadas, resumen, países…'],
-    ['vIdeas', '💡 Ideas para el juego'],
-    ['_snd', (() => { try { return SND.on ? '🔊 Sonido' : '🔇 Sonido (apagado)'; } catch (e) { return '🔊 Sonido'; } })()],
+  // 📱 everything in one menu, in groups, from the most important to the least (H: = an option of 🎉 MÁS)
+  const items = (mine = document.getElementById('meChip').style.display !== 'none' && document.getElementById('meChip').textContent) => [
+    ['#', '🏃 TU CORREDOR'], ...(mine ? [['meChip', '🏃 Ver mi corredor']] : [['_find', '🔍 Búscate']]), ['vLook', '🎨 Personalízalo'], ['H:rival', '🎯 Tu rival'], ['H:diary', '📔 Tu diario'],
+    ['H:album', '📸 Álbum de viaje'], ...(mine ? [['myLink', '🔗 Mi link']] : []),
+    ['#', '⚡ GANA MÁS'], ['vEnergy', '⚡ Ganar energía'], ['vFlash', document.getElementById('vFlash').textContent.includes('VIVO') ? '🔴 Relámpago EN VIVO' : '⚡ Carrera relámpago'],
+    ['H:month', '🏁 Final del mes'], ['H:vote', '🗳️ Vota el evento'],
+    ['#', '👀 LA CARRERA'], ['vLead', '🏆 Ver al líder'], ['vPack', '👥 Ver el pelotón'], ...(mine ? [['_find', '🔍 Buscar a alguien']] : []), ['H:fant', '👻 El Fantasma'],
+    ['H:records', '🏆 Récords'], ['H:pais', '🌎 Países'], ['H:res', '📋 Resumen del día'], ['H:hall', '🏛️ Salón de la fama'],
+    ['#', '💬 COMUNIDAD'], ['H:friends', '⭐ Mis amigos'], ['H:msg', '💬 Mensaje en la pista'], ['vIdeas', '💡 Ideas'], ['H:dir', '📺 Modo directo'],
+    ['#', '⚙️ AYUDA'], ['vHow', '❓ ¿Cómo funciona?'], ['_snd', (() => { try { return SND.on ? '🔊 Sonido' : '🔇 Sonido (apagado)'; } catch (e) { return '🔊 Sonido'; } })()],
     ['clean', document.body.classList.contains('clean') ? '👀 Mostrar botones' : '🙈 Ocultar botones']];
-  const act = (id) => { if (id === '_snd') return setTimeout(() => window.openSnd && window.openSnd(), 50); if (id !== '_find') return document.getElementById(id).click();
+  const act = (id) => { if (id === '_snd') return setTimeout(() => window.openSnd && window.openSnd(), 50); if (id.startsWith('H:')) return hubGo(id.slice(2));
+    if (id !== '_find') return document.getElementById(id).click();
     document.querySelector('#dock button[data-mode=space]').click(); setTimeout(() => { const q = document.getElementById('q'); q.scrollIntoView({ block: 'center' }); q.focus(); }, 300); };
   btn.onclick = (e) => { e.stopPropagation();
     if (menu.classList.toggle('open')) { menu.innerHTML = '';
-      for (const [id, label] of items()) { const b = document.createElement('button'); b.textContent = label;
-        b.onclick = () => { menu.classList.remove('open'); act(id); }; menu.appendChild(b); } } };
+      for (const [id, label] of items()) { if (id === '#') { const h = document.createElement('div'); h.className = 'mh'; h.textContent = label; menu.appendChild(h); continue; }
+        const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.classList.remove('open'); act(id); }; menu.appendChild(b); } } };
   addEventListener('pointerdown', (e) => { if (menu.classList.contains('open') && !menu.contains(e.target) && e.target !== btn) menu.classList.remove('open'); }); }
 // 🙈 hide / show all the buttons (remembered on this device)
 { const b = document.getElementById('clean'), set = (on) => { document.body.classList.toggle('clean', on); b.textContent = on ? '👀 MOSTRAR' : '🙈 OCULTAR';
