@@ -5563,3 +5563,12 @@ setTimeout(async () => { try { GIFTS = await (await fetch('gifts.json?x=' + Date
   b.querySelector('#giftOk').onclick = () => { document.getElementById('p6').style.display = 'none'; try { select(me); setMode('run'); } catch (e) {} }; }, 6000);
 function giftLine(r) { const now = Date.now() / 1000, g = GIFTS.filter((q) => q.u.toLowerCase() === r.user.toLowerCase() && now - q.a < 7 * 86400 && q.h);
   return g.length ? `<small class="gift">🎁 <b>Regalo del creador: +${g.reduce((a, q) => a + q.h, 0)} h</b> en su tanque</small>` : ''; }
+
+// 💻 computer (creator, 2026-12-04): the row of buttons was too long and fell over the names; now only the main ones stay
+// and the rest open from «☰ MENÚ» (same menu as on the phone, with the red dot of novedades), as a dropdown under the row
+{ const btn = document.getElementById('menuBtn'), menu = document.getElementById('menu'), views = document.getElementById('views'), mq = matchMedia('(min-width: 761px)');
+  const label = (t) => { const n = [...btn.childNodes].find((x) => x.nodeType === 3); if (n) n.textContent = t; else btn.prepend(t); };
+  const place = () => { if (mq.matches) { if (btn.parentNode !== views) { views.appendChild(btn); label('☰ MENÚ'); } }
+    else if (btn.parentNode !== document.body) { document.body.insertBefore(btn, menu); label('☰'); } };
+  place(); mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place);
+  btn.addEventListener('click', () => { if (!mq.matches) { menu.style.top = ''; return; } const b = btn.getBoundingClientRect(); menu.style.top = Math.round(b.bottom + 8) + 'px'; }); }
