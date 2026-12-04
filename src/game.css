@@ -857,3 +857,15 @@ body.m-run #vNoche, body.m-route #vNoche, body.m-tv #vNoche { display:none !impo
   #menu button:hover { background:var(--yellow); }
   #menu .mh.nwh { color:#e0182a; opacity:1; }
 }
+/* 📱 watching a runner: the radar goes up to the top corner (beside 🔊 ☰) and the buttons under it go up with it */
+@media (max-width: 760px) {
+  body.m-run #radar { top:8px !important; }
+  body.m-run:not(.cardOpen):not(.intro):not(.clean) #rcol { top:70px; }
+  body.m-run #tankW { top:70px; }
+  body.m-run.has-me:not(.cardOpen):not(.intro):not(.clean) #rcol { top:146px; }
+}
+/* 📱 ◀ ▶ on the «👀 #84 @…» bar to go to the runner ahead / behind (creator, 2026-12-04) */
+@media (max-width: 760px) {
+  body #bottom #watch button { display:block !important; flex:0 0 44px; width:44px; height:30px; border-radius:10px; font-size:15px; }
+  body #bottom #watch span { flex:1; text-align:center; max-width:none; }
+}
