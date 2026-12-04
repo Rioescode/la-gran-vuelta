@@ -814,3 +814,8 @@ body.m-run #vNoche, body.m-route #vNoche, body.m-tv #vNoche { display:none !impo
   #logCard .sx { position:absolute; right:10px; top:6px; font:900 18px sans-serif; cursor:pointer; }
   #logCard .ll { display:grid; gap:6px; } #logCard .lr { display:grid; gap:2px; padding:7px 9px; border:2px solid var(--ink); border-radius:10px; background:#fff; }
   #logCard .lr small { color:#6A6094; } #logCard .lr i { font-style:normal; font-weight:bold; color:#1E7A2E; }
+  /* ✅ your own runner: the three buttons stacked, full width, so none gets cut */
+  #card .mine .mbtns { display:grid; gap:6px; margin-top:6px; }
+  #card .mine .mbtns .ebtn, #card .mine #logBtn { width:100%; margin:0 !important; font-size:12px; padding:8px 6px; }
+  #card .mine #lookBtn2 { background:#FF9AD5; }
+  #cmine #logBtn { margin-left:0; }

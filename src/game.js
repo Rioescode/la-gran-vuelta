@@ -3561,6 +3561,12 @@ $('ideas').onclick = (e) => { if (e.target.id === 'ideas') $('ideas').style.disp
 $('myLink').onclick = (e) => { e.stopPropagation(); copyMyLink(); };
 $('sprintBtn').onclick = (e) => { e.stopPropagation(); doSprint(); };
 $('logBtn').onclick = (e) => { e.stopPropagation(); openLog(); };
+$('lookBtn2').onclick = (e) => { e.stopPropagation(); openLook(); };
+// 📱 the runner card never runs under the bottom bar: it stops above it and scrolls inside
+setInterval(() => { const c = $('card'); if (!c) return;
+  if (c.style.display !== 'block' || innerWidth > 760) { c.style.removeProperty('max-height'); c.style.removeProperty('overflow-y'); return; }
+  const d = document.getElementById('dock'), lim = d && d.getBoundingClientRect().height ? d.getBoundingClientRect().top : innerHeight;
+  c.style.setProperty('max-height', Math.max(220, lim - 8 - c.getBoundingClientRect().top) + 'px', 'important'); c.style.setProperty('overflow-y', 'auto', 'important'); }, 600);
 pendApply();
 // 🎮 phone right column (watching them run): sprint, energy, play the turbo stretch, look back
 $('qSprint').onclick = (e) => { e.stopPropagation(); doSprint(); };
@@ -4347,11 +4353,13 @@ const LOOK_CAT = {
     ['botas', '🥾 Botas', { place: 'MÉRIDA' }], ['aletas', '🤿 Aletas de buzo', { place: 'OCÉANO ATLÁNTICO' }], ['dorados', '✨ Dorados', { medal: 1 }], ['fuego', '🔥 De fuego', { tramo: 15 }]],
   h: [['auto', '🎲 El mío'], ['nada', '🙂 Nada'], ['gorra', '🧢 Gorra'], ['cinta', '🎽 Cinta', { cans: 3 }], ['sombrero', '🤠 Sombrero', { racha: 1 }], ['aureola', '😇 Aureola', { fant: 1 }], ['corona', '👑 Corona', { king: 1 }]],
   t: [['nada', '— Sin estela'], ['chispas', '⚡ Chispas', { cans: 5 }], ['fuego', '🔥 Fuego', { medal: 1 }], ['arcoiris', '🌈 Arcoíris', { cans: 15 }], ['estrellas', '⭐ Estrellas', { flash: 1 }]],
-  p: [['nada', '— Sin mascota'], ['pollito', '🐥 Pollito', { hrs: 10 }], ['perro', '🐶 Perrito', { hrs: 25 }], ['gato', '🐱 Gatito', { hrs: 50 }], ['dragon', '🐲 Dragoncito', { hrs: 120 }]],
+  p: [['nada', '— Sin mascota'], ['conejo', '🐰 Conejito', { hrs: 3 }], ['pollito', '🐥 Pollito', { hrs: 10 }], ['pato', '🦆 Patito', { tramo: 2 }], ['zorro', '🦊 Zorrito', { place: 'MÉRIDA' }],
+    ['perro', '🐶 Perrito', { hrs: 25 }], ['tortuga', '🐢 Tortuga', { place: 'OCÉANO ATLÁNTICO' }], ['delfin', '🐬 Delfín', { place: 'PUERTO RICO' }], ['gato', '🐱 Gatito', { hrs: 50 }],
+    ['robot', '🤖 Dron', { mis: 4 }], ['unicornio', '🦄 Unicornito', { hrs: 90 }], ['dragon', '🐲 Dragoncito', { hrs: 120 }]],
 };
 // 🐾 a little pet that runs beside you (unlocked with hours running, like the heads)
 const PETS_ON = true;    // 🐾 pets: they show in PERSONALIZA and run beside you (false = hidden)
-const petOk = (r, id) => { if (!PETS_ON) return false; const q = (LOOK_CAT.p.find((x) => x[0] === id) || [])[2]; return !!q && runH(r) >= q.hrs; };
+const petOk = (r, id) => { if (!PETS_ON) return false; const q = (LOOK_CAT.p.find((x) => x[0] === id) || [])[2]; return !!q && (!q.hrs || runH(r) >= q.hrs); };   // (country, mission and tramo pets: checked when saved)
 function buildPet(id) {
   const g = new THREE.Group(), M = (geo, col, x, y, z, ol) => { const m = new THREE.Mesh(geo, toon(col)); if (ol) outline(m, ol); m.position.set(x, y, z); g.add(m); return m; };
   const ball = (r) => new THREE.SphereGeometry(r, 14, 10), cone = (r, h) => new THREE.ConeGeometry(r, h, 8), eyes = (y, z, sp) => { for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1A0A10 })); e.position.set(sd * sp, y, z); g.add(e); } };
@@ -4366,6 +4374,27 @@ function buildPet(id) {
   if (id === 'dragon') { const c = 0x3EC46A; const b = M(new THREE.CapsuleGeometry(0.22, 0.4, 4, 10), c, 0, 0.45, 0, 1.08); b.rotation.x = Math.PI / 2.4; M(ball(0.26), c, 0, 0.8, 0.32, 1.08); eyes(0.88, 0.55, 0.11);
     for (const sd of [-1, 1]) { const w = M(cone(0.18, 0.4), 0xFFD23F, sd * 0.32, 0.7, -0.05); w.rotation.z = -sd * 1.2; g.userData['w' + sd] = w; const h = M(cone(0.05, 0.16), 0xFFF4E0, sd * 0.12, 1.06, 0.3); h.rotation.z = -sd * 0.3; }
     for (let i = 0; i < 3; i++) M(cone(0.06, 0.14), 0xFFD23F, 0, 0.72 - i * 0.12, -0.05 - i * 0.16); }
+  if (id === 'conejo') { const c = 0xF4F1EC; M(ball(.3), c, 0, .32, 0, 1.08); M(ball(.24), c, 0, .7, .18, 1.08); eyes(.74, .4, .09); M(ball(.05), 0xF27A9A, 0, .68, .42);
+    for (const sd of [-1, 1]) { const e = M(new THREE.CapsuleGeometry(.06, .3, 3, 8), c, sd * .09, 1.05, .12, 1.1); e.rotation.z = -sd * .15; M(new THREE.CapsuleGeometry(.03, .22, 3, 6), 0xF7A8C0, sd * .09, 1.05, .17).rotation.z = -sd * .15; }
+    M(ball(.1), 0xFFFFFF, 0, .36, -.3); }
+  if (id === 'pato') { const c = 0xFFE24A; const b = M(ball(.3), c, 0, .34, 0, 1.08); b.scale.set(1, .85, 1.25); M(ball(.22), c, 0, .7, .22, 1.08); eyes(.76, .4, .09);
+    const bk = M(ball(.1), 0xF2741E, 0, .65, .44); bk.scale.set(1.2, .5, 1.3); for (const sd of [-1, 1]) { const w = M(ball(.14), 0xF2C81E, sd * .28, .38, 0); w.scale.set(.4, .8, 1.1); } }
+  if (id === 'zorro') { const c = 0xF2741E; const b = M(new THREE.CapsuleGeometry(.18, .36, 4, 10), c, 0, .36, 0, 1.08); b.rotation.x = Math.PI / 2; M(ball(.23), c, 0, .6, .34, 1.08); eyes(.66, .54, .09);
+    const sn = M(cone(.1, .22), 0xFFF1DE, 0, .56, .58); sn.rotation.x = Math.PI / 2; M(ball(.04), 0x1A0A10, 0, .56, .7);
+    for (const sd of [-1, 1]) { const e = M(cone(.08, .2), c, sd * .13, .86, .3); e.rotation.z = -sd * .25; for (const fz of [-.2, .2]) M(new THREE.CylinderGeometry(.05, .05, .2, 6), 0x2A1A14, sd * .1, .1, fz); }
+    const t = M(new THREE.CapsuleGeometry(.11, .32, 3, 8), c, 0, .5, -.42, 1.08); t.rotation.x = -.7; M(ball(.1), 0xFFF1DE, 0, .66, -.58); g.userData.tail = t; }
+  if (id === 'tortuga') { const sh = M(ball(.36), 0x3E8A3A, 0, .34, 0, 1.08); sh.scale.set(1, .65, 1.15);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, p = M(new THREE.CylinderGeometry(.09, .09, .03, 6), 0x6FBF5A, Math.sin(a) * .18, .55, Math.cos(a) * .2); p.rotation.x = Math.cos(a) * .5; }
+    M(ball(.15), 0x8BD06A, 0, .4, .45, 1.08); eyes(.45, .58, .07); for (const sd of [-1, 1]) for (const fz of [-.22, .22]) M(ball(.09), 0x8BD06A, sd * .3, .16, fz); }
+  if (id === 'delfin') { const c = 0x5AA8E8; const b = M(new THREE.CapsuleGeometry(.2, .5, 4, 10), c, 0, .55, 0, 1.08); b.rotation.x = Math.PI / 2.3;
+    const sn = M(cone(.09, .25), c, 0, .66, .5); sn.rotation.x = Math.PI / 2.2; eyes(.72, .32, .13); const bl = M(ball(.18), 0xDDEFFF, 0, .45, .12); bl.scale.set(.9, .6, 1.4);
+    const fin = M(cone(.1, .24), c, 0, .82, -.05); fin.rotation.x = -.4; const tl = M(cone(.16, .14), c, 0, .42, -.5); tl.rotation.x = -Math.PI / 2; tl.scale.set(1.6, 1, .4); g.userData.tail = tl; }
+  if (id === 'robot') { M(new THREE.BoxGeometry(.4, .3, .4), 0xB8C2D0, 0, .95, 0, 1.06); const v = M(new THREE.BoxGeometry(.3, .1, .05), 0x1A0A10, 0, .98, .21); v.material = new THREE.MeshBasicMaterial({ color: 0x5CF2FF });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { M(new THREE.CylinderGeometry(.02, .02, .14, 5), 0x8A8F99, sx * .26, 1.08, sz * .26); const p = M(new THREE.CylinderGeometry(.14, .14, .02, 14), 0xE8EEF6, sx * .26, 1.15, sz * .26); p.material = new THREE.MeshBasicMaterial({ color: 0xE8EEF6, transparent: true, opacity: .6 }); }
+    g.userData.fly = true; }
+  if (id === 'unicornio') { const c = 0xFFFFFF; const b = M(new THREE.CapsuleGeometry(.2, .38, 4, 10), c, 0, .45, 0, 1.08); b.rotation.x = Math.PI / 2; M(ball(.22), c, 0, .75, .32, 1.08); eyes(.8, .5, .09);
+    const hn = M(cone(.05, .26), 0xFFD23F, 0, 1.02, .38); hn.rotation.x = .4; [0xFF4FA3, 0xB48CE8, 0x4FA3EC].forEach((col, i) => M(ball(.09), col, 0, .92 - i * .1, .14 - i * .1));
+    for (const sd of [-1, 1]) for (const fz of [-.2, .2]) M(new THREE.CylinderGeometry(.06, .06, .3, 6), c, sd * .11, .15, fz); const t = M(ball(.12), 0xFF4FA3, 0, .5, -.42); g.userData.tail = t; }
   g.scale.setScalar(1.1); return g;
 }
 const placeKm = (n) => (PLACES.find((p) => p[1] === n) || [1e9])[0];
