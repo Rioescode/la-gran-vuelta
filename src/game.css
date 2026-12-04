@@ -568,7 +568,24 @@
   .lbl.lead { background:var(--yellow); }
   .lbl.me { background:var(--green); font-size:15px; }
   .place { font:900 12px "Arial Black", sans-serif; color:#fff; -webkit-text-stroke:4px var(--ink); paint-order:stroke; pointer-events:none; letter-spacing:.5px; }
-  #loading { position:fixed; inset:0; display:grid; place-items:center; font-size:28px; -webkit-text-stroke:6px var(--ink); paint-order:stroke; }
+  #loading { position:fixed; inset:0; z-index:200; display:grid; place-items:center; background:radial-gradient(circle at 50% 40%, #3A2A8A, #140C3A 60%, #08061E); transition:opacity .4s ease .45s; }
+  #loading.done { opacity:0; pointer-events:none; }
+  #loading .lbox { width:min(340px, 82vw); display:flex; flex-direction:column; align-items:center; gap:12px; }
+  #loading .lav { position:relative; width:150px; height:150px; margin-bottom:10px; }
+  #loading .lav::before { content:''; position:absolute; inset:-46px; border-radius:50%; background:repeating-conic-gradient(rgba(255,210,63,.42) 0 9deg, transparent 9deg 22deg);   /* sun rays turning behind */
+    -webkit-mask:radial-gradient(circle, #000 35%, transparent 70%); mask:radial-gradient(circle, #000 35%, transparent 70%); animation:lspin 7s linear infinite; }
+  #loading .lav img { position:relative; width:150px; height:150px; border-radius:50%; border:5px solid var(--ink); box-shadow:0 0 34px rgba(255,190,60,.6); transform-origin:50% 100%; animation:ljump 0.9s cubic-bezier(.3,.7,.4,1) infinite; }
+  #loading .lsh { position:absolute; left:28px; right:28px; bottom:-16px; height:12px; border-radius:50%; background:rgba(0,0,0,.45); animation:lshadow 0.9s cubic-bezier(.3,.7,.4,1) infinite; }
+  #loading .lt { font:900 26px "Arial Black", sans-serif; color:#FFD23F; -webkit-text-stroke:6px var(--ink); paint-order:stroke; letter-spacing:1px; }
+  #loading .lbar { position:relative; width:100%; height:26px; margin-top:14px; border:4px solid var(--ink); border-radius:16px; background:#fff; box-shadow:0 5px 0 var(--ink); }
+  #loading .lbar i { position:absolute; inset:0 auto 0 0; width:0; border-radius:12px; background:repeating-linear-gradient(-45deg, #FFB01F 0 14px, #FFD23F 14px 28px); background-size:40px 40px; animation:lstripe .6s linear infinite; }
+  #loading .lrun { position:absolute; top:-30px; left:0; transform:translateX(-50%) scaleX(-1); font-size:28px; animation:lhop .32s ease-in-out infinite alternate; }
+  #loading .lrow { width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  #loading .ltip { font:bold 13px Verdana, sans-serif; color:#CFE3FF; } #loading .lpct { font:900 16px "Arial Black", sans-serif; font-style:normal; color:#fff; }
+  #loading.err .lbar i { background:#E53935; animation:none; }
+  @keyframes lstripe { to { background-position:40px 0; } } @keyframes lspin { to { transform:rotate(360deg); } }
+  @keyframes ljump { 0%, 100% { transform:translateY(0) scale(1.06, .94); } 15% { transform:translateY(-4px) scale(.97, 1.04) rotate(-3deg); } 50% { transform:translateY(-22px) scale(1) rotate(3deg); } 85% { transform:translateY(-3px) scale(.98, 1.02) rotate(-1deg); } }
+  @keyframes lshadow { 0%, 100% { transform:scale(1); opacity:.5; } 50% { transform:scale(.7); opacity:.25; } } @keyframes lhop { to { margin-top:-5px; } }
   @media (max-width: 760px) {
     #search { gap:5px; } #search input { font-size:15px; padding:8px 10px; min-width:0; } #search button { font-size:15px; padding:0 10px; }
     #board { top:auto; bottom:64px; right:8px; width:46vw; transform:none; max-height:34vh; overflow:auto; }
@@ -761,3 +778,10 @@ body.intro #boxChip, body.directo #boxChip, body.clean #boxChip { display:none !
   #menu .mh { margin-top:1px; font-size:9.5px; }
 }
 body.m-run #vNoche, body.m-route #vNoche, body.m-tv #vNoche { display:none !important; }   /* 👻 the Fantasma chip only in space: watching a runner it would cover the screen */
+#raceP .p6list { display:flex; flex-direction:column; gap:6px; margin:8px 0; text-align:left; }
+#raceP .p6row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:3px solid var(--ink); border-radius:12px; background:#fff; cursor:pointer; font:13px Verdana, sans-serif; color:var(--ink); width:100%; text-align:left; }
+#raceP .p6row i { font-style:normal; font-size:20px; min-width:26px; text-align:center; } #raceP .p6row span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; position:relative; }
+#raceP .p6row small { display:block; font-size:11px; opacity:.7; } #raceP .p6row b { font:900 13px "Arial Black", sans-serif; white-space:nowrap; } #raceP .p6row.me { background:#FFF4C2; }
+#raceP b.up { color:#1E9E4A; } #raceP b.dn { color:#D8343A; } #raceP .p6x { border:0; background:none; font-size:14px; cursor:pointer; padding:2px 4px; }
+#raceP .p6big { font:900 17px "Arial Black", sans-serif; margin:10px 0; } #raceP .ebtn.big { width:100%; margin-top:6px; }
+#raceP .rb { max-height:70vh; overflow-y:auto; } #raceP .rb .ebtn.big { font-size:18px; padding:12px; background:#7CFF6A; }

@@ -12,11 +12,19 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/CSS2DRenderer.js" crossorigin>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json" as="fetch" crossorigin>
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#F2741E"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="modulepreload" href="app.js?v=87ca7e3881"><link rel="stylesheet" href="app.css?v=97670612dc">
+<link rel="modulepreload" href="app.js?v=a2ed023952"><link rel="stylesheet" href="app.css?v=9a4e1de9fc">
 </head>
 <body class="intro">
 <div id="bg"></div><div id="sky"></div>
-<div id="loading">Cargando el mundo…</div>
+<div id="loading"><div class="lbox"><div class="lav"><img src="/carga.png" alt=""><i class="lsh"></i></div><b class="lt">LA GRAN VUELTA</b>
+  <div class="lbar"><i></i><span class="lrun">🏃</span></div><div class="lrow"><small class="ltip">Cargando el mundo…</small><em class="lpct">0%</em></div></div></div>
+<script>/* ⏳ the loading bar: it fills while the world loads (the game fills it to 100% and fades it when it is ready) */
+(function () { var L = document.getElementById('loading'), bar = L.querySelector('.lbar i'), run = L.querySelector('.lrun'), pc = L.querySelector('.lpct'), tip = L.querySelector('.ltip'), p = 0, k = 0, last = performance.now();
+  var tips = ['Cargando el mundo…', 'Poniendo a los corredores en la pista…', 'Contando los kilómetros…', 'Despertando al Fantasma…', 'Pintando los países…', 'Inflando los globos de la meta…'];
+  function f(now) { if (!L.isConnected) return; var dt = Math.min(0.1, (now - last) / 1000), done = L.classList.contains('done'); last = now;
+    p += ((done ? 100 : 95) - p) * Math.min(1, dt * (done ? 9 : 0.55)); bar.style.width = p + '%'; run.style.left = p + '%'; pc.textContent = Math.floor(done && p > 99 ? 100 : p) + '%'; requestAnimationFrame(f); }
+  requestAnimationFrame(f);
+  setInterval(function () { if (L.isConnected && !L.classList.contains('err') && !L.classList.contains('done')) tip.textContent = tips[++k % tips.length]; }, 1700); })();</script>
 <div id="top"><h1>LA GRAN VUELTA</h1><p id="sub">Así va la carrera</p></div>
 <div id="search"><input id="q" class="chip" placeholder="Busca tu usuario para ir" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="chip" id="go">IR</button><button class="chip" id="home" title="Ver el mundo">🌍</button></div>
 <button class="chip" id="vNoche" style="display:none">👻 FANTASMA</button><div id="sugg" class="chip"></div>
@@ -114,6 +122,6 @@
 <script src="config.js"></script>
 <script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script>
 <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<script type="module" src="app.js?v=87ca7e3881"></script>
+<script type="module" src="app.js?v=a2ed023952"></script>
 </body>
 </html>
