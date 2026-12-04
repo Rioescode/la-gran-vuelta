@@ -875,3 +875,13 @@ body.m-run #vNoche, body.m-route #vNoche, body.m-tv #vNoche { display:none !impo
 #rescFab small { display:block; font:700 11px system-ui, sans-serif; opacity:.95; margin-top:2px; }
 #rescFab:disabled { opacity:.6; animation:none; }
 @keyframes rescPulse { 50% { transform:translateX(-50%) scale(1.04); } }
+/* 📊 the line under the title: little pills (EN VIVO with a beating dot · hoy · corredores · 🔄 hace …) */
+#top p#sub { display:flex; justify-content:center; align-items:center; gap:5px; flex-wrap:wrap; -webkit-text-stroke:0 !important; overflow:visible; white-space:nowrap; }
+#sub .spill { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; background:rgba(14,21,48,.88); border:2px solid var(--ink); color:#fff; font:900 11px/1.35 "Arial Black", sans-serif; -webkit-text-stroke:0; box-shadow:0 2px 0 var(--ink); }
+#sub .spill.live { background:#17A34A; }
+#sub .spill.live i { width:8px; height:8px; border-radius:50%; background:#B8FFC9; box-shadow:0 0 0 0 rgba(184,255,201,.9); animation:liveDot 1.4s ease-out infinite; }
+@keyframes liveDot { 0% { box-shadow:0 0 0 0 rgba(184,255,201,.9); } 100% { box-shadow:0 0 0 7px rgba(184,255,201,0); } }
+#sub .spill.dim { background:rgba(14,21,48,.6); color:#C9D3FF; font-weight:700; }
+@media (max-width: 760px) { #top p#sub { flex-wrap:nowrap; gap:4px; padding:0 6px !important; } #sub .spill { font-size:10px !important; padding:2px 6px; } }
+@media (min-width: 761px) { #top p#sub { justify-content:flex-start; } }
+@media (max-width: 760px) { #top p#sub { gap:3px; padding:0 4px !important; } #sub .spill { padding:1px 5px; border-width:1.5px; font-size:9.5px !important; } #sub .spill.live i { width:6px; height:6px; } }

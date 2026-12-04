@@ -112,9 +112,12 @@ rerank();
 const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
 var ONLINE_N = 0, DAY_N = 0;                                 // 🟢 people with the game open right now · 👥 different players in the last 24 h (lgv_presence)
-const subTxt = () => (ONLINE_N > 0 ? `🟢 ${fmt(ONLINE_N)} en vivo` + (DAY_N > 0 ? ` · 👥 ${fmt(DAY_N)} jugaron hoy (24 h)` : '') : 'Así va la carrera') + ` · ${fmt(RUN.length)} corredores`
-  + (window.LGV.updated ? ` · actualizado ${ago(window.LGV.updated)}` : '');
-document.getElementById('sub').textContent = subTxt(); setInterval(() => (document.getElementById('sub').textContent = subTxt()), 60000);
+// 📊 the line under the title, as little pills (creator, 2026-12-04: «mejora la barra»): live · played today · runners · last update
+const subTxt = () => (ONLINE_N > 0 ? `<span class="spill live" title="Viendo la carrera ahora mismo"><i></i>${fmt(ONLINE_N)} EN VIVO</span>` : '')
+  + (DAY_N > 0 ? `<span class="spill" title="Jugaron en las últimas 24 horas">👥 ${fmt(DAY_N)} hoy</span>` : '')
+  + `<span class="spill" title="Corredores en la carrera">🏃 ${fmt(RUN.length)} corredores</span>`
+  + (window.LGV.updated ? `<span class="spill dim" title="Última vez que se contaron los comentarios">🔄 ${ago(window.LGV.updated).replace('hace ', '')}</span>` : '');
+document.getElementById('sub').innerHTML = subTxt(); setInterval(() => (document.getElementById('sub').innerHTML = subTxt()), 60000);
 const hash = (s, k = 0) => { let h = 2166136261 ^ k; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
 
 // ---------------------------------------------------------------- escena
@@ -1520,7 +1523,7 @@ function addNewRunner(user, since) {
   const r = { pos: RUN.length + 1, user, comments: 0, km: 0, last: 0, prev: null, fresh: true, since: since || new Date().toISOString() };
   r.km = kmNow(r);
   RUN.push(r); rerank(); runners.push(makeRunner(r)); renderBoard();
-  document.getElementById('sub').textContent = subTxt();
+  document.getElementById('sub').innerHTML = subTxt();
 }
 // gray runner for someone who is not in the race yet
 const ghost = makeRunner({ user: '?', km: 0, pos: 0, last: 0 }, true); ghost.visible = false;
@@ -1624,7 +1627,7 @@ function select(user) {
   document.getElementById('careerBtn').textContent = me === r.user ? '📈 MI CARRERA' : '📈 SU CARRERA';
   const m = move(r), mv = document.getElementById('cmove');
   mv.textContent = m.txt === '=' ? '= IGUAL' : m.txt; mv.style.background = { upc: '#7CFF6A', dnc: '#FF8A8A', nwc: '#FFD23F', eqc: '#C9D3E6' }[m.cls];
-  document.getElementById('crival').innerHTML = rivalText(r) + `<br><small>${fantLine(r)}</small>` + commLine(r) + (typeof giftLine === 'function' ? giftLine(r) : '');
+  document.getElementById('crival').innerHTML = rivalText(r) + `<br><small>${fantLine(r)}</small>` + commLine(r) + (typeof giftLine === 'function' ? giftLine(r) + heroLine(r) : '');
   const md = medalsOf(r.user);
   const kd = (window.LGV.kings || []).filter((q) => q[1] === r.user).length;
   document.getElementById('cmedals').innerHTML = (kd ? `<span title="Días que corrió más km que nadie">👑 Rey del día ×${kd}</span>` : '') + extraMedals(r) + (RM[r.user.toLowerCase()] ? `<span title="Rachas de 7 días seguidos recargando">🔥 Racha ×${RM[r.user.toLowerCase()]}</span>` : '') + (md.length ? md.map(([i, p]) => `<span class="podb" data-pod="${escH(p)}" title="${MEDAL_TXT[i]} en llegar a ${p} · toca para ver el podio">${MEDAL[i]} ${p}</span>`).join('') : '<em>Llega primero a un lugar y gana tu medalla</em>');
@@ -1651,7 +1654,7 @@ setInterval(() => {
     document.getElementById('ckm').textContent = fmt(r.km) + ' km';
     document.getElementById('cpos').textContent = '#' + r.pos + (r.pos === 1 ? ' · primer lugar' : '');
     st.textContent = stateTxt(r); st.style.background = sprintNow(r) ? '#FFB36B' : isRunning(r) && energyNow(r) ? '#FFE36B' : isRunning(r) ? '#7CFF6A' : '#C9D3E6'; sprintBtn(r); renderCans(r);
-    document.getElementById('crival').innerHTML = rivalText(r) + `<br><small>${fantLine(r)}</small>` + commLine(r) + (typeof giftLine === 'function' ? giftLine(r) : ''); }
+    document.getElementById('crival').innerHTML = rivalText(r) + `<br><small>${fantLine(r)}</small>` + commLine(r) + (typeof giftLine === 'function' ? giftLine(r) + heroLine(r) : ''); }
   sprintNews();
 }, 60000);
 function stateTxt(r) {
@@ -3068,7 +3071,7 @@ async function pullData() { try {
   if (d.medals) { for (const k of Object.keys(MEDALS)) delete MEDALS[k]; Object.assign(MEDALS, d.medals); }
   if (d.boosts) { Object.assign(BOOSTS, d.boosts); TURBOS.splice(0, TURBOS.length, ...(d.boosts.turbos || [])); TURBOS.sort((p, q) => p[0] - q[0]); }
   window.LGV.updated = d.updated; pendApply();
-  rerank(); renderBoard(); document.getElementById('sub').textContent = subTxt();
+  rerank(); renderBoard(); document.getElementById('sub').innerHTML = subTxt();
   checkPhotos();
 } catch (e) {} }
 setInterval(pullData, 180000);
@@ -4212,7 +4215,7 @@ function dirPanel() {
 if (location.hash === '#directo') { window.__cam = () => (camera.position.length() - R).toFixed(5) + ' ' + (live ? 'L' : '-') + (flight ? 'F' : '') + (live && live.director ? 'D' : '') + ' ' + (DIR.cur ? DIR.cur.user + ':' + DIR.cur.a : 'sting'); }
 // 🟢 who is watching: every open page says "here" once a minute (only while it is on screen)
 { let sid = ''; try { sid = sessionStorage.getItem('lgv_sid') || ''; if (!sid) { sid = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('lgv_sid', sid); } } catch (e) { sid = Math.random().toString(36).slice(2) + 'x'; }
-  const show = () => { document.getElementById('sub').textContent = subTxt(); const d = document.getElementById('dOn');
+  const show = () => { document.getElementById('sub').innerHTML = subTxt(); const d = document.getElementById('dOn');
     if (d) d.textContent = `🟢 ${fmt(ONLINE_N)} en vivo` + (DAY_N > 0 ? ` · 👥 ${fmt(DAY_N)} hoy` : ''); };
   const ping = async () => { if (!ONLINE || document.hidden) return;
     try { const j = await rpc('lgv_presence', { p_sid: sid }); if (j && typeof j.live === 'number') { ONLINE_N = j.live; DAY_N = j.day || 0; return show(); } } catch (e) {}
@@ -5497,10 +5500,13 @@ async function openComm(tab = 'hito') {
   }
   if (tab === 'resc') {
     if (token) try { RESC = await rpc('lgv_rescued', { p_token: token }); } catch (e) {}
+    try { HERO = await rpc('lgv_rescue_board', {}); } catch (e) {}
     const walk = RUN.filter((x) => !x.fant && !x.noche && !isRunning(x) && x.user !== me).sort((p, q) => q.km - p.km).slice(0, 15);
     html = `<p class="small">🛟 Una vez al día puedes regalarle <b>1 hora</b> a alguien que va caminando sin horas. A ti no te cuesta nada${RESC ? ` · has rescatado a <b>${RESC.given}</b>` : ''}.</p>`
       + (RESC && RESC.by && RESC.by.length ? `<p class="small">💛 Te rescataron: ${RESC.by.map(([u]) => '@' + escH(u)).join(', ')}</p>` : '')
       + (RESC && RESC.today ? '<p class="p6big">✅ Ya rescataste a alguien hoy</p>' : '')
+      + (typeof heroHtml === 'function' ? heroHtml() : '')
+      + (walk.length ? '<p class="small" style="margin-top:10px"><b>🚶 Van caminando</b> · toca a alguien para ver su corredor</p>' : '')
       + (!(me && token) ? '<p class="small" style="background:#FFF4C2;border:2px solid var(--ink);border-radius:10px;padding:6px 8px">🔎 Para rescatar tienes que <b>verificar tu @</b> en este aparato (en tu ficha: «✋ SOY YO · VERIFICARME»). Toca a alguien para ver su corredor.</p>' : '')
       + walk.map((x) => `<div class="p6row" data-u="${escH(x.user)}" style="cursor:pointer"><i>🚶</i><span>@${escH(x.user)}<small>#${x.pos} · ${fmt(x.km)} km · caminando</small></span>${me && token && !(RESC && RESC.today) ? `<button class="ebtn" data-resc="${escH(x.user)}">🛟</button>` : ''}</div>`).join('');
   }
@@ -5592,3 +5598,19 @@ function giftLine(r) { const now = Date.now() / 1000, g = GIFTS.filter((q) => q.
       toast(`🛟 ¡Rescataste a @${u}! Le llega 1 hora en su tanque en unos minutos 💛`, 6000); try { SND.ui.gold(); } catch (e) {} tick(); }
     catch (e) { fab.disabled = false; if (/hoy/.test(e.message || '')) { RESC = Object.assign(RESC || {}, { today: true }); tick(); } toast('🛟 ' + soon(e, 'El rescate'), 5000); } };
   setTimeout(async () => { if (ONLINE && token && !RESC) try { RESC = await rpc('lgv_rescued', { p_token: token }); } catch (e) {} }, 9000); }
+
+// 🦸 HÉROE DE LA SEMANA (creator, 2026-12-04; paquete9.sql): whoever rescues the most people Monday to Sunday wins 10 hours
+// (given by lgv_rescue_board itself, once) and wears 🦸 on their card all the next week
+var HERO = null;
+const heroUser = (u) => { const x = RUN.find((q) => q.user.toLowerCase() === String(u).toLowerCase()); return x ? x.user : u; };
+function heroHtml() { const H = HERO; if (!H) return '';
+  const wk = H.week || [], lst = H.last, mine = (me || '').toLowerCase();
+  return '<div class="heroBox"><p class="p6big">🦸 HÉROE DE LA SEMANA</p>'
+    + '<p class="small">El que más rescate de <b>lunes a domingo</b> gana <b>' + ((lst && lst.h) || 10) + ' horas</b> en su tanque y la insignia 🦸 en su ficha. Empate: gana quien llegó primero.</p>'
+    + (lst ? '<p class="small heroLast">🏆 La semana pasada ganó <b>@' + escH(heroUser(lst.u)) + '</b> con ' + lst.n + ' rescate' + (lst.n === 1 ? '' : 's') + ' (+' + lst.h + ' h)</p>' : '')
+    + (wk.length ? wk.slice(0, 5).map(([u, n], i) => '<div class="p6row ' + (u === mine ? 'me' : '') + '" data-u="' + escH(heroUser(u)) + '" style="cursor:pointer"><i>' + (['🥇', '🥈', '🥉'][i] || '🛟') + '</i><span>@' + escH(heroUser(u)) + '<small>' + n + ' rescate' + (n === 1 ? '' : 's') + ' esta semana</small></span></div>').join('')
+      : '<p class="small">Nadie ha rescatado esta semana todavía. ¡Sé el primero!</p>') + '</div>'; }
+function heroLine(r) { const l = HERO && HERO.last; return l && l.u.toLowerCase() === r.user.toLowerCase() ? '<small class="gift">🦸 <b>Héroe de la semana</b>: rescató a ' + l.n + ' corredor' + (l.n === 1 ? '' : 'es') + '</small>' : ''; }
+const loadHero = async () => { if (!ONLINE) return; try { HERO = await rpc('lgv_rescue_board', {}); } catch (e) {} };
+setTimeout(loadHero, 5000); setInterval(loadHero, 600000);
+NEWS.unshift({ k: 'heroe1', id: 'H:comm', t: '🦸 Héroe de la semana', d: 'Rescata a quien va caminando: el que más rescate en la semana gana 10 horas' }); newsBadge();
