@@ -449,6 +449,9 @@ class MemoryStore(Store):
 BOOSTS_F = HERE / "boosts.json"
 LIKES_STEP, SHARES_STEP, TURBO_S = 500, 100, HOUR
 LAST_BOOSTS = {}
+# 🎁 like goals of one video (creator, 2026-12-04, esp10 "Mil likes = 50 horas"): the post whose caption has the tag
+# gets this many likes -> every runner who already exists gets the hours once (stamped at that moment, like share_hours).
+LIKE_GOALS = [{"ref": "esp10", "tag": "#50horas", "likes": 1000, "hours": 50}]
 LAP = 40000                                   # km de una vuelta = una temporada
 SEASON_F = HERE / "seasons.json"
 SEASON = {}
@@ -535,6 +538,17 @@ def update_boosts(src, posts, now, save=True):
     turbos = st.setdefault("turbos", [])
     while len(turbos) < max(0, likes - base["likes"]) // LIKES_STEP:   # never taken back if likes go down
         turbos.append(int(max(now, turbos[-1] + TURBO_S) if turbos else now))
+    gifts = st.setdefault("gifts", [])                     # 🎁 one post's like goal -> hours for every runner (once)
+    for g in LIKE_GOALS:
+        if any(x[2] == g["ref"] for x in gifts):
+            continue
+        for m in posts:
+            if g["tag"] in (m.get("caption") or "").lower() and int(m.get("like_count") or 0) >= g["likes"]:
+                gifts.append([int(now), g["hours"], g["ref"]])
+                print(f"🎁 ¡Meta {g['ref']}: {g['likes']} likes! +{g['hours']} h para todos")
+                break
+    st["goals"] = [{"ref": g["ref"], "likes": g["likes"], "hours": g["hours"], "now": max([int(m.get("like_count") or 0) for m in posts if g["tag"] in (m.get("caption") or "").lower()] or [0]),
+                    "done": any(x[2] == g["ref"] for x in gifts)} for g in LIKE_GOALS]
     sh = st.setdefault("share_hours", [])
     if shares is not None:
         while len(sh) < max(0, shares - base["shares"]) // SHARES_STEP:
@@ -668,6 +682,11 @@ def standings(src, since, exclude, store, full=False):
             first = min((x if isinstance(x, int) else x[0]) for x in stamps[u]) if stamps[u] else None
             if first is not None and first <= t:
                 stamps[u].append((int(t), HOUR)); share_h[u] += 1
+    for t, h, _ref in boosts.get("gifts", []):
+        for u in per:
+            first = min((x if isinstance(x, int) else x[0]) for x in stamps[u]) if stamps[u] else None
+            if first is not None and first <= t:
+                stamps[u].append((int(t), int(h * HOUR))); share_h[u] += h
     allsegs = {u: energize(fill_tank([], stamps[u], sprints.get(u.lower(), ())), energy.get(u.lower(), ())) for u in per}
     try:   # 🚌 el pelotón: correr cerca de otros te hace más rápido
         allsegs = convoy_update(allsegs, now, save=not isinstance(store, MemoryStore))

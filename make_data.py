@@ -143,6 +143,9 @@ def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None
         out["boosts"] = {k: boosts[k] for k in ("likes", "likes_new", "likes_step", "shares", "shares_new", "shares_step") if k in boosts}
         out["boosts"]["turbos"] = [[int(s // 60), int(e // 60)] for s, e in TURBOS]
         out["boosts"]["share_hours"] = [int(t // 60) for t in boosts.get("share_hours", [])]
+        out["boosts"]["gifts"] = [[int(t // 60), h, r] for t, h, r in boosts.get("gifts", [])]   # 🎁 like goals reached
+        if boosts.get("goals"):
+            out["boosts"]["goals"] = boosts["goals"]
         out["boosts"]["events"] = [[int(e[0] // 60), int((e[0] + 3600) // 60), e[1]] for e in boosts.get("events", [])]   # 🏙️ atajos
     p = HERE / "data.js"
     p.write_text("window.LGV = " + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
