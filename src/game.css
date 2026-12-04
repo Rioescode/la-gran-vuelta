@@ -725,3 +725,26 @@
 }
 @media (min-width: 761px) { #rcol { display:none !important; } }   /* (phone-only column: on the computer it sat hidden behind the old title) */
 @media (min-width: 761px) { #vNoche { left:362px !important; right:auto !important; top:8px !important; } #top { top:62px; } }   /* 👻 the Fantasma chip next to the search bar */
+/* 🎉 paquete 6: panels (rival, diario, álbum, amigos, récords, final del mes, votación, mensajes) */
+#p6 .p6list { display:flex; flex-direction:column; gap:6px; margin:8px 0; text-align:left; }
+#p6 .p6row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:3px solid var(--ink); border-radius:12px; background:#fff; cursor:pointer; font:13px Verdana, sans-serif; color:var(--ink); width:100%; text-align:left; }
+#p6 .p6row i { font-style:normal; font-size:20px; min-width:26px; text-align:center; } #p6 .p6row span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; position:relative; }
+#p6 .p6row small { display:block; font-size:11px; opacity:.7; } #p6 .p6row b { font:900 13px "Arial Black", sans-serif; white-space:nowrap; } #p6 .p6row.me { background:#FFF4C2; }
+#p6 b.up { color:#1E9E4A; } #p6 b.dn { color:#D8343A; } #p6 .p6x { border:0; background:none; font-size:14px; cursor:pointer; padding:2px 4px; }
+#p6 .p6big { font:900 17px "Arial Black", sans-serif; margin:10px 0; } #p6 .ebtn.big { width:100%; margin-top:6px; }
+#p6 .p6vs { display:flex; align-items:center; gap:8px; margin:10px 0; } #p6 .p6vs div { flex:1; padding:10px 6px; border:3px solid var(--ink); border-radius:14px; background:#FFD23F; cursor:pointer; min-width:0; }
+#p6 .p6vs div:first-child { background:#7CFF6A; cursor:default; } #p6 .p6vs b { display:block; font-size:12px; overflow:hidden; text-overflow:ellipsis; } #p6 .p6vs span { font:900 18px "Arial Black", sans-serif; }
+#p6 .p6vs i { font:900 18px "Arial Black", sans-serif; font-style:normal; }
+#p6 .p6add { display:flex; gap:6px; margin:8px 0; } #p6 .p6add input { flex:1; min-width:0; font:bold 15px Verdana, sans-serif; padding:9px 10px; border:3px solid var(--ink); border-radius:12px; }
+#p6 .p6sug { display:flex; flex-wrap:wrap; gap:5px; } #p6 .p6sug button { border:2px solid var(--ink); border-radius:10px; background:#EAF4FF; padding:5px 8px; font:bold 12px Verdana, sans-serif; cursor:pointer; }
+#p6 .p6grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:8px; }
+#p6 .p6grid button { aspect-ratio:1; border:3px solid var(--ink); border-radius:12px; background:#fff; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3px; }
+#p6 .p6grid button:disabled { background:#e8e8ee; opacity:.6; cursor:default; } #p6 .p6grid i { font-style:normal; font-size:26px; } #p6 .p6grid small { font:bold 8px Verdana, sans-serif; line-height:1.1; }
+#p6 .p6vote.on { background:#FFF4C2; box-shadow:inset 0 0 0 3px #F2741E; } #p6 .p6vote em { display:block; height:6px; margin-top:4px; border-radius:3px; background:#F2741E; }
+#p6 .p6gift { font-size:96px; margin:12px 0; animation:p6shake .5s infinite; } #p6 .p6gift.open { animation:p6pop .5s ease-out; }
+@keyframes p6shake { 0%,100% { transform:rotate(-8deg); } 50% { transform:rotate(8deg); } } @keyframes p6pop { 0% { transform:scale(.3); } 70% { transform:scale(1.2); } 100% { transform:scale(1); } }
+#boxChip { position:fixed; z-index:14; left:50%; transform:translateX(-50%); bottom:150px; padding:10px 16px; font:900 14px "Arial Black", sans-serif; background:linear-gradient(90deg,#FF5A9A,#FFB01F); color:#fff; -webkit-text-stroke:3px var(--ink); paint-order:stroke; cursor:pointer; animation:p6shake 1s infinite; }
+body.intro #boxChip, body.directo #boxChip, body.clean #boxChip { display:none !important; }
+.lbl.friendTag { background:#FFD23F !important; color:var(--ink) !important; font-weight:900; }
+.lbl.trackMsg { background:#fff !important; color:var(--ink) !important; border:3px solid var(--ink); font:900 12px "Arial Black", sans-serif !important; transform:rotate(-3deg); }
+.lbl.trackMsg small { display:block; font:bold 9px Verdana, sans-serif; opacity:.7; }

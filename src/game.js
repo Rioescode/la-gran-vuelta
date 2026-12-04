@@ -3432,8 +3432,11 @@ function storyCard(g) {
   T('ASÍ VA MI CORREDOR', 540, 255, 52, '#FFD23F', { stroke: 13 });
   const md = medalsOf(r.user), cnt = [0, 1, 2].map((i) => md.filter((m) => m[0] === i).length);
   if (md.length) T(cnt.map((n, i) => (n ? `${MEDAL[i]} ${n}` : '')).filter(Boolean).join('    '), 540, 350, 64, '#FFFFFF', { stroke: 12 });
-  // big chibi runner (same colours as on the globe)
-  const cx = 540, by = 990, run = g.userData.running;
+  // big runner: a 3D photo of THEIR runner, exactly as they customized it (head, shirt, hat, flag, trail), like the PERSONALIZA preview
+  const run = g.userData.running; let drew = false;
+  try { const { c: s3 } = snap3d([r], false); x.drawImage(s3, 110, 470, 860, 860); drew = true; } catch (e) { console.error('foto 3D', e); }
+  if (!drew) {                                                       // (no 3D on this phone: the drawn chibi, same colours as on the globe)
+  const cx = 540, by = 990;
   x.save(); x.translate(cx, by); x.rotate(run ? -0.06 : 0);
   const leg = (dx, ang) => { x.save(); x.translate(dx, 150); x.rotate(ang); x.fillStyle = '#2A2F6A'; x.lineWidth = 10; x.strokeStyle = INK; x.beginPath(); x.roundRect(-34, 0, 68, 170, 34); x.fill(); x.stroke(); x.restore(); };
   leg(-55, run ? 0.5 : 0.15); leg(55, run ? -0.55 : -0.15);
@@ -3445,6 +3448,7 @@ function storyCard(g) {
   x.fillStyle = '#F27A9A'; for (const dx of [-120, 120]) { x.globalAlpha = .55; x.beginPath(); x.ellipse(dx, -160, 30, 18, 0, 0, 7); x.fill(); } x.globalAlpha = 1;
   x.lineWidth = 9; x.strokeStyle = INK; x.beginPath(); x.arc(0, -165, 34, 0.15 * Math.PI, 0.85 * Math.PI); x.stroke();
   x.restore();
+  }
   if (run) for (const [lx, ly] of [[300, 900], [270, 1000], [310, 1100]]) { x.lineWidth = 12; x.strokeStyle = '#fff'; x.lineCap = 'round'; x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx - 90, ly); x.stroke(); }
   // @handle
   box(110, 1330, 860, 120, '#FFFFFF'); fitT('@' + r.user, 540, 1390, 64, 800, INK, { stroke: 0, w: 'bold', f: 'Verdana, sans-serif' });
@@ -4145,7 +4149,27 @@ const LOOK_CAT = {
     ['calavera', '💀 Calavera', { hrs: 60 }], ['unicornio', '🦄 Unicornio', { hrs: 75 }], ['dragon', '🐲 Dragón', { hrs: 100 }]],
   h: [['auto', '🎲 El mío'], ['nada', '🙂 Nada'], ['gorra', '🧢 Gorra'], ['cinta', '🎽 Cinta', { cans: 3 }], ['sombrero', '🤠 Sombrero', { racha: 1 }], ['aureola', '😇 Aureola', { fant: 1 }], ['corona', '👑 Corona', { king: 1 }]],
   t: [['nada', '— Sin estela'], ['chispas', '⚡ Chispas', { cans: 5 }], ['fuego', '🔥 Fuego', { medal: 1 }], ['arcoiris', '🌈 Arcoíris', { cans: 15 }], ['estrellas', '⭐ Estrellas', { flash: 1 }]],
+  p: [['nada', '— Sin mascota'], ['pollito', '🐥 Pollito', { hrs: 10 }], ['perro', '🐶 Perrito', { hrs: 25 }], ['gato', '🐱 Gatito', { hrs: 50 }], ['dragon', '🐲 Dragoncito', { hrs: 120 }]],
 };
+// 🐾 a little pet that runs beside you (unlocked with hours running, like the heads)
+const PETS_ON = false;   // 🐾 pets are ready but switched off until the creator says so (true = they show in PERSONALIZA and run beside you)
+const petOk = (r, id) => { if (!PETS_ON) return false; const q = (LOOK_CAT.p.find((x) => x[0] === id) || [])[2]; return !!q && runH(r) >= q.hrs; };
+function buildPet(id) {
+  const g = new THREE.Group(), M = (geo, col, x, y, z, ol) => { const m = new THREE.Mesh(geo, toon(col)); if (ol) outline(m, ol); m.position.set(x, y, z); g.add(m); return m; };
+  const ball = (r) => new THREE.SphereGeometry(r, 14, 10), cone = (r, h) => new THREE.ConeGeometry(r, h, 8), eyes = (y, z, sp) => { for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1A0A10 })); e.position.set(sd * sp, y, z); g.add(e); } };
+  if (id === 'pollito') { M(ball(0.34), 0xFFD84A, 0, 0.36, 0, 1.08); M(ball(0.24), 0xFFD84A, 0, 0.78, 0.1, 1.08); const b = M(cone(0.07, 0.16), 0xF2741E, 0, 0.75, 0.36); b.rotation.x = Math.PI / 2; eyes(0.84, 0.3, 0.1);
+    for (const sd of [-1, 1]) { const w = M(ball(0.13), 0xFFC21F, sd * 0.32, 0.4, 0); w.scale.set(0.5, 1, 1); } }
+  if (id === 'perro' || id === 'gato') { const c = id === 'perro' ? 0xC98F5A : 0xF2A54A;
+    const b = M(new THREE.CapsuleGeometry(0.2, 0.42, 4, 10), c, 0, 0.36, 0, 1.08); b.rotation.x = Math.PI / 2; M(ball(0.25), c, 0, 0.62, 0.36, 1.08); eyes(0.68, 0.58, 0.1);
+    M(ball(0.06), id === 'perro' ? 0x1A0A10 : 0xF27A9A, 0, 0.6, 0.6);
+    for (const sd of [-1, 1]) { if (id === 'perro') { const e = M(ball(0.12), 0x6A3E22, sd * 0.22, 0.66, 0.3); e.scale.set(0.5, 1.2, 0.8); } else { const e = M(cone(0.09, 0.2), c, sd * 0.15, 0.88, 0.34); e.rotation.z = -sd * 0.3; }
+      for (const fz of [-0.22, 0.22]) M(new THREE.CylinderGeometry(0.06, 0.06, 0.22, 6), c, sd * 0.11, 0.11, fz); }
+    const t = M(new THREE.CapsuleGeometry(0.05, 0.3, 3, 6), c, 0, 0.55, -0.42); t.rotation.x = id === 'perro' ? -0.8 : -0.3; g.userData.tail = t; }
+  if (id === 'dragon') { const c = 0x3EC46A; const b = M(new THREE.CapsuleGeometry(0.22, 0.4, 4, 10), c, 0, 0.45, 0, 1.08); b.rotation.x = Math.PI / 2.4; M(ball(0.26), c, 0, 0.8, 0.32, 1.08); eyes(0.88, 0.55, 0.11);
+    for (const sd of [-1, 1]) { const w = M(cone(0.18, 0.4), 0xFFD23F, sd * 0.32, 0.7, -0.05); w.rotation.z = -sd * 1.2; g.userData['w' + sd] = w; const h = M(cone(0.05, 0.16), 0xFFF4E0, sd * 0.12, 1.06, 0.3); h.rotation.z = -sd * 0.3; }
+    for (let i = 0; i < 3; i++) M(cone(0.06, 0.14), 0xFFD23F, 0, 0.72 - i * 0.12, -0.05 - i * 0.16); }
+  g.scale.setScalar(1.1); return g;
+}
 const REQ_TXT = (q) => (q.hrs ? `⏱️ ${q.hrs} h corriendo` : q.cans ? `🥫 ${q.cans} latas` : q.medal ? '🏅 una medalla' : q.racha ? '🔥 racha de 7 días' : q.fant ? '👻 vencer al Fantasma' : q.king ? '👑 rey del día' : q.flash ? '⚡ podio relámpago o 30 latas' : '');
 // ⏱️ hours this runner has really run (the whole race), for the heads
 function runH(r) { if (!r) return 0; if (!r.segs) return (r.km || 0) / 40; const now = nowMin(); return r.segs.reduce((a, g) => a + (g[2] === 0 ? 0 : Math.max(0, Math.min(g[1], now) - g[0])), 0) / 60; }
@@ -4171,7 +4195,7 @@ function flagTex(cc) {
 function applyLook(g) {
   const u = g && g.userData; if (!u || !u.r || u.ghost || !u.body) return;
   const L = lookOf(u.r.user); if (!L && !u.lookOn) return;
-  (u.lookObj || []).forEach((o) => o.parent && o.parent.remove(o)); u.lookObj = []; u.trail = null;
+  (u.lookObj || []).forEach((o) => o.parent && o.parent.remove(o)); u.lookObj = []; u.trail = null; u.pet = null;
   if (u.shirt0 == null) u.shirt0 = u.shirt;
   const sc = (L && LOOK_C[L.s]) || u.shirt0; u.shirt = sc; u.body.material.color.setHex(sc); (u.sleeves || []).forEach((m) => m.material.color.setHex(sc));
   const hat = L && L.h && L.h !== 'auto' ? L.h : null;
@@ -4199,6 +4223,7 @@ function applyLook(g) {
   if (L.t && TRAIL_COLS[L.t]) { const tr = new THREE.Group(), cols = TRAIL_COLS[L.t];
     for (let i = 0; i < 7; i++) tr.add(new THREE.Mesh(L.t === 'estrellas' ? STAR_GEO : TRAIL_GEO, trailMat(cols[i % cols.length])));
     tr.children.forEach((m, j) => m.position.set(0, 1.1 + Y, -0.5 - j * 0.35)); add(tr); u.trail = tr; }
+  if (L.p && L.p !== 'nada' && petOk(u.r, L.p)) try { const pet = buildPet(L.p); pet.position.set(-1.05, Y, 0.2); add(pet); u.pet = pet; } catch (e) { console.error('mascota', e); }
   const cc = L.f ? ccOf(u.r.user) : null;
   if (cc && cc !== 'XX') { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6), toon(0x8A8F99)); pole.position.set(-0.62, 1.65 + Y, -0.3); add(pole);
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42), new THREE.MeshBasicMaterial({ map: flagTex(cc), side: THREE.DoubleSide })); fl.position.set(-0.62 - 0.32, 2.3 + Y, -0.3); fl.rotation.y = 0.3; add(fl); }
@@ -4276,11 +4301,11 @@ function lookPreview() {
 function lookRender() {
   const st = lookStats(), D = LOOK_DRAFT, cc = ccOf(me);
   const sec = (k, title) => `<h3>${title}</h3><div class="opts">${LOOK_CAT[k].map(([id, t, q]) => { const ok = lookOk(q, st), col = k === 's' && LOOK_C[id];
-    return `<button data-k="${k}" data-v="${id}" class="${(D[k] || (k === 't' ? 'nada' : 'auto')) === id ? 'on' : ''}" ${ok ? '' : 'disabled'}>${col ? `<i style="background:#${col.toString(16).padStart(6, '0')}"></i>` : ''}${t}${ok ? '' : `<small>🔒 ${REQ_TXT(q)}</small>`}</button>`; }).join('')}</div>`;
+    return `<button data-k="${k}" data-v="${id}" class="${(D[k] || (k === 't' || k === 'p' ? 'nada' : 'auto')) === id ? 'on' : ''}" ${ok ? '' : 'disabled'}>${col ? `<i style="background:#${col.toString(16).padStart(6, '0')}"></i>` : ''}${t}${ok ? '' : `<small>🔒 ${REQ_TXT(q)}</small>`}</button>`; }).join('')}</div>`;
   const nx = LOOK_CAT.c.find(([, , q]) => q && q.hrs > st.hrs);
   document.getElementById('lkBody').innerHTML = `<p class="small">Llevas <b>⏱️ ${Math.floor(st.hrs)} h corriendo</b> · <b>🥫 ${st.cans} latas</b> · 🏅 ${st.medal} medallas. Juega para desbloquear más.</p>`
     + sec('c', '🐱 Cabeza') + (nx ? `<p class="small">⏱️ Te faltan <b>${Math.ceil(nx[2].hrs - st.hrs)} h corriendo</b> para ${nx[1]}. Cada comentario = 1 hora.</p>` : '<p class="small">🐲 ¡Tienes todas las cabezas!</p>')
-    + sec('s', '👕 Playera') + sec('h', '🧢 Gorro') + sec('t', '✨ Estela (se ve cuando corres)')
+    + sec('s', '👕 Playera') + sec('h', '🧢 Gorro') + sec('t', '✨ Estela (se ve cuando corres)') + (PETS_ON ? sec('p', '🐾 Mascota (corre a tu lado)') : '')
     + `<h3>🏳️ Bandera</h3><div class="opts">${cc && cc !== 'XX' ? `<button data-k="f" data-v="1" class="${D.f ? 'on' : ''}">${flagOf(cc)} Llevar mi bandera</button><button data-k="f" data-v="0" class="${D.f ? '' : 'on'}">Sin bandera</button>`
       : '<button data-cc="1">🌎 Elegir mi país</button>'}${cc && cc !== 'XX' ? `<button data-cc="1">🌎 Cambiar mi país</button>` : ''}</div>`;
   document.querySelectorAll('#lkBody [data-k]').forEach((b) => (b.onclick = () => { LOOK_DRAFT = { ...LOOK_DRAFT, [b.dataset.k]: b.dataset.k === 'f' ? b.dataset.v === '1' : b.dataset.v }; lookRender(); lookPreview(); }));
@@ -4289,7 +4314,7 @@ function lookRender() {
 async function openLook() {
   if (!me || !token) { toast('🔒 Para personalizar tu corredor primero verifica tu @', 4500); return; }
   if (!RUN.find((x) => x.user === me)) { toast('Tu corredor aún no aparece en la carrera: comenta en el último video', 4500); return; }
-  try { const j = await rpc('lgv_my_look', { p_token: token }); LK.cans = (j && j.cans) || 0; LOOK_DRAFT = { s: 'auto', c: 'auto', h: 'auto', t: 'nada', f: false, ...((j && j.look) || {}) }; }
+  try { const j = await rpc('lgv_my_look', { p_token: token }); LK.cans = (j && j.cans) || 0; LOOK_DRAFT = { s: 'auto', c: 'auto', h: 'auto', t: 'nada', f: false, p: 'nada', ...((j && j.look) || {}) }; }
   catch (e) { toast('🎨 ' + soon(e, 'Personalizar tu corredor'), 4500); return; }
   lookRender(); lookPreview(); document.getElementById('look').style.display = 'grid';
 }
@@ -4402,6 +4427,8 @@ renderer.setAnimationLoop(() => {
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); });
     if (u.trail) lookTrail(u, t);
+    if (u.pet) { u.pet.visible = !u.far; if (!u.far) { u.pet.position.y = FEET + Math.abs(Math.sin(t * sp * 0.6 + u.phase + 1)) * (u.running ? 0.3 : 0.08); const pd = u.pet.userData;
+      if (pd.tail) pd.tail.rotation.y = Math.sin(t * 9) * 0.6; if (pd['w-1']) { pd['w-1'].rotation.z = 1.2 + Math.sin(t * 8) * 0.4; pd.w1.rotation.z = -1.2 - Math.sin(t * 8) * 0.4; } } }
     const imp = !!u.far && !u.ghost && !u.dream && g.visible && g.parent === globe && Number.isFinite(g.position.x + g.position.y + g.position.z + g.scale.x);   // 🚀 far: into the shared batches (a runner with no valid spot stays out: in a batch it would smear across the screen)
     if (imp !== !!u.imp) { u.imp = imp; u.body.visible = u.legs[0].visible = u.legs[1].visible = !imp; u.head.visible = !imp && u.headOn !== false; u.hair.visible = !imp && u.hairOn !== false; }
     if (imp) { g.updateMatrix(); const put = (im, i, p) => { p.updateMatrix(); im.setMatrixAt(i, IMP.M.multiplyMatrices(g.matrix, p.matrix)); im.setColorAt(i, p.material.color); };
@@ -4696,3 +4723,238 @@ worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpd
   else if (location.hash === '#directo') { document.body.classList.remove('intro'); enterDirecto(); }   // 📺 straight to the track, no opening from space
   else startIntro(); });
 
+
+// ================================================================ 🎉 PAQUETE 6: récords, diario, rival de la semana, amigos, álbum de viaje,
+// caja sorpresa, votación del evento, mensajes en la pista y final del mes. (Lo que se guarda en el servidor necesita supabase/paquete6.sql)
+{
+  const DAYM = 1440, cdmx = (m) => new Date(m * 60000 - 6 * 3600e3);                    // CDMX = UTC-6
+  const weekStart = (m = nowMin()) => { const d = cdmx(m), off = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - off) / 60000 + 360; };
+  const monthStart = (m = nowMin()) => { const d = cdmx(m); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 60000 + 360; };
+  const monthEnd = (m = nowMin()) => { const d = cdmx(m); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 60000 + 360; };
+  const MES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+  const K = (r, t) => { try { return r.segs || r.since ? kmAbs(r, t) : r.km || 0; } catch (e) { return 0; } };   // absolute km at minute t
+  const between = (r, a, b) => Math.max(0, K(r, b) - K(r, a));
+  const mine = () => me && RUN.find((x) => x.user === me);
+  const real = () => RUN.filter((r) => !r.fant && !r.noche);
+  const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+  const T = (s) => escH(String(s));
+  // one panel for everything in this package
+  const box = document.createElement('div'); box.id = 'p6'; box.className = 'pmodal';
+  box.innerHTML = '<div class="box chip"><button class="px">✕</button><h2></h2><div class="p6b"></div></div>'; document.body.appendChild(box);
+  box.querySelector('.px').onclick = () => (box.style.display = 'none'); box.onclick = (e) => { if (e.target === box) box.style.display = 'none'; };
+  const panel = (title, html) => { box.querySelector('h2').innerHTML = title; const b = box.querySelector('.p6b'); b.innerHTML = html; box.style.display = 'grid'; return b; };
+  const needMe = (what) => { if (!me) { toast(`🔎 Búscate arriba y verifica tu @ para ver ${what}`, 4500); return null; } const r = mine(); if (!r) { toast('Tu corredor aún no aparece: comenta en el último video', 4500); return null; } return r; };
+  const goTo = (u) => { box.style.display = 'none'; try { stopTour(); } catch (e) {} select(u); };
+
+  // ------------------------------------------------ 🏆 RÉCORDS DEL MUNDO (se anuncian cuando alguien rompe uno)
+  const longestRun = (r) => { if (!r.segs) return 0; const n = nowMin(); let b = 0; for (const g of r.segs) if (g[2] !== 0) b = Math.max(b, Math.min(g[1], n) - g[0]); return b / 60; };
+  function records() {
+    const n = nowMin(), ws = weekStart(n), L = real(), best = (f) => { let w = null, v = -1; for (const r of L) { const x = f(r); if (x > v) { v = x; w = r; } } return w ? [w.user, v] : null; };
+    return [['km', '🌍', 'Más km en toda la carrera', best((r) => K(r, n)), (v) => fmt(v) + ' km'],
+      ['dia', '⚡', 'Más km en las últimas 24 h', best((r) => between(r, n - DAYM, n)), (v) => fmt(v) + ' km'],
+      ['sem', '📅', 'Más km esta semana', best((r) => between(r, ws, n)), (v) => fmt(v) + ' km'],
+      ['racha', '🔥', 'Más tiempo corriendo sin parar', best(longestRun), (v) => Math.floor(v) + ' h'],
+      ['com', '💬', 'Más comentarios', best((r) => r.comments || 0), (v) => fmt(v)]].filter((x) => x[3]);
+  }
+  function checkRecords() { try {
+    const R = records(), old = ls('lgv_rec') || {}, now = {};
+    for (const [id, ic, t, [u]] of R) { now[id] = u; if (old[id] && old[id] !== u && id !== 'sem' && id !== 'dia') avisoToast(4, `${ic} ¡NUEVO RÉCORD! @${u}: ${t.toLowerCase()}`, 5000); }
+    ls('lgv_rec', now); } catch (e) { console.error('récords', e); } }
+  setTimeout(checkRecords, 20000); setInterval(checkRecords, 600000);
+  function openRecords() {
+    const R = records();
+    panel('🏆 RÉCORDS DEL MUNDO', `<p class="small">Cuando alguien rompe un récord, sale anunciado en el juego.</p><div class="p6list">${R.map(([, ic, t, [u, v], f]) =>
+      `<div class="p6row" data-u="${T(u)}"><i>${ic}</i><span>${T(t)}<small>@${T(u)}${u === me ? ' (¡tú!)' : ''}</small></span><b>${f(v)}</b></div>`).join('')}</div>`)
+      .querySelectorAll('[data-u]').forEach((d) => (d.onclick = () => goTo(d.dataset.u)));
+  }
+
+  // ------------------------------------------------ 🎯 RIVAL DE LA SEMANA: el que iba justo delante de ti el lunes
+  function rivalAt(r, ws) {
+    const k = K(r, ws); let best = null, bk = Infinity, back = null, bb = -Infinity;
+    for (const o of real()) { if (o === r || (o.segs && o.segs[0][0] > ws)) continue; const x = K(o, ws); if (x > k && x < bk) { bk = x; best = o; } if (x <= k && x > bb) { bb = x; back = o; } }
+    return best || back;
+  }
+  function rivalInfo(r) {
+    const n = nowMin(), ws = weekStart(n), rv = rivalAt(r, ws); if (!rv) return null;
+    const a = between(r, ws, n), b = between(rv, ws, n), lw = ws - 7 * DAYM, prv = rivalAt(r, lw);
+    const la = prv && between(r, lw, ws), lb = prv && between(prv, lw, ws), last = prv && la + lb > 1 ? { rv: prv, a: la, b: lb } : null;
+    return { rv, a, b, left: ws + 7 * DAYM - n, last };
+  }
+  function openRival() {
+    const r = needMe('tu rival'); if (!r) return; const I = rivalInfo(r);
+    if (!I) { panel('🎯 TU RIVAL DE LA SEMANA', '<p>Aún no hay con quién compararte. ¡Vuelve el lunes!</p>'); return; }
+    const d = I.a - I.b, won = I.last && I.last.a > I.last.b, claimed = ls('lgv_rival_' + weekStart());
+    const b = panel('🎯 TU RIVAL DE LA SEMANA', `<p class="small">Cada lunes el juego te pone de rival a quien iba justo delante de ti. Gana quien haga más km en la semana.</p>
+      <div class="p6vs"><div><b>@${T(me)}</b><span>${fmt(I.a)} km</span></div><i>VS</i><div data-u="${T(I.rv.user)}"><b>@${T(I.rv.user)}</b><span>${fmt(I.b)} km</span></div></div>
+      <p class="p6big">${d >= 0 ? `🟢 Le ganas por <b>${fmt(d)} km</b>` : `🔴 Te gana por <b>${fmt(-d)} km</b>`}</p>
+      <p class="small">⏳ Quedan ${fmtLeft(I.left)} · si le ganas, el lunes reclamas <b>1 hora a 60 km/h</b></p>
+      ${I.last ? `<p class="small">Semana pasada contra @${T(I.last.rv.user)}: ${fmt(I.last.a)} km vs ${fmt(I.last.b)} km · ${won ? '🏆 ¡ganaste!' : 'perdiste'}</p>` : ''}
+      ${won && !claimed ? '<button class="ebtn big" id="rvClaim">🎁 RECLAMAR 1 HORA A 60 KM/H</button>' : ''}`);
+    b.querySelector('[data-u]').onclick = () => goTo(I.rv.user);
+    const c = b.querySelector('#rvClaim'); if (c) c.onclick = async () => { if (!token) return toast('Verifica tu @ primero', 4000);
+      try { await rpc('lgv_rival_claim', { p_token: token, p_rival: I.last.rv.user }); ls('lgv_rival_' + weekStart(), 1); toast('🎯 ¡Premio! 1 hora a 60 km/h', 4500); c.remove(); }
+      catch (e) { if (/reclamaste/.test(e.message || '')) { ls('lgv_rival_' + weekStart(), 1); c.remove(); } toast('🎯 ' + soon(e, 'El premio del rival'), 4500); } };
+  }
+  setTimeout(() => { try { const r = mine(); if (!r) return; const k = 'lgv_rival_seen_' + weekStart(); if (ls(k)) return; const I = rivalInfo(r); if (!I) return; ls(k, 1);
+    avisoToast(4, `🎯 Tu rival de esta semana: @${I.rv.user}. Hazle más km antes del lunes (MÁS → Tu rival)`, 6500); } catch (e) {} }, 30000);
+
+  // ------------------------------------------------ 📔 DIARIO DE TU CORREDOR (con imagen para historias)
+  function diary(r) {
+    const n = nowMin(), ws = weekStart(n), a = K(r, ws), b = K(r, n), placesN = (k) => Math.floor(k / LAP) * PLACES.length + PLACES.filter((q) => q[0] <= k % LAP).length;
+    const crossed = []; for (let i = placesN(a); i < placesN(b); i++) crossed.push(PLACES[i % PLACES.length][1]);
+    let up = 0, down = 0; for (const o of real()) { if (o === r) continue; const oa = K(o, ws), ob = K(o, n); if (oa > a && ob < b) up++; else if (oa < a && ob > b) down++; }
+    const runMin = r.segs ? r.segs.reduce((s, g) => s + (g[2] === 0 ? 0 : Math.max(0, Math.min(g[1], n) - Math.max(g[0], ws))), 0) : 0;
+    return { km: b - a, crossed, up, down, hrs: runMin / 60 };
+  }
+  const fitTxt = (x, s, px, py, size, fill, st, max = 980) => { x.font = `900 ${size}px "Arial Black", sans-serif`; while (x.measureText(s).width > max && size > 22) { size -= 2; x.font = `900 ${size}px "Arial Black", sans-serif`; }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; if (st) { x.lineWidth = st; x.strokeStyle = '#1A0A10'; x.strokeText(s, px, py); } x.fillStyle = fill; x.fillText(s, px, py); };
+  function diaryCard(r, D) {
+    const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), INK = '#1A0A10';
+    const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0E3B6E'); bg.addColorStop(1, '#3FA0E8'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    fitTxt(x, 'MI SEMANA EN', 540, 120, 60, '#FFD23F', 12); fitTxt(x, 'LA GRAN VUELTA', 540, 205, 96, '#FFFFFF', 20);
+    try { const { c: s3 } = snap3d([r], false); x.drawImage(s3, 190, 250, 700, 700); } catch (e) {}
+    const rows = [['🏃', `${fmt(D.km)} KM CORRIDOS`], ['⏱️', `${Math.floor(D.hrs)} HORAS CORRIENDO`], ['📍', D.crossed.length ? `PASÉ POR ${D.crossed.length} LUGARES` : 'SIGO EN CAMINO'],
+      ['🔥', `REBASÉ A ${D.up}`], ['😤', `ME REBASARON ${D.down}`]];
+    rows.forEach(([ic, s], i) => { const y = 1010 + i * 118; x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.roundRect(90, y - 50, 900, 100, 30); x.fill(); x.lineWidth = 8; x.strokeStyle = INK; x.stroke();
+      x.font = '60px sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = INK; x.fillText(ic, 120, y + 4); fitTxt(x, s, 580, y, 52, INK, 0, 740); });
+    if (D.crossed.length) fitTxt(x, D.crossed.slice(-4).join(' · '), 540, 1640, 36, '#FFFFFF', 8);
+    fitTxt(x, '@' + r.user, 540, 1730, 64, '#FFD23F', 12); fitTxt(x, '¡CORRE CONMIGO EN LAGRANVUELTA.COM!', 540, 1840, 44, '#FFFFFF', 9);
+    return c;
+  }
+  function openDiary(user) {
+    const r = user ? RUN.find((x) => x.user === user) : needMe('tu diario'); if (!r) return; const D = diary(r);
+    const b = panel('📔 DIARIO DE ' + (r.user === me ? 'TU CORREDOR' : '@' + T(r.user)), `<p class="small">Desde el lunes:</p><div class="p6list">
+      <div class="p6row"><i>🏃</i><span>Km corridos</span><b>${fmt(D.km)}</b></div><div class="p6row"><i>⏱️</i><span>Horas corriendo</span><b>${Math.floor(D.hrs)}</b></div>
+      <div class="p6row"><i>📍</i><span>Lugares por los que pasó<small>${T(D.crossed.slice(-6).join(' · ') || 'todavía ninguno esta semana')}</small></span><b>${D.crossed.length}</b></div>
+      <div class="p6row"><i>🔥</i><span>Rebasó a</span><b>${D.up}</b></div><div class="p6row"><i>😤</i><span>Lo rebasaron</span><b>${D.down}</b></div></div>
+      <button class="ebtn big" id="dyShare">📸 IMAGEN PARA MI HISTORIA</button>`);
+    b.querySelector('#dyShare').onclick = () => { try { diaryCard(r, D).toBlob((bl) => { if (!bl) return; PH.blob = bl; PH.name = `mi-semana-${r.user}.png`; PH.text = `Mi semana en La Gran Vuelta: ${fmt(D.km)} km 🏃 lagranvuelta.com @${ACC}`;
+      const im = document.getElementById('photoImg'); if (im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(bl); document.getElementById('photoTxt').innerHTML = 'Súbela a tu historia y etiqueta a <b>@lagranvuelta_</b>';
+      box.style.display = 'none'; document.getElementById('photo').style.display = 'grid'; }, 'image/png'); } catch (e) { toast('📸 No se pudo hacer la imagen'); } };
+  }
+
+  // ------------------------------------------------ ⭐ AMIGOS: sigue a quien quieras y ve cuánto le llevas
+  const friends = () => (ls('lgv_friends') || []).filter((u) => RUN.some((r) => r.user === u));
+  const friendTags = new Map();
+  function paintFriends() { const F = new Set(friends());
+    for (const [u, o] of friendTags) if (!F.has(u)) { o.parent && o.parent.remove(o); o.element.remove(); friendTags.delete(u); }
+    for (const u of F) { if (friendTags.has(u)) continue; const g = runners.find((x) => x.userData.r.user === u); if (!g) continue;
+      const d = document.createElement('div'); d.className = 'lbl friendTag'; d.textContent = '⭐ @' + u; const o = new CSS2DObject(d); o.position.set(0, 4.2, 0); g.add(o); friendTags.set(u, o); } }
+  setTimeout(paintFriends, 3000);
+  function openFriends() {
+    const r = mine(), n = nowMin(), me0 = r ? K(r, n) : null, F = friends();
+    const b = panel('⭐ MIS AMIGOS', `<p class="small">Sigue a tus amigos: salen con ⭐ en el mapa y ves cuánto les llevas.</p>
+      <div class="p6add"><input id="frQ" placeholder="@usuario de tu amigo" autocomplete="off" autocapitalize="off"><button class="ebtn" id="frAdd">⭐ SEGUIR</button></div><div id="frSug" class="p6sug"></div>
+      <div class="p6list">${F.length ? F.map((u) => { const o = RUN.find((x) => x.user === u), k = K(o, n), d = me0 == null ? null : me0 - k;
+        return `<div class="p6row" data-u="${T(u)}"><i>⭐</i><span>@${T(u)}<small>#${o.pos} · ${fmt(k)} km</small></span><b class="${d == null ? '' : d >= 0 ? 'up' : 'dn'}">${d == null ? '' : d >= 0 ? `le llevas ${fmt(d)} km` : `te lleva ${fmt(-d)} km`}</b><button class="p6x" data-x="${T(u)}">✕</button></div>`; }).join('')
+        : '<p class="small">Aún no sigues a nadie.</p>'}</div>`);
+    const q = b.querySelector('#frQ'), sg = b.querySelector('#frSug'), add = (u) => { const L = ls('lgv_friends') || []; if (!L.includes(u) && u !== me) { L.push(u); ls('lgv_friends', L.slice(-30)); } paintFriends(); openFriends(); };
+    q.oninput = () => { const s = q.value.trim().toLowerCase().replace(/^@/, ''); sg.innerHTML = s.length < 2 ? '' : RUN.filter((x) => x.user.toLowerCase().includes(s)).slice(0, 5).map((x) => `<button data-a="${T(x.user)}">@${T(x.user)}</button>`).join('');
+      sg.querySelectorAll('[data-a]').forEach((z) => (z.onclick = () => add(z.dataset.a))); };
+    b.querySelector('#frAdd').onclick = () => { const s = q.value.trim().toLowerCase().replace(/^@/, ''); if (!s) return; const o = RUN.find((x) => x.user.toLowerCase() === s) || RUN.find((x) => x.user.toLowerCase().includes(s)); if (o) add(o.user); else toast('No encontré ese @ en la carrera', 3500); };
+    b.querySelectorAll('[data-x]').forEach((z) => (z.onclick = (e) => { e.stopPropagation(); ls('lgv_friends', (ls('lgv_friends') || []).filter((u) => u !== z.dataset.x)); paintFriends(); openFriends(); }));
+    b.querySelectorAll('.p6row[data-u]').forEach((z) => (z.onclick = () => goTo(z.dataset.u)));
+  }
+
+  // ------------------------------------------------ 📸 ÁLBUM DE VIAJE: una postal en cada lugar por el que pasas
+  const PIC = { 'CDMX': '🌮', 'VERACRUZ': '⚓', 'MÉRIDA': '🛕', 'LA HABANA': '🚗', 'OCÉANO ATLÁNTICO': '🐋', 'HAITÍ': '🌴', 'PUERTO RICO': '🏖️', 'CABO VERDE': '🏝️', 'MAURITANIA': '🐪', 'TOMBUCTÚ': '🕌',
+    'JARTUM': '🏜️', 'MAR ROJO': '🐠', 'ARABIA': '🏜️', 'OMÁN': '🏰', 'MAR ARÁBIGO': '⛵', 'MUMBAI': '🕌', 'BAHÍA DE BENGALA': '🐅', 'MYANMAR': '🛕', 'LAOS': '🐘', 'MAR DE CHINA': '🐉', 'FILIPINAS': '🥥',
+    'OCÉANO PACÍFICO': '🐬', 'ISLAS MARIANAS': '🌺', 'ISLA WAKE': '✈️', 'ATOLÓN JOHNSTON': '🐢', 'HAWÁI': '🌋', 'REVILLAGIGEDO': '🦈', 'PUERTO VALLARTA': '🌅' };
+  const SKY = [['#FF9A5A', '#FFD27A'], ['#3FA0E8', '#BDE6FF'], ['#7B3FD1', '#F27A9A'], ['#0E8F7A', '#9AE6B4']];
+  function whenAt(r, km) { if (!r.segs) return null; let lo = r.segs[0][0], hi = nowMin(); if (K(r, hi) < km) return null; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (K(r, m) < km) lo = m; else hi = m; } return hi; }
+  function album(r) { const k = K(r, nowMin()), out = []; for (let lap = 0; lap <= Math.floor(k / LAP); lap++) for (const [pk, name] of PLACES) { const at = lap * LAP + pk; if (at <= k) out.push({ name, km: at, lap }); } return out; }
+  function postcard(r, p) {
+    const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), INK = '#1A0A10', sk = SKY[Math.floor(hash(p.name) * SKY.length)];
+    const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, sk[0]); bg.addColorStop(1, sk[1]); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 8; i++) { x.beginPath(); x.arc((i * 290) % W, 380 + (i % 3) * 120, 90 + (i % 2) * 40, 0, 7); x.fill(); }
+    x.font = '480px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = INK; x.fillText(PIC[p.name] || '📍', 540, 700);
+    x.fillStyle = '#7CC86A'; x.beginPath(); x.ellipse(540, 1520, 760, 260, 0, 0, 7); x.fill(); x.lineWidth = 12; x.strokeStyle = INK; x.stroke();
+    try { const { c: s3 } = snap3d([r], false); x.drawImage(s3, 230, 860, 620, 620); } catch (e) {}
+    fitTxt(x, 'SALUDOS DESDE', 540, 150, 64, '#FFFFFF', 13); fitTxt(x, p.name, 540, 255, 110, '#FFD23F', 22);
+    const w = whenAt(r, p.km); fitTxt(x, `@${r.user} · KM ${fmt(p.km)}${w ? ' · ' + new Date(w * 60000).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : ''}`, 540, 1720, 46, '#FFFFFF', 10);
+    fitTxt(x, 'LAGRANVUELTA.COM', 540, 1830, 50, '#FFFFFF', 10); return c;
+  }
+  function openAlbum() {
+    const r = needMe('tu álbum'); if (!r) return; const A = album(r), all = PLACES.length, got = new Set(A.map((p) => p.name));
+    const b = panel('📸 MI ÁLBUM DE VIAJE', `<p class="small">Cada lugar por el que pasa tu corredor te deja una postal. Llevas <b>${got.size} de ${all}</b>. Toca una para compartirla.</p>
+      <div class="p6grid">${PLACES.map(([, name]) => { const p = [...A].reverse().find((q) => q.name === name);
+        return `<button ${p ? `data-p="${p.km}"` : 'disabled'}><i>${p ? PIC[name] || '📍' : '🔒'}</i><small>${T(name)}</small></button>`; }).join('')}</div>`);
+    b.querySelectorAll('[data-p]').forEach((z) => (z.onclick = () => { const p = A.find((q) => String(q.km) === z.dataset.p); try { postcard(r, p).toBlob((bl) => { if (!bl) return; PH.blob = bl; PH.name = `postal-${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+      PH.text = `📸 Saludos desde ${p.name} en La Gran Vuelta 🏃 lagranvuelta.com @${ACC}`; const im = document.getElementById('photoImg'); if (im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(bl);
+      document.getElementById('photoTxt').innerHTML = 'Tu postal: súbela a tu historia y etiqueta a <b>@lagranvuelta_</b>'; box.style.display = 'none'; document.getElementById('photo').style.display = 'grid'; }, 'image/png'); } catch (e) { toast('📸 No se pudo hacer la postal'); } }));
+  }
+  setInterval(() => { try { const r = mine(); if (!r) return; const A = album(r), k = 'lgv_album_n_' + me, n0 = ls(k); ls(k, A.length);
+    if (n0 != null && A.length > n0) avisoToast(3, `📸 ¡Llegaste a ${A[A.length - 1].name}! Tienes una postal nueva (MÁS → Álbum de viaje)`, 6000); } catch (e) {} }, 60000);
+
+  // ------------------------------------------------ 🎁 CAJA SORPRESA: cada comentario nuevo te deja abrir una (máx. 3 al día)
+  const boxChip = document.createElement('button'); boxChip.id = 'boxChip'; boxChip.className = 'chip'; boxChip.textContent = '🎁 ¡CAJA SORPRESA!'; boxChip.style.display = 'none'; document.body.appendChild(boxChip);
+  function boxCheck() { try { const r = mine(); if (!r || !token) { boxChip.style.display = 'none'; return; } const k = 'lgv_box_c_' + me, c0 = ls(k), c = r.comments || 0, rk = 'lgv_box_ready_' + me;
+    if (c0 == null) { ls(k, c); return; } if (c > c0) { ls(rk, Math.min(3, (ls(rk) || 0) + (c - c0))); ls(k, c); }
+    boxChip.style.display = (ls(rk) || 0) > 0 ? 'block' : 'none'; } catch (e) {} }
+  setTimeout(boxCheck, 8000); setInterval(boxCheck, 30000);
+  boxChip.onclick = async () => {
+    const b = panel('🎁 CAJA SORPRESA', '<div class="p6gift">🎁</div><p>Abriendo…</p>'), rk = 'lgv_box_ready_' + me;
+    try { const j = await rpc('lgv_box', { p_token: token }); ls(rk, Math.max(0, (ls(rk) || 1) - 1)); boxCheck();
+      const pz = j && j.prize, txt = pz === 'nada' ? '😅 Esta vez venía vacía… ¡comenta otra vez y abre otra!' : pz === 'lata' ? '🥫 ¡Una LATA! Úsala cuando quieras para correr a 60 km/h' : `⚡ ¡${T(pz)} a 60 km/h! Ya empezó`;
+      b.innerHTML = `<div class="p6gift open">${pz === 'nada' ? '📦' : pz === 'lata' ? '🥫' : '⚡'}</div><p class="p6big">${txt}</p>`; try { SND.ui.gold(); } catch (e) {} }
+    catch (e) { if (/3 cajas/.test(e.message || '')) { ls(rk, 0); boxCheck(); } b.innerHTML = `<p class="p6big">🎁 ${T(soon(e, 'La caja sorpresa'))}</p>`; } };
+
+  // ------------------------------------------------ 🗳️ VOTACIÓN: qué evento se juega el domingo
+  const EV = [['lluvia', '🌧️', 'Lluvia de turbos', 'Más horas de TURBO durante el día'], ['noche', '🌙', 'Carrera nocturna', 'Una carrera especial de noche'], ['corta', '🏁', 'Ruta corta', 'Una mini carrera en una ruta corta']];
+  async function openVote() {
+    const b = panel('🗳️ VOTA EL EVENTO DEL DOMINGO', '<p>Cargando…</p>'); let j = null;
+    try { j = await rpc('lgv_event_votes', { p_token: token || null }); } catch (e) { b.innerHTML = `<p>🗳️ ${T(soon(e, 'La votación'))}</p>`; return; }
+    const V = (j && j.votes) || {}, tot = Object.values(V).reduce((a, x) => a + x, 0), last = j && j.last && EV.find((e) => e[0] === j.last);
+    b.innerHTML = `<p class="small">Cada semana la comunidad elige. Un voto por persona (lo puedes cambiar hasta el domingo).</p>${last ? `<p class="small">La semana pasada ganó: <b>${last[1]} ${last[2]}</b></p>` : ''}
+      <div class="p6list">${EV.map(([id, ic, t, sub]) => { const n = V[id] || 0, pc = tot ? Math.round(n / tot * 100) : 0;
+        return `<button class="p6row p6vote ${j && j.mine === id ? 'on' : ''}" data-v="${id}"><i>${ic}</i><span>${t}<small>${sub}</small><em style="width:${pc}%"></em></span><b>${pc}%</b></button>`; }).join('')}</div><p class="small">${fmt(tot)} votos</p>`;
+    b.querySelectorAll('[data-v]').forEach((z) => (z.onclick = async () => { if (!me || !token) return toast('🔎 Verifica tu @ para votar', 4000);
+      try { await rpc('lgv_vote_event', { p_token: token, p_opt: z.dataset.v }); toast('🗳️ ¡Voto guardado!', 2500); openVote(); } catch (e) { toast('🗳️ ' + soon(e, 'Votar'), 4000); } }));
+  }
+
+  // ------------------------------------------------ 💬 MENSAJES EN LA PISTA: pintados donde iba tu corredor, los ven los que pasan
+  let MSGS = [], msgObjs = [];
+  async function loadMsgs() { try { const j = await rpc('lgv_msgs', {}); if (Array.isArray(j)) { MSGS = j; paintMsgs(); } } catch (e) {} }
+  function paintMsgs() {
+    msgObjs.forEach((o) => { o.parent && o.parent.remove(o); o.element.remove(); }); msgObjs = [];
+    for (const m of MSGS.slice(0, 120)) { const lon = lonOf(+m.km), d = document.createElement('div'); d.className = 'lbl trackMsg'; d.innerHTML = `💬 ${T(m.t)}<small>@${T(m.u)}</small>`;
+      const o = new CSS2DObject(d); o.position.copy(toVec(LAT + 0.12, lon, roadTop(lon) * 1.0002)); o.visible = false; globe.add(o); msgObjs.push(o); } }
+  setInterval(() => { if (!msgObjs.length) return; const alt = camera.position.length() - R, P = controls.target.lengthSq() > 1 ? controls.target : camera.position;
+    for (const o of msgObjs) o.visible = alt < 0.9 && !document.body.classList.contains('directo') && o.position.distanceTo(P) < Math.max(0.25, alt * 1.6); }, 500);
+  setTimeout(loadMsgs, 6000); setInterval(loadMsgs, 300000);
+  function openMsg() {
+    const r = needMe('los mensajes'); if (!r) return; const place = placeAt(kmNow(r));
+    const b = panel('💬 MENSAJE EN LA PISTA', `<p class="small">Se pinta en la pista justo donde va tu corredor (cerca de <b>${T(place)}</b>) y lo ven todos los que pasen por ahí. Uno por persona, dura 7 días.</p>
+      <div class="p6add"><input id="msgT" maxlength="28" placeholder="¡Vamos México! 🇲🇽"><button class="ebtn" id="msgGo">🖌️ PINTAR</button></div>
+      <p class="small">${MSGS.length} mensajes en la pista</p>`);
+    b.querySelector('#msgGo').onclick = async () => { if (!token) return toast('🔎 Verifica tu @ primero', 4000); const t = b.querySelector('#msgT').value.trim();
+      try { await rpc('lgv_msg_set', { p_token: token, p_km: Math.round(kmNow(r) * 1000) / 1000, p_text: t }); toast('🖌️ ¡Pintado en la pista!', 3500); box.style.display = 'none'; loadMsgs(); }
+      catch (e) { toast('💬 ' + soon(e, 'Los mensajes en la pista'), 4500); } };
+  }
+
+  // ------------------------------------------------ 🏁 FINAL DEL MES: tabla del mes, cuenta atrás y foto del podio
+  function monthTable() { const n = nowMin(), a = monthStart(n); return real().map((r) => [r.user, between(r, a, n)]).filter((x) => x[1] > 0).sort((p, q) => q[1] - p[1]); }
+  function openMonth() {
+    const n = nowMin(), L = monthTable(), mi = L.findIndex((x) => x[0] === me), mes = MES[cdmx(n).getUTCMonth()];
+    const b = panel(`🏁 GRAN FINAL DE ${mes}`, `<p class="small">Cada mes se reinicia esta tabla: cuentan solo los km del mes, así que cualquiera puede ganar. El podio se lleva su foto de campeones.</p>
+      <p class="p6big">⏳ Termina en ${fmtLeft(monthEnd(n) - n)}</p>
+      <div class="p6list">${L.slice(0, 10).map(([u, k], i) => `<div class="p6row" data-u="${T(u)}"><i>${MEDAL[i] || '#' + (i + 1)}</i><span>@${T(u)}${u === me ? ' (tú)' : ''}</span><b>${fmt(k)} km</b></div>`).join('')}
+      ${mi >= 10 ? `<div class="p6row me"><i>#${mi + 1}</i><span>@${T(me)} (tú)</span><b>${fmt(L[mi][1])} km</b></div>` : ''}</div>
+      <button class="ebtn big" id="moPod">📸 FOTO DEL PODIO</button>`);
+    b.querySelectorAll('[data-u]').forEach((z) => (z.onclick = () => goTo(z.dataset.u)));
+    b.querySelector('#moPod').onclick = () => { const top = L.slice(0, 3); if (!top.length) return; box.style.display = 'none';
+      showPhoto('podio', [0, 1, 2].map((i) => (top[i] ? ghostR(top[i][0]) : null)), `🏁 PODIO DE ${mes}`, 'LOS QUE MÁS CORRIERON EL MES', top.map(([u, k], i) => `${MEDAL[i]} @${u} · ${fmt(k)} km`),
+        `🏁 Podio de ${mes.toLowerCase()} en La Gran Vuelta: ${top.map(([u], i) => `${MEDAL[i]} @${u}`).join(' ')} · lagranvuelta.com @${ACC}`, `podio-${mes.toLowerCase()}.png`); };
+  }
+  setTimeout(() => { try { const n = nowMin(), left = monthEnd(n) - n, k = 'lgv_month_' + monthStart(n); if (left < 3 * DAYM && !ls(k)) { ls(k, 1); avisoToast(4, `🏁 ¡Faltan ${fmtLeft(left)} para la gran final del mes! Mira el podio (MÁS → Final del mes)`, 6500); } } catch (e) {} }, 40000);
+
+  // ------------------------------------------------ everything in 🎉 MÁS
+  window.__more = [...(window.__more || []),
+    ['rival', '🎯', 'Tu rival de la semana', 'Gánale en km y llévate 1 hora a 60 km/h'], ['diary', '📔', 'Diario de tu corredor', 'Tu semana: km, lugares, rebases'],
+    ['album', '📸', 'Álbum de viaje', 'Una postal en cada lugar por el que pasas'], ['friends', '⭐', 'Mis amigos', 'Síguelos en el mapa y mira cuánto les llevas'],
+    ['records', '🏆', 'Récords del mundo', 'Los mejores en km, rachas y comentarios'], ['month', '🏁', 'Final del mes', 'La tabla del mes y su podio'],
+    ['vote', '🗳️', 'Vota el evento del domingo', 'Lluvia de turbos, carrera nocturna o ruta corta'], ['msg', '💬', 'Mensaje en la pista', 'Píntalo donde va tu corredor']];
+  const prevGo = window.__hubGo, GO = { rival: openRival, diary: () => openDiary(), album: openAlbum, friends: openFriends, records: openRecords, month: openMonth, vote: openVote, msg: openMsg };
+  window.__hubGo = (id) => (GO[id] ? GO[id]() : prevGo && prevGo(id));
+  window.__p6 = { records, monthTable, diary: (u) => diary(RUN.find((x) => x.user === u)), album: (u) => album(RUN.find((x) => x.user === u)), open: (id) => GO[id] && GO[id](), rival: (u) => { const I = rivalInfo(RUN.find((x) => x.user === u)); return I && [I.rv.user, I.a, I.b]; } };
+}
