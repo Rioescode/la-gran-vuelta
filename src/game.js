@@ -736,11 +736,16 @@ function openNoche() {
   const st = on ? `🔴 SUELTO · km ${fmt(nocheKm() || 0)} · ${nocheSpeed()} km/h · quedan ${fmtLeft(NOCHE.e - n)}`
     : n < NOCHE.s ? `⏳ Sábado 5 a las 8 pm (hora de CDMX) · faltan ${fmtLeft(NOCHE.s - n)}` : `✅ Terminó · atrapó a ${list.length}`;
   const mine = mr ? nocheLine(mr) : '';
-  document.getElementById('noBody').innerHTML = `<h2>👻 LA NOCHE DEL FANTASMA</h2>
-    <div class="esec"><b>${st}</b>${mine ? `<p class="small">Tú: ${mine}</p>` : ''}
-      <p class="small">El Fantasma sale <b>justo detrás del último lugar</b> y corre <b>2 horas</b> a <b>50 km/h</b>. <b>Cada corredor que atrapa lo hace 8 km/h más rápido</b> (hasta 700 km/h). Al principio va lento… al final es imparable.</p>
-      <p class="small">👻 Si te alcanza, <b>caminando o corriendo</b>, te <b>congela 24 horas</b>. Después sigues tu camino y tus horas te esperan.<br>🏃 La única forma de salvarte es <b>ir más rápido que él</b>.<br>🆕 Los que entraron en las 24 h antes están a salvo.</p>
-      <p class="small"><b>⚡ PODERES DE ESCAPE (solo de 8 a 10 pm):</b><br>🎮 <b>Tramo turbo a 120 km/h</b> y <b>6 partidas</b> en vez de 3<br>🥫 <b>Latas sin límite</b>, a 100 km/h<br>🚀 <b>2 sprints a mitad de precio</b> (25 h)<br>🔥 De 8 a 9 pm los comentarios y los tramos valen <b>doble</b></p></div>
+  document.getElementById('noBody').innerHTML = `<div class="fhero"><i class="st s1">✦</i><i class="st s2">✦</i><i class="st s3">✦</i><img src="fantasma.png" alt="El Fantasma">
+      <div class="ft"><small>SÁBADO 5 · 8 A 10 PM (CDMX)</small><h2>LA NOCHE DEL FANTASMA</h2></div></div>
+    <div class="fst">${st}${mine ? `<br><span>Tú: ${mine}</span>` : ''}</div>
+    <div class="fsec"><b>👻 ¿QUÉ PASA?</b>
+      <p>Sale <b>justo detrás del último lugar</b> y corre <b>2 horas</b>. Empieza a <b>50 km/h</b>, pero <b>cada corredor que atrapa lo acelera 8 km/h</b> (hasta 700). Al principio va lento… al final es imparable.</p></div>
+    <div class="fsec"><b>🧊 SI TE ALCANZA</b>
+      <p>Corriendo o caminando, te <b>congela 24 horas</b>. Luego sigues tu camino y <b>no pierdes tus horas</b>.<br>🏃 Para salvarte, <b>ve más rápido que él</b>.<br>🆕 Si entraste en las últimas 24 h, estás a salvo.</p></div>
+    <div class="fsec pw"><b>⚡ PODERES DE ESCAPE · SOLO DE 8 A 10 PM</b>
+      <p>🎮 <b>Tramo turbo a 120 km/h</b> y <b>6 partidas</b> en vez de 3<br>🥫 <b>Latas sin límite</b> a 100 km/h<br>🚀 <b>2 sprints que cuestan la mitad de horas</b> (25 h en vez de 50)<br>🔥 De 8 a 9 pm, comentarios y tramos valen <b>doble</b></p></div>
+    ${n < NOCHE.s ? '<div class="fsec gift"><b>🎁 COMENTA «ESCAPO»</b><p>En el video del Fantasma, antes del sábado a las 8 pm, y recibes <b>+3 horas</b> en tu tanque para escapar.</p></div>' : ''}
     ${on && me ? '<button class="ebtn" id="noPlay">🎮 ¡ESCAPA! JUGAR TRAMO TURBO</button>' : ''}
     ${on && nocheGr ? '<button class="ebtn" id="noGo">👻 VER AL FANTASMA</button>' : ''}
     ${list.length ? `<div class="esec"><b>👻 Atrapados (${list.length})</b><ol class="lst">${list.map(([u, t]) => `<li data-go="${escH(u)}" class="${u === me ? 'me' : ''}"><span>@${escH(u)}</span><b>${nocheClock(t)}</b></li>`).join('')}</ol></div>` : ''}`;

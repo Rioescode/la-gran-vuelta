@@ -677,3 +677,24 @@
   body.m-run #bottom > #watch { order:4; box-sizing:border-box; justify-content:space-between; align-self:center; }
   body.m-run #bottom > #watch span { flex:1; text-align:center; max-width:none; }
   @media (max-width: 760px) { body.m-run #bottom > #watch { order:5; align-self:stretch; padding:6px 8px; font-size:14px; } }
+  /* 👻 the Fantasma card: night purple like the video, the ghost runner on top */
+  #noche .box { background:linear-gradient(180deg,#1B0F3A 0%,#2A1656 55%,#160B2E 100%); color:#EAF4FF; border:3px solid #8EC8FF; border-radius:18px; box-shadow:0 0 0 3px #0A0520, 0 0 28px rgba(120,200,255,.45); padding:0 0 12px; }
+  #noche .px { z-index:3; background:#EAF4FF; }
+  #noche .fhero { position:relative; height:200px; overflow:hidden; border-radius:15px 15px 0 0; background:radial-gradient(ellipse at 62% 52%,rgba(130,210,255,.45),rgba(130,210,255,0) 60%),linear-gradient(180deg,#120836,#3A1C6E); }
+  #noche .fhero img { position:absolute; left:50%; top:8px; height:170px; transform:translateX(-46%); filter:drop-shadow(0 0 14px rgba(150,215,255,.85)); animation:fhov 2.4s ease-in-out infinite; }
+  @keyframes fhov { 50% { transform:translateX(-46%) translateY(-8px); } }
+  #noche .fhero .st { position:absolute; font-style:normal; color:#E8FFFF; text-shadow:0 0 8px #8EE0FF; animation:ftw 1.8s ease-in-out infinite; }
+  #noche .fhero .s1 { left:8%; top:18%; font-size:18px; } #noche .fhero .s2 { left:22%; top:58%; font-size:12px; animation-delay:.6s; } #noche .fhero .s3 { right:10%; top:64%; font-size:15px; animation-delay:1.1s; }
+  @keyframes ftw { 50% { opacity:.25; } }
+  #noche .fhero .ft { position:absolute; left:0; right:0; bottom:0; padding:22px 8px 8px; background:linear-gradient(180deg,rgba(22,11,46,0),#160B2E 70%); }
+  #noche .fhero .ft small { display:block; font:900 11px "Arial Black", sans-serif; letter-spacing:1px; color:#8EE0FF; }
+  #noche .fhero h2 { margin:2px 0 0; font:900 22px "Arial Black", sans-serif; color:#fff; text-shadow:0 0 12px rgba(140,220,255,.9), 0 3px 0 #0A0520; }
+  #noche .fst { margin:10px 12px 0; padding:8px 10px; background:rgba(142,200,255,.14); border:2px solid #8EC8FF; border-radius:12px; font:900 13px "Arial Black", sans-serif; color:#fff; }
+  #noche .fst span { font:12px Verdana, sans-serif; color:#CFEAFF; }
+  #noche .fsec { margin:8px 12px 0; padding:9px 11px; text-align:left; background:rgba(255,255,255,.06); border:2px solid rgba(142,200,255,.35); border-radius:12px; }
+  #noche .fsec > b { font:900 13px "Arial Black", sans-serif; color:#8EE0FF; letter-spacing:.3px; }
+  #noche .fsec p { margin:5px 0 0; font-size:12.5px; line-height:1.45; } #noche .fsec p b { color:#fff; }
+  #noche .fsec.pw { border-color:#FFD23F; background:rgba(255,210,63,.08); } #noche .fsec.pw > b { color:#FFD23F; }
+  #noche .fsec.gift { border-color:#3CF06E; background:rgba(60,240,110,.08); } #noche .fsec.gift > b { color:#3CF06E; }
+  #noche .ebtn { display:block; width:calc(100% - 24px); margin:10px 12px 0; background:linear-gradient(90deg,#8EE0FF,#C9A8FF); }
+  #noche .esec { margin:10px 12px 0; background:rgba(255,255,255,.08); border-color:#8EC8FF; color:#EAF4FF; }
