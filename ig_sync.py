@@ -97,6 +97,56 @@ NOCHE = {"s": 1796522400, "h": 2, "kmh": 50, "plus": 8, "max": 700, "back": 2, "
 NOCHE_X = {"tramo": 2.99, "lata": 2.5}   # 👻 that night: tramo turbo ≈120 km/h, a can 100 km/h (2.99 so it never counts as a sprint)
 
 
+# 🚌 EL PELOTÓN (creator, 2026-12-04): running within 2 km of other RUNNING players makes the whole group faster:
+# +5 km/h for every other runner in the group, up to +20 (60 km/h). Walking runners don't count and don't get it.
+# Every bot run looks at who is together right now and gives them a window until the next run; windows are kept in
+# convoy.json forever (the km are recomputed from them on every run, like everything else). A can (60) or a sprint (120)
+# is not added on top: the higher speed wins. x carries a +0.0001 tag so the page can tell a convoy from a pass bonus.
+CONVOY = {"gap": 2.0, "plus": 5, "max": 20, "win": 15 * 60}
+
+
+def convoy_x(n):
+    return round((RUN_KMH + min(CONVOY["max"], CONVOY["plus"] * n)) / RUN_KMH, 4) + 0.0001
+
+
+def convoy_update(allsegs, now, save=True):
+    f = HERE / "convoy.json"
+    data = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"w": {}}
+    W = data.setdefault("w", {})
+    segs = {u: energize(s, [tuple(w) for w in W.get(u.lower(), [])]) for u, s in allsegs.items()}
+    run = sorted((km_at(s, now), u) for u, s in segs.items() if running_at(s, now))
+    groups, cur = [], []
+    for k, u in run:   # cut the line of runners wherever the gap is over 2 km
+        if cur and k - cur[-1][0] > CONVOY["gap"]:
+            groups.append(cur); cur = []
+        cur.append((k, u))
+    if cur:
+        groups.append(cur)
+    n_in = 0
+    for g in groups:
+        if len(g) < 2:
+            continue
+        x = convoy_x(len(g) - 1)
+        for _, u in g:
+            n_in += 1
+            L = W.setdefault(u.lower(), [])
+            if L and L[-1][1] >= now - 60 and abs(L[-1][2] - x) < 1e-6:
+                L[-1][1] = int(now + CONVOY["win"])        # same group size: stretch the window
+            else:
+                if L and L[-1][1] > now:
+                    L[-1][1] = int(now)                    # the group changed: the old window ends now
+                L.append([int(now), int(now + CONVOY["win"]), x])
+    for u, L in W.items():   # whoever left their group: their window ends now
+        if L and L[-1][1] > now and not any(u == v.lower() for g in groups if len(g) > 1 for _, v in g):
+            L[-1][1] = int(now)
+    data["t"] = int(now)
+    data["groups"] = [[v for _, v in g] for g in groups if len(g) > 1]
+    if save:
+        f.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+    print(f"🚌 Pelotón: {n_in} corredores en {len(data['groups'])} grupos")
+    return {u: energize(s, [tuple(w) for w in W.get(u.lower(), [])]) for u, s in allsegs.items()}
+
+
 def noche_on(t):
     return NOCHE["s"] <= t < NOCHE["s"] + NOCHE["h"] * HOUR
 
@@ -619,6 +669,10 @@ def standings(src, since, exclude, store, full=False):
             if first is not None and first <= t:
                 stamps[u].append((int(t), HOUR)); share_h[u] += 1
     allsegs = {u: energize(fill_tank([], stamps[u], sprints.get(u.lower(), ())), energy.get(u.lower(), ())) for u in per}
+    try:   # 🚌 el pelotón: correr cerca de otros te hace más rápido
+        allsegs = convoy_update(allsegs, now, save=not isinstance(store, MemoryStore))
+    except Exception as e:   # never let it stop the race
+        print(f"Pelotón: falló ({e})")
     season = season_update(allsegs, now, save=not isinstance(store, MemoryStore))   # 🏛️ may close the season (hall of fame)
     t0 = season.get("t0") or 0
     try:   # 👻 la noche del fantasma

@@ -98,7 +98,9 @@ const nightSprints = (r) => (r.segs ? r.segs.filter((g) => g[2] >= 3 && g[0] >= 
 const sprintUsed = (r) => (nocheOn() ? nightSprints(r) >= 2 : sprintToday(r));
 const enKmh = (seg) => Math.round(RUN_KM * (seg && seg[2] ? seg[2] : 1.5));
 const canKmh = () => (nocheOn() ? Math.round(RUN_KM * NOCHE_X.lata) : 60), tramoKmh = () => (nocheOn() ? 120 : 60);
-const speedTxt = (r) => (frozenAt(r) ? ' · 👻 ATRAPADO' : sprintNow(r) ? ' · 🚀 120 km/h' : isRunning(r) ? (turboNow() ? ' · 🔥 80 km/h' : energyNow(r) ? ` · ⚡ ${enKmh(energyNow(r))} km/h` : ' · 40 km/h') : ' · 10 km/h');
+// 🚌 a convoy stretch carries a +0.0001 tag on its speed (ig_sync.py convoy_x), so it isn't mistaken for a can or a pass bonus
+const isConvoy = (x) => x > 1 && x < 2.4 && Math.round(x * 1e4) % 10 === 1;
+const speedTxt = (r) => (frozenAt(r) ? ' · 👻 ATRAPADO' : sprintNow(r) ? ' · 🚀 120 km/h' : isRunning(r) ? (turboNow() ? ' · 🔥 80 km/h' : energyNow(r) ? ` · ${isConvoy(energyNow(r)[2]) ? '🚌' : '⚡'} ${enKmh(energyNow(r))} km/h` : ' · 40 km/h') : ' · 10 km/h');
 const fmtLeft = (m) => { const h = Math.floor(m / 60), d = Math.floor(h / 24);
   return d >= 1 ? `${d} d ${h % 24} h` : h >= 1 ? `${h} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`; };
 // live ranking: by km right now (ties: who entered first)
@@ -121,7 +123,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, logarit
 const PHONE = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 // 📱 on a phone the buttons stay hidden while it loads and during the opening, and fade in a second after it
 document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), 25000);   // (safety net)
-renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 2));   // a 3x phone screen would draw 4x more pixels than needed
+renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.25 : 2));   // a 3x phone screen would draw 4x more pixels than needed
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 const labels = new CSS2DRenderer();
@@ -1622,7 +1624,7 @@ function select(user) {
   document.getElementById('careerBtn').textContent = me === r.user ? '📈 MI CARRERA' : '📈 SU CARRERA';
   const m = move(r), mv = document.getElementById('cmove');
   mv.textContent = m.txt === '=' ? '= IGUAL' : m.txt; mv.style.background = { upc: '#7CFF6A', dnc: '#FF8A8A', nwc: '#FFD23F', eqc: '#C9D3E6' }[m.cls];
-  document.getElementById('crival').innerHTML = rivalText(r) + `<br><small>${fantLine(r)}</small>`;
+  document.getElementById('crival').innerHTML = rivalText(r) + `<br><small>${fantLine(r)}</small>` + commLine(r) + (typeof giftLine === 'function' ? giftLine(r) : '');
   const md = medalsOf(r.user);
   const kd = (window.LGV.kings || []).filter((q) => q[1] === r.user).length;
   document.getElementById('cmedals').innerHTML = (kd ? `<span title="Días que corrió más km que nadie">👑 Rey del día ×${kd}</span>` : '') + extraMedals(r) + (RM[r.user.toLowerCase()] ? `<span title="Rachas de 7 días seguidos recargando">🔥 Racha ×${RM[r.user.toLowerCase()]}</span>` : '') + (md.length ? md.map(([i, p]) => `<span class="podb" data-pod="${escH(p)}" title="${MEDAL_TXT[i]} en llegar a ${p} · toca para ver el podio">${MEDAL[i]} ${p}</span>`).join('') : '<em>Llega primero a un lugar y gana tu medalla</em>');
@@ -1649,13 +1651,14 @@ setInterval(() => {
     document.getElementById('ckm').textContent = fmt(r.km) + ' km';
     document.getElementById('cpos').textContent = '#' + r.pos + (r.pos === 1 ? ' · primer lugar' : '');
     st.textContent = stateTxt(r); st.style.background = sprintNow(r) ? '#FFB36B' : isRunning(r) && energyNow(r) ? '#FFE36B' : isRunning(r) ? '#7CFF6A' : '#C9D3E6'; sprintBtn(r); renderCans(r);
-    document.getElementById('crival').innerHTML = rivalText(r) + `<br><small>${fantLine(r)}</small>`; }
+    document.getElementById('crival').innerHTML = rivalText(r) + `<br><small>${fantLine(r)}</small>` + commLine(r) + (typeof giftLine === 'function' ? giftLine(r) : ''); }
   sprintNews();
 }, 60000);
 function stateTxt(r) {
   const sp = sprintNow(r);
   if (sp) return `🚀 SPRINT · 120 km/h · ${Math.max(1, Math.round(sp[1] - nowMin()))} min`;
   const en = isRunning(r) && energyNow(r);
+  if (en && isConvoy(en[2])) return `🚌 PELOTÓN · ${enKmh(en)} km/h`;
   if (en) return `⚡ ENERGIZADO · ${enKmh(en)} km/h · ${Math.max(1, Math.round(en[1] - nowMin()))} min`;
   const fz = frozenAt(r); if (fz) return `👻 ATRAPADO · 0 km/h · ${fmtLeft(fz[1] - nowMin())}`;
   return isRunning(r) ? `CORRIENDO · le quedan ${fmtLeft(tankLeft(r))}` : 'CAMINANDO · 10 km/h';
@@ -1803,7 +1806,7 @@ function giveLocal(user, mins) { const r = RUN.find((x) => x.user.toLowerCase() 
   pendAdd({ k: 'b', u: r.user, a, b: a + mins, x: ENERGY_X }); }
 // 📋 MI REGISTRO: everything your runner used in the last 2 days (from the official data + what's still on its way) and whether it was fulfilled
 const KINDS = [[3, '🚀 Sprint', 120], [2.9, '👻 Tramo turbo de la noche', 120], [2.4, '👻 Lata de la noche', 100], [1.4, '⚡ Energía (lata, tramo turbo o ánimos)', 60], [1.1, '🏁 Bonus por rebasar', 45], [0, '👻 Congelado por el Fantasma', 0]];
-const kindOf = (x) => KINDS.find((k) => (x === 0 ? k[0] === 0 : x >= k[0] && k[0] > 0));
+const kindOf = (x) => (isConvoy(x) ? [x, '🚌 Pelotón', Math.round(40 * x)] : KINDS.find((k) => (x === 0 ? k[0] === 0 : x >= k[0] && k[0] > 0)));
 function openLog() {
   const r = me && RUN.find((x) => x.user === me); if (!r) return;
   const now = nowMin(), from = now - 48 * 60, rows = [], S = r.segs || [], P = pendList().filter((p) => p.u === r.user);
@@ -3519,16 +3522,21 @@ setInterval(() => { if (innerWidth < 760) layoutTop(); }, 700);
     ['H:month', '🏁 Final del mes'], ['H:vote', '🗳️ Vota el evento'],
     ['#', '👀 LA CARRERA'], ['vLead', '🏆 Ver al líder'], ['vPack', '👥 Ver el pelotón'], ...(mine ? [['_find', '🔍 Buscar a alguien']] : []), ['H:fant', '👻 El Fantasma'],
     ['H:records', '🏆 Récords'], ['H:pais', '🌎 Países'], ['H:res', '📋 Resumen del día'], ['H:hall', '🏛️ Salón de la fama'],
-    ['#', '💬 COMUNIDAD'], ['H:friends', '⭐ Mis amigos'], ['H:msg', '💬 Mensaje en la pista'], ['vIdeas', '💡 Ideas'], ['H:dir', '📺 Modo directo'],
+    ['#', '💬 COMUNIDAD'], ['H:comm', '🤝 Comunidad'], ['H:friends', '⭐ Mis amigos'], ['H:msg', '💬 Mensaje en la pista'], ['vIdeas', '💡 Ideas'], ['H:dir', '📺 Modo directo'],
     ['#', '⚙️ AYUDA'], ['vHow', '❓ ¿Cómo funciona?'], ['_snd', (() => { try { return SND.on ? '🔊 Sonido' : '🔇 Sonido (apagado)'; } catch (e) { return '🔊 Sonido'; } })()],
     ['clean', document.body.classList.contains('clean') ? '👀 Mostrar botones' : '🙈 Ocultar botones']];
   const act = (id) => { if (id === '_snd') return setTimeout(() => window.openSnd && window.openSnd(), 50); if (id.startsWith('H:')) return hubGo(id.slice(2));
     if (id !== '_find') return document.getElementById(id).click();
     document.querySelector('#dock button[data-mode=space]').click(); setTimeout(() => { const q = document.getElementById('q'); q.scrollIntoView({ block: 'center' }); q.focus(); }, 300); };
   btn.onclick = (e) => { e.stopPropagation();
-    if (menu.classList.toggle('open')) { menu.innerHTML = '';
+    if (menu.classList.toggle('open')) { menu.innerHTML = ''; const NW = typeof newsUnseen === 'function' ? newsUnseen() : [];
+      if (NW.length) { const h = document.createElement('div'); h.className = 'mh nwh'; h.textContent = '🆕 NOVEDADES · ' + NW.length; menu.appendChild(h);
+        for (const n of NW) { const b = document.createElement('button'); b.className = 'nw wide'; b.innerHTML = escH(n.t) + '<small>' + escH(n.d) + '</small>';
+          b.onclick = () => { newsSeen(n.k); menu.classList.remove('open'); if (n.id) act(n.id); }; menu.appendChild(b); } }
       for (const [id, label] of items()) { if (id === '#') { const h = document.createElement('div'); h.className = 'mh'; h.textContent = label; menu.appendChild(h); continue; }
-        const b = document.createElement('button'); b.textContent = label; b.onclick = () => { menu.classList.remove('open'); act(id); }; menu.appendChild(b); } } };
+        const b = document.createElement('button'); b.textContent = label; const nk = NW.find((n) => n.id === id); if (nk) b.classList.add('nw');
+        b.onclick = () => { if (nk) newsSeen(nk.k); menu.classList.remove('open'); act(id); }; menu.appendChild(b); }
+      NW.filter((n) => !n.id).forEach((n) => newsSeen(n.k)); } };
   addEventListener('pointerdown', (e) => { if (menu.classList.contains('open') && !menu.contains(e.target) && e.target !== btn) menu.classList.remove('open'); }); }
 // 🙈 hide / show all the buttons (remembered on this device)
 { const b = document.getElementById('clean'), set = (on) => { document.body.classList.toggle('clean', on); b.textContent = on ? '👀 MOSTRAR' : '🙈 OCULTAR';
@@ -4678,7 +4686,10 @@ renderer.setAnimationLoop(() => {
   const AIR = document.body.classList.contains('m-aerial') ? AIR_K : 1;   // ✈️ líder / pelotón from the air: bigger runners so they read like on foot
   const camT = camera.position.distanceTo(controls.target), PXK = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   let nB = 0, nH = 0, nR = 0, nL = 0; impRoom(runners.length);
-  for (const g of [...runners, ghost, ...(dream ? [dream] : [])]) { const u = g.userData, sp = u.running ? (u.sprint ? 30 : TURBO_ON ? 22 : u.energy ? 18 : 12) : 5, a = Math.sin(t * sp + u.phase);
+  const IMPF = (IMP.fr = ((IMP.fr || 0) + 1) % 3) === 0 || IMP.dirty; IMP.dirty = false;   // 🚀 far dots (in the shared batches) are refreshed every 3rd frame: on a phone that is most of the work
+  for (const g of [...runners, ghost, ...(dream ? [dream] : [])]) { const u = g.userData;
+    if (u.imp && !IMPF && g !== ghost) { nB++; if (u.headOn !== false) nH++; if (u.hairOn !== false) nR++; nL += 2; continue; }
+    const sp = u.running ? (u.sprint ? 30 : TURBO_ON ? 22 : u.energy ? 18 : 12) : 5, a = Math.sin(t * sp + u.phase);
     const cd = camera.position.distanceTo(g.position);                 // (the globe never moves: a runner's position is already its world position)
     // EN VIVO: they grow only a little as you back away, so zooming in and out really changes the view
     const k = live && focused ? THREE.MathUtils.clamp(0.009 + (cd - 0.03) * 0.13, 0.004, 0.12) : THREE.MathUtils.clamp(cd * 0.2, 0.004, u.cap);
@@ -4704,11 +4715,11 @@ renderer.setAnimationLoop(() => {
     if (u.pet) { u.pet.visible = !u.far; if (!u.far) { u.pet.position.y = FEET + Math.abs(Math.sin(t * sp * 0.6 + u.phase + 1)) * (u.running ? 0.3 : 0.08); const pd = u.pet.userData;
       if (pd.tail) pd.tail.rotation.y = Math.sin(t * 9) * 0.6; if (pd['w-1']) { pd['w-1'].rotation.z = 1.2 + Math.sin(t * 8) * 0.4; pd.w1.rotation.z = -1.2 - Math.sin(t * 8) * 0.4; } } }
     const imp = !!u.far && !u.ghost && !u.dream && g.visible && g.parent === globe && Number.isFinite(g.position.x + g.position.y + g.position.z + g.scale.x);   // 🚀 far: into the shared batches (a runner with no valid spot stays out: in a batch it would smear across the screen)
-    if (imp !== !!u.imp) { u.imp = imp; u.body.visible = u.legs[0].visible = u.legs[1].visible = !imp; u.head.visible = !imp && u.headOn !== false; u.hair.visible = !imp && u.hairOn !== false; }
+    if (imp !== !!u.imp) { u.imp = imp; if (!IMPF) IMP.dirty = true; u.body.visible = u.legs[0].visible = u.legs[1].visible = !imp; u.head.visible = !imp && u.headOn !== false; u.hair.visible = !imp && u.hairOn !== false; }
     if (imp) { g.updateMatrix(); const put = (im, i, p) => { p.updateMatrix(); im.setMatrixAt(i, IMP.M.multiplyMatrices(g.matrix, p.matrix)); im.setColorAt(i, p.material.color); };
       put(IMP.body, nB++, u.body); if (u.headOn !== false) put(IMP.head, nH++, u.head); if (u.hairOn !== false) put(IMP.hair, nR++, u.hair);
       put(IMP.leg, nL++, u.legs[0]); put(IMP.leg, nL++, u.legs[1]); } }
-  for (const [im, n] of [[IMP.body, nB], [IMP.head, nH], [IMP.hair, nR], [IMP.leg, nL]]) { im.count = n; if (n) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } }
+  for (const [im, n] of [[IMP.body, nB], [IMP.head, nH], [IMP.hair, nR], [IMP.leg, nL]]) { im.count = n; if (n && IMPF) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } }
   try { const wg = (live || selected) && watched();                    // 👟 the footsteps of the runner you watch, when the camera is close
     if (wg && wg.visible && camT < 0.12 && !replay && !document.hidden) { const u = wg.userData, sp = u.running ? (u.sprint ? 30 : TURBO_ON ? 22 : u.energy ? 18 : 12) : 5;
       const ph = Math.floor((t * sp + u.phase) / Math.PI); if (ph !== u.stepPh) { u.stepPh = ph; SND.foot(u.running, TURBO_ON); } } } catch (e) {}
@@ -4783,8 +4794,24 @@ renderer.setAnimationLoop(() => {
       street.grp.updateMatrixWorld(); const lc = street.grp.worldToLocal(camera.position.clone()), m = 1 / M_U;
       const x = THREE.MathUtils.clamp(lc.x * m, -11.5, 11.5), y = Math.max(lc.y * m, 1.5);
       if (x !== lc.x * m || y !== lc.y * m) { lc.x = x * M_U; lc.y = y * M_U; camera.position.copy(street.grp.localToWorld(lc)); camera.lookAt(controls.target); } } }
-  renderer.render(scene, camera); labels.render(scene, camera);
+  renderer.render(scene, camera); drawLabels(t);
 });
+// 🚀 lighter than CSS2DRenderer.render (which walked the whole world every frame and rewrote every label): only the labels in
+// NEAR.list (refreshed twice a second), only the ones still in the scene, and a label's style is touched only when it changes
+const LBL_M = new THREE.Matrix4(), LBL_V = new THREE.Vector3(); let lblZT = -1;
+function drawLabels(t) {
+  LBL_M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const w2 = innerWidth / 2, h2 = innerHeight / 2, dom = labels.domElement, zs = t - lblZT > 0.25 ? [] : null;
+  for (const o of NEAR.list) { let on = o.visible, p = o.parent, top = o;
+    while (p) { if (!p.visible) on = false; top = p; p = p.parent; }
+    if (top !== scene) continue;                                         // (taken out of the world since the list was made)
+    if (on) { LBL_V.setFromMatrixPosition(o.matrixWorld).applyMatrix4(LBL_M); on = LBL_V.z >= -1 && LBL_V.z <= 1; }
+    const el = o.element, d = on ? '' : 'none'; if (o.userData.lD !== d) { o.userData.lD = d; el.style.display = d; }
+    if (el.parentNode !== dom) dom.appendChild(el);
+    if (!on) continue;
+    const tr = 'translate(' + (-100 * o.center.x) + '%,' + (-100 * o.center.y) + '%) translate(' + (LBL_V.x * w2 + w2).toFixed(1) + 'px,' + (-LBL_V.y * h2 + h2).toFixed(1) + 'px)';
+    if (o.userData.lT !== tr) { o.userData.lT = tr; el.style.transform = tr; }
+    if (zs) zs.push([o, LBL_V.set(0, 0, 0).setFromMatrixPosition(o.matrixWorld).distanceToSquared(camera.position)]); }
+  if (zs) { lblZT = t; zs.sort((a, b) => a[1] - b[1]).forEach(([o], i) => { const z = String(zs.length - i); if (o.element.style.zIndex !== z) o.element.style.zIndex = z; }); } }
 
 let globalWater = null;
 // 🔎 PRUEBA: más detalle mientras más te acercas, como un mapa pero en 3D de juego. Cuatro niveles (cada uno con celdas 4 veces
@@ -5362,3 +5389,177 @@ function pistaTick() {
     el.display = vis ? 'block' : 'none'; if (vis) { el.left = Math.max(75, Math.min(innerWidth - 75, (t3V.x + 1) / 2 * innerWidth)) + 'px'; el.top = ((1 - t3V.y) / 2 * 100) + '%'; el.zIndex = String(1000 - Math.round(far)); el.opacity = String(Math.min(1, (48 - far) / 12)); el.fontSize = Math.round(Math.max(9, 14 - far * 0.1)) + 'px'; } }
   return true;
 }
+
+// ================================================================ 🤝 COMUNIDAD (creator, 2026-12-04): que se sientan un equipo.
+// 🚌 pelotón (ig_sync.py convoy_update gives the speed; here it is shown live) · 🧱 metas de la comunidad with a monument on the
+// globe and the names of everyone who helped · 💬 muro de cada ciudad · 🤝 equipos de 5 · 🛟 rescatar a quien va caminando.
+// What is kept on the server needs supabase/paquete8.sql.
+var CREWS = {}, RESC = null;
+var CONV_GAP = 2, CONV_PLUS = 5, CONV_MAX = 20;
+var convoys = (() => { let t = 0, of = new Map();
+  return () => { if (Date.now() - t < 15000) return of; t = Date.now(); of = new Map(); const n = nowMin();
+    const run = RUN.filter((r) => !r.fant && !r.noche && isRunning(r)).map((r) => [kmAbs(r, n), r]).sort((a, b) => a[0] - b[0]);
+    let cur = []; const flush = () => { if (cur.length > 1) { const g = cur.map((x) => x[1]); g.forEach((r) => of.set(r.user, g)); } cur = []; };
+    for (const p of run) { if (cur.length && p[0] - cur[cur.length - 1][0] > CONV_GAP) flush(); cur.push(p); } flush(); return of; }; })();
+var crewOf = (u) => { const k = String(u).toLowerCase(); for (const [code, c] of Object.entries(CREWS)) if ((c.members || []).includes(k)) return { code, ...c }; return null; };
+function commLine(r) {
+  if (typeof convoys !== 'function' || typeof crewOf !== 'function') return '';   // (the card can open before this part of the page has loaded)
+  let s = '';
+  const g = convoys().get(r.user);
+  if (g) { const lead = g[g.length - 1]; s += `<br><small>🚌 <b>Pelotón de ${g.length}</b> (lo encabeza @${escH(lead.user)}): todos van <b>+${Math.min(CONV_MAX, CONV_PLUS * (g.length - 1))} km/h</b></small>`; }
+  else if (isRunning(r)) { const n = nowMin(), k = kmAbs(r, n); let best = null;
+    for (const x of RUN) { if (x === r || x.fant || x.noche || !isRunning(x)) continue; const d = Math.abs(kmAbs(x, n) - k); if (d < 8 && (!best || d < best[0])) best = [d, x]; }
+    if (best) s += `<br><small>🚌 @${escH(best[1].user)} corre a ${kmTxt(best[0])}: a menos de 2 km forman un pelotón y van +5 km/h</small>`; }
+  const c = crewOf(r.user); if (c) s += `<br><small>🤝 Equipo <b style="color:${escH(c.color)}">${escH(c.name)}</b></small>`;
+  if (me && token && r.user !== me && !isRunning(r) && !r.fant && !r.noche) s += `<br><button class="ebtn" data-rescue="${escH(r.user)}" style="margin-top:6px;width:100%;font-size:12px">🛟 RESCATAR · regálale 1 hora (gratis, 1 al día)</button>`;
+  return s;
+}
+document.getElementById('crival').addEventListener('click', async (e) => { const b = e.target.closest('[data-rescue]'); if (!b) return; e.stopPropagation();
+  if (!token) return toast('🔎 Verifica tu @ para rescatar', 4000); const u = b.dataset.rescue; b.disabled = true;
+  try { await rpc('lgv_rescue', { p_token: token, p_target: u }); b.textContent = '🛟 ¡Rescatado!'; toast(`🛟 ¡Rescataste a @${u}! Recibe 1 hora en su tanque en unos minutos`, 5500); if (RESC) RESC.today = true; }
+  catch (err) { b.disabled = false; toast('🛟 ' + soon(err, 'El rescate'), 4500); } });
+// 🧱 metas de la comunidad: one after another; the km of EVERYONE since the goal began fill the bar. Each one built leaves a monument on the globe.
+const HITOS = [
+  { id: 'faro', goal: 1000000, name: '🗼 El Faro de La Gran Vuelta', lead: 'Entre todos crucemos el Atlántico', km: 5600 },
+  { id: 'puente', goal: 2500000, name: '🌉 El Gran Puente', lead: 'Un puente para cruzar al otro lado del mar', km: 7300 },
+  { id: 'arco', goal: 5000000, name: '🏛️ El Arco de los Corredores', lead: 'La puerta de África, hecha por todos', km: 8750 } ];
+const HITO_T0 = 1796400000 / 60;   // 4 dic 2026, 10 am CDMX: the first goal starts
+const totalKm = (t) => { let k = 0; for (const r of RUN) if (!r.fant && !r.noche) { try { k += r.segs || r.since ? kmAbs(r, t) : 0; } catch (e) {} } return k; };
+const hitos = (() => { let t = 0, v = null;
+  return () => { if (v && Date.now() - t < 60000) return v; t = Date.now(); const n = nowMin(); let a = HITO_T0, base = totalKm(a); v = [];
+    for (const H of HITOS) { const now = Math.max(0, totalKm(n) - base);
+      if (now < H.goal) { v.push({ ...H, a, have: now, done: null }); break; }
+      let lo = a, hi = n; for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (totalKm(m) - base >= H.goal) hi = m; else lo = m; }
+      v.push({ ...H, a, have: H.goal, done: hi }); a = hi; base = totalKm(a); }
+    return v; }; })();
+const helpers = (H) => RUN.filter((r) => !r.fant && !r.noche).map((r) => { let d = 0; try { d = kmAbs(r, H.done || nowMin()) - kmAbs(r, H.a); } catch (e) {} return [r.user, d]; })
+  .filter((x) => x[1] > 0.5).sort((p, q) => q[1] - p[1]);
+// the monuments on the globe, next to the road
+const MONU = {};
+function buildMonument(id) {
+  const g = new THREE.Group(), M = (geo, col, x, y, z) => { const m = outline(new THREE.Mesh(geo, toon(col)), 1.04); m.position.set(x, y, z); g.add(m); return m; };
+  if (id === 'faro') { for (let i = 0; i < 6; i++) M(new THREE.CylinderGeometry(1.25 - i * .12, 1.37 - i * .12, 1.1, 18), i % 2 ? 0xE8243C : 0xFFFFFF, 0, .55 + i * 1.1, 0);
+    M(new THREE.CylinderGeometry(.75, .75, .9, 14), 0xFFE36B, 0, 7.1, 0); M(new THREE.ConeGeometry(.95, 1.1, 14), 0xE8243C, 0, 8.1, 0);
+    const lt = new THREE.Mesh(new THREE.SphereGeometry(.6, 12, 8), new THREE.MeshBasicMaterial({ color: 0xFFF6A0 })); lt.position.y = 7.1; g.add(lt); }
+  if (id === 'puente') { for (const sx of [-4, 4]) { M(new THREE.BoxGeometry(.7, 7, .7), 0xE8743C, sx, 3.5, -1.4); M(new THREE.BoxGeometry(.7, 7, .7), 0xE8743C, sx, 3.5, 1.4); M(new THREE.BoxGeometry(.8, .6, 3.6), 0xE8743C, sx, 6.6, 0); }
+    M(new THREE.BoxGeometry(12, .5, 3), 0x8A8F99, 0, 2.2, 0); for (const sz of [-1.4, 1.4]) { const c = M(new THREE.TorusGeometry(4, .12, 6, 24, Math.PI), 0xE8743C, 0, 2.6, sz); c.scale.y = .9; } }
+  if (id === 'arco') { for (const sx of [-2.6, 2.6]) M(new THREE.BoxGeometry(1.4, 6, 1.4), 0xF2D8A0, sx, 3, 0); M(new THREE.BoxGeometry(7, 1.4, 1.6), 0xF2D8A0, 0, 6.6, 0);
+    const a = M(new THREE.TorusGeometry(1.9, .3, 8, 20, Math.PI), 0xE8C070, 0, 4.4, 0); a.scale.z = 2; M(new THREE.BoxGeometry(2.6, .5, .3), 0xFFD23F, 0, 6.6, .85); }
+  g.scale.setScalar(0.07); return g;
+}
+function placeMonuments() { try { for (const H of hitos()) { if (!H.done || MONU[H.id]) continue;
+  const g = buildMonument(H.id), lon = lonOf(H.km), pos = toVec(LAT + 1.3, lon, roadTop(lon)); g.position.copy(pos); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize());
+  globe.add(g); MONU[H.id] = g; } } catch (e) { console.error('monumento', e); } }
+setTimeout(placeMonuments, 4000); setInterval(placeMonuments, 120000);
+// the community panel (reuses the 🎉 MÁS panel box)
+function commPanel(title, html) { const box = document.getElementById('p6'); box.querySelector('h2').innerHTML = title; const b = box.querySelector('.p6b'); b.innerHTML = html; box.style.display = 'grid'; return b; }
+const lastPlaceOf = (km) => { const k = km % LAP; let p = null; for (const q of PLACES) if (k >= q[0]) p = q; return p; };
+const nextPlaceOf = (km) => { const k = km % LAP; return PLACES.find((q) => q[0] > k) || PLACES[0]; };
+async function openComm(tab = 'hito') {
+  const r = me && RUN.find((x) => x.user === me), H = hitos(), cur = H[H.length - 1];
+  const tabs = [['hito', '🧱 Meta'], ['crew', '🤝 Equipo'], ['muro', '💬 Muro'], ['pelo', '🚌 Pelotones'], ['resc', '🛟 Rescates']];
+  const head = `<div class="ctabs">${tabs.map(([k, t]) => `<button data-ct="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  let html = '';
+  if (tab === 'hito') {
+    const pct = Math.min(100, cur.have / cur.goal * 100), hs = helpers(cur), mine = r ? hs.findIndex((x) => x[0] === r.user) : -1;
+    html = `<p class="p6big">${cur.done ? '✅ ' : ''}${cur.name}</p><p class="small">${cur.lead}: cuando entre todos corramos <b>${fmt(cur.goal)} km</b>, aparece en el mapa (km ${fmt(cur.km)}) con los nombres de todos los que ayudaron. Se queda para siempre.</p>
+      <div class="hbar"><i style="width:${pct.toFixed(1)}%"></i><span>${fmt(cur.have)} / ${fmt(cur.goal)} km · ${pct.toFixed(1)}%</span></div>
+      <p class="small">👥 Ya ayudaron <b>${hs.length}</b> corredores${mine >= 0 ? ` · tú: <b>${fmt(hs[mine][1])} km</b> (#${mine + 1})` : r ? ' · <b>¡comenta para ayudar!</b>' : ''}</p>
+      <div class="hnames">${hs.slice(0, 30).map(([u, k], i) => `<span class="${u === me ? 'me' : ''}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : ''}@${escH(u)} <em>${fmt(k)}</em></span>`).join('')}${hs.length > 30 ? `<span>y ${hs.length - 30} más…</span>` : ''}</div>`
+      + H.filter((x) => x.done).map((x) => `<button class="p6row" data-monu="${x.id}"><i>${x.name.split(' ')[0]}</i><span>${x.name.slice(x.name.indexOf(' ') + 1)}<small>Construido el ${new Date(x.done * 60000).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' })} por ${helpers(x).length} corredores · toca para verlo</small></span></button>`).join('');
+  }
+  if (tab === 'crew') {
+    const c = r && crewOf(r.user), ws = weekStartMin(), score = (cc) => (cc.members || []).reduce((a, u) => { const x = RUN.find((q) => q.user.toLowerCase() === u); if (!x) return a; try { return a + Math.max(0, kmAbs(x, nowMin()) - kmAbs(x, ws)); } catch (e) { return a; } }, 0);
+    const rank = Object.entries(CREWS).map(([code, cc]) => [code, cc, score(cc)]).sort((p, q) => q[2] - p[2]);
+    html = c ? `<p class="p6big" style="color:${escH(c.color)}">🤝 ${escH(c.name)}</p><p class="small">Sus km de esta semana se suman. Código para invitar: <b>${c.code}</b> (máx. 5)</p>
+        <div class="p6add"><input readonly value="lagranvuelta.com/?equipo=${c.code}"><button class="ebtn" id="crewShare">📤 INVITAR</button></div>
+        ${c.members.map((u) => { const x = RUN.find((q) => q.user.toLowerCase() === u); return `<div class="p6row ${u === me.toLowerCase() ? 'me' : ''}"><i>🏃</i><span>@${escH(u)}<small>${x ? (isRunning(x) ? 'corriendo' : 'caminando') + ' · #' + x.pos : 'aún no corre'}</small></span></div>`; }).join('')}
+        <button class="ebtn" id="crewLeave" style="margin-top:8px">Salir del equipo</button>`
+      : `<p class="small">Arma un equipo de hasta <b>5 corredores</b>: sus km de la semana se suman y compiten contra los demás equipos. ¡Cada lunes empieza de nuevo!</p>
+        <div class="p6add"><input id="crewName" maxlength="20" placeholder="Nombre del equipo"><input id="crewCol" type="color" value="#ff5a1f" style="flex:0 0 46px;padding:2px"></div><button class="ebtn big" id="crewNew">🤝 CREAR EQUIPO</button>
+        <div class="p6add"><input id="crewCode" maxlength="5" placeholder="Código de un amigo" style="text-transform:uppercase"><button class="ebtn" id="crewJoin">ENTRAR</button></div>`;
+    html += `<p class="p6big">🏆 Equipos de la semana</p>` + (rank.length ? rank.slice(0, 10).map(([code, cc, k], i) => `<div class="p6row ${c && c.code === code ? 'me' : ''}"><i>${i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1)}</i><span><b style="color:${escH(cc.color)}">${escH(cc.name)}</b><small>${(cc.members || []).map((u) => '@' + escH(u)).join(' ')}</small></span><b>${fmt(k)} km</b></div>`).join('') : '<p class="small">Todavía no hay equipos. ¡Crea el primero!</p>');
+  }
+  if (tab === 'muro') {
+    const k = r ? kmNow(r) : 0, nxt = nextPlaceOf(k), last = r ? lastPlaceOf(k) : null;
+    let msgs = []; try { msgs = await rpc('lgv_wall', { p_place: nxt[1] }, true); } catch (e) {}
+    html = `<p class="small">Los que ya pasaron por <b>${placeTxt(nxt[1])}</b> te dejaron esto. ${r ? `Tu corredor llega en <b>${fmt(Math.max(0, (nxt[0] - k % LAP)))} km</b>.` : ''}</p>
+      ${(msgs || []).length ? msgs.map(([u, m]) => `<div class="p6row"><i>💬</i><span>${escH(m)}<small>— @${escH(u)}</small></span></div>`).join('') : '<p class="small">Nadie ha dejado mensaje aquí todavía.</p>'}
+      ${last && me && token ? `<p class="p6big">✍️ Deja tu mensaje en ${placeTxt(last[1])}</p><p class="small">Lo leen todos los que vienen detrás de ti. Máx. 80 letras, sin links.</p>
+        <div class="p6add"><input id="wallT" maxlength="80" placeholder="¡Ánimo, ya casi llegan!"><button class="ebtn" id="wallGo">✍️ DEJAR</button></div>` : '<p class="small">🔎 Verifica tu @ para dejar mensajes en las ciudades por las que pasas.</p>'}`;
+    commPanel('🤝 COMUNIDAD', head + html).dataset.place = last ? last[1] : '';
+  }
+  if (tab === 'pelo') {
+    const seen = new Set(), gs = []; for (const g of convoys().values()) if (!seen.has(g)) { seen.add(g); gs.push(g); }
+    gs.sort((p, q) => q.length - p.length);
+    html = `<p class="small">Si corres a <b>menos de 2 km</b> de otros que también corren, todo el grupo va más rápido: <b>+5 km/h por cada uno</b> (hasta +20, o sea 60 km/h). Los que caminan no cuentan: ¡avísales que comenten!</p>`
+      + (gs.length ? gs.slice(0, 12).map((g) => { const lead = g[g.length - 1], mine = g.some((x) => x.user === me); return `<button class="p6row ${mine ? 'me' : ''}" data-u="${escH(lead.user)}"><i>🚌</i><span>Pelotón de @${escH(lead.user)}<small>${g.length} corredores · cerca de ${placeTxt(placeAt(kmNow(lead)))}</small></span><b>+${Math.min(CONV_MAX, CONV_PLUS * (g.length - 1))}</b></button>`; }).join('') : '<p class="p6big">Ahora no hay pelotones. ¡Junta a tus amigos!</p>');
+  }
+  if (tab === 'resc') {
+    if (token) try { RESC = await rpc('lgv_rescued', { p_token: token }); } catch (e) {}
+    const walk = RUN.filter((x) => !x.fant && !x.noche && !isRunning(x) && x.user !== me).sort((p, q) => q.km - p.km).slice(0, 15);
+    html = `<p class="small">🛟 Una vez al día puedes regalarle <b>1 hora</b> a alguien que va caminando sin horas. A ti no te cuesta nada${RESC ? ` · has rescatado a <b>${RESC.given}</b>` : ''}.</p>`
+      + (RESC && RESC.by && RESC.by.length ? `<p class="small">💛 Te rescataron: ${RESC.by.map(([u]) => '@' + escH(u)).join(', ')}</p>` : '')
+      + (RESC && RESC.today ? '<p class="p6big">✅ Ya rescataste a alguien hoy</p>' : '')
+      + walk.map((x) => `<div class="p6row"><i>🚶</i><span>@${escH(x.user)}<small>#${x.pos} · ${fmt(x.km)} km · caminando</small></span>${me && token && !(RESC && RESC.today) ? `<button class="ebtn" data-resc="${escH(x.user)}">🛟</button>` : ''}</div>`).join('');
+  }
+  const b = tab === 'muro' ? document.querySelector('#p6 .p6b') : commPanel('🤝 COMUNIDAD', head + html);
+  b.querySelectorAll('[data-ct]').forEach((x) => (x.onclick = () => openComm(x.dataset.ct)));
+  b.querySelectorAll('[data-u]').forEach((x) => (x.onclick = () => { document.getElementById('p6').style.display = 'none'; select(x.dataset.u); setMode('run'); }));
+  b.querySelectorAll('[data-monu]').forEach((x) => (x.onclick = () => { const g = MONU[x.dataset.monu]; if (!g) return; document.getElementById('p6').style.display = 'none'; try { stopTour(); stopLive(); } catch (e) {} flyTo(g.position); }));
+  b.querySelectorAll('[data-resc]').forEach((x) => (x.onclick = async () => { x.disabled = true;
+    try { await rpc('lgv_rescue', { p_token: token, p_target: x.dataset.resc }); toast(`🛟 ¡Rescataste a @${x.dataset.resc}! Recibe 1 hora en unos minutos`, 5000); openComm('resc'); }
+    catch (e) { x.disabled = false; toast('🛟 ' + soon(e, 'El rescate'), 4500); } }));
+  const q = (id) => b.querySelector('#' + id);
+  if (q('wallGo')) q('wallGo').onclick = async () => { try { await rpc('lgv_wall_post', { p_token: token, p_place: b.dataset.place, p_msg: q('wallT').value }); toast('✍️ ¡Mensaje dejado! Lo leerán los que vienen detrás', 4500); q('wallT').value = ''; }
+    catch (e) { toast('💬 ' + soon(e, 'El muro'), 4500); } };
+  if (q('crewNew')) q('crewNew').onclick = async () => { if (!token) return toast('🔎 Verifica tu @ primero', 4000);
+    try { await rpc('lgv_crew_create', { p_token: token, p_name: q('crewName').value, p_color: q('crewCol').value }); await loadCrews(); openComm('crew'); toast('🤝 ¡Equipo creado! Invita a 4 amigos con el código', 5000); }
+    catch (e) { toast('🤝 ' + soon(e, 'Los equipos'), 4500); } };
+  if (q('crewJoin')) q('crewJoin').onclick = () => joinCrew(q('crewCode').value);
+  if (q('crewLeave')) q('crewLeave').onclick = async () => { if (!confirm('¿Salir de tu equipo?')) return; try { await rpc('lgv_crew_leave', { p_token: token }); await loadCrews(); openComm('crew'); } catch (e) { toast('🤝 ' + soon(e, 'Los equipos'), 4500); } };
+  if (q('crewShare')) q('crewShare').onclick = () => { const c = crewOf(me), url = `https://lagranvuelta.com/?equipo=${c.code}`, t = `🤝 Únete a mi equipo «${c.name}» en La Gran Vuelta: ${url}`;
+    if (navigator.share) navigator.share({ text: t }).catch(() => {}); else { try { navigator.clipboard.writeText(t); toast('🔗 Link copiado', 3000); } catch (e) {} } };
+}
+const weekStartMin = () => { const d = new Date(Date.now() - 6 * 3600e3), off = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - off) / 60000 + 360; };
+async function loadCrews() { if (!ONLINE) return; try { const j = await rpc('lgv_crews', {}); if (j && typeof j === 'object' && !Array.isArray(j)) CREWS = j; } catch (e) {} }
+async function joinCrew(code) { if (!me || !token) { toast('🔎 Verifica tu @ para entrar a un equipo', 4500); return; }
+  try { await rpc('lgv_crew_join', { p_token: token, p_code: String(code || '').trim() }); await loadCrews(); openComm('crew'); toast('🤝 ¡Ya estás en el equipo!', 4500); }
+  catch (e) { toast('🤝 ' + soon(e, 'Los equipos'), 4500); } }
+setTimeout(loadCrews, 3000); setInterval(loadCrews, 300000);
+{ const q = new URLSearchParams(location.search).get('equipo'); if (q) setTimeout(() => joinCrew(q), 6000); }
+// 💛 somebody rescued you: say so once
+setTimeout(async () => { if (!ONLINE || !token) return; try { RESC = await rpc('lgv_rescued', { p_token: token }); const by = (RESC && RESC.by) || [];
+  const seen = +(localStorage.getItem('lgv_resc_seen') || 0), fresh = by.filter(([, t]) => t > seen);
+  if (fresh.length) { toast(`🛟 ¡${fresh.map(([u]) => '@' + u).join(', ')} te ${fresh.length > 1 ? 'rescataron' : 'rescató'}! +${fresh.length} h en tu tanque 💛`, 7000); localStorage.setItem('lgv_resc_seen', String(Math.max(...fresh.map((x) => x[1])))); } } catch (e) {} }, 7000);
+document.getElementById('commBtn').onclick = (e) => { e.stopPropagation(); openComm('hito'); };
+window.__more = [['comm', '🤝', 'Comunidad', 'Meta de todos, equipos, pelotones, muro y rescates'], ...(window.__more || [])];
+{ const prev = window.__hubGo; window.__hubGo = (id) => (id === 'comm' ? openComm('hito') : prev && prev(id)); }
+if (location.hash === '#commdemo') window.__comm = { open: openComm, hitos, convoys, crews: (c) => (CREWS = c) };
+
+// 🆕 NOVEDADES (creator, 2026-12-04): every update gets a red dot with a number on ☰, and the updated options are marked in the
+// menu until you open them. To announce a new one, add a line at the top of NEWS with a new k (id = the menu option it opens).
+var NEWS = [
+  { k: 'comm1', id: 'H:comm', t: '🤝 Comunidad', d: 'Pelotones más rápidos, equipos de 5, muro de cada ciudad y rescates' },
+  { k: 'look2', id: 'vLook', t: '🎨 Personalízalo', d: '8 cabezas, ropa, tenis y 7 mascotas nuevas para desbloquear' },
+  { k: 'fast1', id: null, t: '🚀 Más fluido', d: 'El juego ya no se traba tanto en el celular' }];
+function newsSeenSet() { try { return new Set(JSON.parse(localStorage.getItem('lgv_news') || '[]')); } catch (e) { return new Set(); } }
+function newsUnseen() { const s = newsSeenSet(); return NEWS.filter((n) => !s.has(n.k)); }
+function newsSeen(k) { const s = newsSeenSet(); s.add(k); try { localStorage.setItem('lgv_news', JSON.stringify([...s])); } catch (e) {} newsBadge(); }
+function newsBadge() { const btn = document.getElementById('menuBtn'); if (!btn) return; let d = btn.querySelector('.nbadge'); const n = newsUnseen().length;
+  if (!n) { if (d) d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'nbadge'; btn.appendChild(d); } d.textContent = n; }
+newsBadge();
+
+// 🎁 REGALOS (gifts.json, handed out by the bot): whoever got one sees it once, big; on their card everyone sees it for a week
+var GIFTS = [];
+setTimeout(async () => { try { GIFTS = await (await fetch('gifts.json?x=' + Date.now(), { cache: 'no-store' })).json(); } catch (e) { return; }
+  if (!me) return; const now = Date.now() / 1000, mine = GIFTS.filter((g) => g.u.toLowerCase() === me.toLowerCase() && now - g.a < 14 * 86400);
+  const seen = +(localStorage.getItem('lgv_gift_seen') || 0), fresh = mine.filter((g) => g.a > seen); if (!fresh.length) return;
+  const h = fresh.reduce((a, g) => a + (g.h || 0), 0);
+  const b = commPanel('🎁 ¡TE LLEGÓ UN REGALO!', `<div class="p6gift open">🎁</div><p class="p6big">${h ? `El creador de La Gran Vuelta te regaló <b>${h} horas</b> de carrera` : 'El creador de La Gran Vuelta te regaló energía extra'}</p>
+    <p class="small">Ya están en tu tanque: mientras te queden horas, tu corredor va <b>corriendo</b>. ¡Gracias por jugar! 💛</p><button class="ebtn big" id="giftOk">🏃 ¡VER MI CORREDOR!</button>`);
+  try { SND.ui.gold(); } catch (e) {}
+  localStorage.setItem('lgv_gift_seen', String(Math.max(...fresh.map((g) => g.a))));
+  b.querySelector('#giftOk').onclick = () => { document.getElementById('p6').style.display = 'none'; try { select(me); setMode('run'); } catch (e) {} }; }, 6000);
+function giftLine(r) { const now = Date.now() / 1000, g = GIFTS.filter((q) => q.u.toLowerCase() === r.user.toLowerCase() && now - q.a < 7 * 86400 && q.h);
+  return g.length ? `<small class="gift">🎁 <b>Regalo del creador: +${g.reduce((a, q) => a + q.h, 0)} h</b> en su tanque</small>` : ''; }
