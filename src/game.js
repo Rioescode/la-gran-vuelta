@@ -3159,7 +3159,7 @@ function densest() {
 }
 document.getElementById('airGo').onclick = () => { stopTour(); if (live && live.g) select(live.g.userData.r.user); setMode('run'); updateWatch(); };   // 👟 see how they really run
 document.getElementById('qLead').onclick = () => goAerial(RUN[0].user);            // the same chase shot as on foot, from the air
-document.getElementById('qPack').onclick = () => goAerial(densest().user, 0.8);         // ...over the stretch with the most runners together
+document.getElementById('qPack').onclick = () => (window.__hubGo && window.__hubGo('race'));   // 🏁 CARRERA DEL DÍA (took the place of «ver donde hay más»)
 document.getElementById('qMe').onclick = () => { if (me && RUN.some((r) => r.user === me)) { select(me); setMode('run'); updateWatch(); } };
 setInterval(() => document.body.classList.toggle('has-me', !!(me && RUN.some((r) => r.user === me))), 2000);
 // 🔄 look back / look ahead while watching them run (a quick turn of the camera, staying on the track)
@@ -3458,7 +3458,7 @@ setInterval(() => { if (innerWidth < 760) layoutTop(); }, 700);
   const items = (mine = document.getElementById('meChip').style.display !== 'none' && document.getElementById('meChip').textContent) => [
     ['#', '🏃 TU CORREDOR'], ...(mine ? [['meChip', '🏃 Ver mi corredor']] : [['_find', '🔍 Búscate']]), ['vLook', '🎨 Personalízalo'], ['H:rival', '🎯 Tu rival'], ['H:diary', '📔 Tu diario'],
     ['H:album', '📸 Álbum de viaje'], ...(mine ? [['myLink', '🔗 Mi link']] : []),
-    ['#', '🎮 JUEGA Y GANA'], ['H:race', '🏁 Carrera del día'], ['vEnergy', '⚡ Ganar energía'], ['vFlash', document.getElementById('vFlash').textContent.includes('VIVO') ? '🔴 Relámpago EN VIVO' : '⚡ Carrera relámpago'],
+    ['#', '🎮 JUEGA Y GANA'], ['vEnergy', '⚡ Ganar energía'], ['vFlash', document.getElementById('vFlash').textContent.includes('VIVO') ? '🔴 Relámpago EN VIVO' : '⚡ Carrera relámpago'],
     ['H:month', '🏁 Final del mes'], ['H:vote', '🗳️ Vota el evento'],
     ['#', '👀 LA CARRERA'], ['vLead', '🏆 Ver al líder'], ['vPack', '👥 Ver el pelotón'], ...(mine ? [['_find', '🔍 Buscar a alguien']] : []), ['H:fant', '👻 El Fantasma'],
     ['H:records', '🏆 Récords'], ['H:pais', '🌎 Países'], ['H:res', '📋 Resumen del día'], ['H:hall', '🏛️ Salón de la fama'],
