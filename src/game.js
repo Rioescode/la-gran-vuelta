@@ -2225,8 +2225,8 @@ function t3GhostDress(holder, user) {
   try { const r = RUN.find((x) => x.user === user) || { user: user || '?', km: 0, pos: 999, last: 0, comments: 0 }; body = t3Runner(r); } catch (e) { body = null; }
   if (body) {
     body.traverse((o) => { if (!o.isMesh) return; const m = o.material = o.material.clone(); m.transparent = true; m.depthWrite = false;
-      if (m.side === THREE.BackSide) { m.color = col.clone(); m.opacity = 0.9; o.scale.multiplyScalar(1.04); }               // the ink outline becomes a glowing rim
-      else { if (m.color) m.color.lerp(col, 0.6); m.opacity = 0.5; if ('emissive' in m) { m.emissive = col.clone(); m.emissiveIntensity = 0.45; } } });
+      if (m.side === THREE.BackSide) { m.color = col.clone(); m.opacity = 0.9; m.userData.o0 = 0.9; o.scale.multiplyScalar(1.04); }               // the ink outline becomes a glowing rim
+      else { if (m.color) m.color.lerp(col, 0.6); m.opacity = 0.5; m.userData.o0 = 0.5; if ('emissive' in m) { m.emissive = col.clone(); m.emissiveIntensity = 0.45; } } });
     holder.add(body);
   } else {                                                                                       // (no character data: the old simple ghost)
     const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, depthWrite: false });
@@ -2422,6 +2422,13 @@ function tramoFrame(T, G) {
     if (U.halo) { U.halo.material.opacity = 0.35 + 0.25 * pul; U.halo.scale.set(3 + 0.3 * pul, 3.75 + 0.35 * pul, 1); }
     (U.trail || []).forEach((s, q) => { s.position.x = Math.sin(now * 4 + q * 0.9) * 0.18; s.material.opacity = (0.3 - q * 0.065) * (0.8 + 0.2 * pul); });
     t3V.set(m.position.x, m.position.y + 2.7, z).project(T.cam); gh.sx = (t3V.x + 1) / 2; gh.sy = (1 - t3V.y) / 2; }
+  // 👻 bunched up (with you or with each other) the ghosts fade out so you can see the track; apart they're back to normal
+  { const vis = Object.keys(G.ghosts || {}).filter((k) => G.ghosts[k] && G.ghosts[k].show).map((k) => [G.ghosts[k], T.ghosts[k]]);
+    for (const [gh, m] of vis) { let dd = Math.hypot(m.position.x - x, m.position.z);
+      for (const [, o] of vis) if (o !== m) dd = Math.min(dd, Math.hypot(m.position.x - o.position.x, m.position.z - o.position.z));
+      const a = 0.18 + 0.82 * Math.min(1, Math.max(0, (dd - 1.5) / 5)); gh.fade = a; const U = m.userData;
+      if (U.body) U.body.traverse((o) => { if (o.isMesh && o.material.userData.o0 != null) o.material.opacity = o.material.userData.o0 * a; });
+      if (U.halo) U.halo.material.opacity *= a; (U.trail || []).forEach((s) => (s.material.opacity *= a)); } }
   T.ren.render(T.sc, T.cam);
 }
 // 🗓️ DESAFÍO DEL DÍA: everyone gets the same stretch that day (same obstacles, items and powers, from a seed = the date in CDMX).
@@ -2796,7 +2803,7 @@ function runTramo(r, id, left) {
       c.font = `900 ${Math.round(Math.min(W, H) * 0.045)}px "Arial Black", sans-serif`; c.lineWidth = 6; c.strokeStyle = '#1A0A10'; c.fillStyle = '#fff'; c.strokeText(t, W / 2, H * 0.215); c.fillText(t, W / 2, H * 0.215); }
     for (const k of Object.keys(G.ghosts)) { const gh = G.ghosts[k]; if (!gh || !gh.show) continue;
       c.font = `900 ${Math.round(Math.min(W, H) * 0.028 + 4)}px "Arial Black", sans-serif`; c.lineWidth = 5; c.strokeStyle = '#1A0A10'; c.fillStyle = gh.css || (k === 'top' ? '#FFD23F' : k === 'duel' ? '#FF7A7A' : '#7FD3FF');
-      c.strokeText(gh.label, gh.sx * W, gh.sy * H); c.fillText(gh.label, gh.sx * W, gh.sy * H); }
+      c.globalAlpha = 0.25 + 0.75 * (gh.fade == null ? 1 : gh.fade); c.strokeText(gh.label, gh.sx * W, gh.sy * H); c.fillText(gh.label, gh.sx * W, gh.sy * H); c.globalAlpha = 1; }
     G.pops.forEach((q, i) => { const y = H * (0.25 - i * 0.07) - (1.2 - q.t) * 30; c.globalAlpha = Math.min(1, q.t * 2.5);
       c.font = `900 ${Math.round(Math.min(W, H) * 0.075)}px "Arial Black", sans-serif`; c.lineWidth = 10; c.strokeStyle = '#1A0A10'; c.fillStyle = q.col;
       c.strokeText(q.txt, W / 2, y, W - 20); c.fillText(q.txt, W / 2, y, W - 20); c.globalAlpha = 1; });
