@@ -5,6 +5,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 // ---------------------------------------------------------------- reglas de la serie
 const LAP = 40000;                 // km por vuelta
 const START_LON = -99.1, LAT = 20; // CDMX, la ruta va al este por ~20°N
+const MUNDO3D = /mundo3d/.test(location.search + location.hash);   // 🏔️ PRUEBA: mundo 3D con detalle al acercarte (solo con ?mundo3d)
 const KM_PER_DEG = 104.6;          // igual que en los videos (ep04/shots/race.mjs)
 // km -> longitude. Up to Laos (21035 km) it is the same scale as the videos (104.6 km/°); the stretch
 // nobody has run yet (Laos -> Pacific -> CDMX) is a bit longer so that one lap is exactly 40,000 km.
@@ -567,7 +568,7 @@ async function buildPatch(lat0, lon0, HL = 4) {
     if (patch) { globe.remove(patch.mesh, patch.water); patch.mesh.geometry.dispose(); patch.mesh.material.map.dispose(); patch.mesh.material.dispose();
       patch.water.geometry.dispose(); patch.water.material.uniforms.uMask.value.dispose(); patch.water.material.dispose(); }
     mesh.renderOrder = 1; water.renderOrder = 2;   // detailed map first, the sea on top of it
-    patch = { mesh, water, lat0, lon0, WL, HL }; globe.add(mesh, water);
+    patch = { mesh, water, lat0, lon0, WL, HL, md: MUNDO3D ? md : null, MS }; globe.add(mesh, water);
   } catch (e) { console.warn('mapa detallado', e); }
   patchBusy = false;
 }
@@ -581,7 +582,7 @@ function updatePatch(alt) {
   if (now - PW.t < 350) return;
   const d = controls.target.lengthSq() > 1 ? controls.target.clone().normalize() : camera.position.clone().normalize();
   const lat = 90 - Math.acos(d.y) * 180 / Math.PI, lon = ((Math.atan2(d.z, -d.x) * 180 / Math.PI) + 360) % 360 - 180;
-  const HL = alt < 0.5 ? 4 : alt < 1.4 ? 9 : alt < 2.6 ? 16 : 26;
+  const HL = MUNDO3D && alt < 0.035 ? 0.35 : MUNDO3D && alt < 0.13 ? 1.1 : alt < 0.5 ? 4 : alt < 1.4 ? 9 : alt < 2.6 ? 16 : 26;
   if (!patch || patch.HL !== HL || Math.abs(lat - patch.lat0) > patch.HL * 0.45 || Math.abs(((lon - patch.lon0 + 540) % 360) - 180) > patch.WL * 0.45) buildPatch(lat, lon, HL);
 }
 
@@ -4330,7 +4331,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 renderer.domElement.addEventListener('dblclick', (e) => {
   mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(mouse, camera);
   const hit = ray.intersectObject(globe, false)[0]; if (!hit) return;
-  stopTour(); const near = focused ? Math.max(0.15, camera.position.distanceTo(controls.target)) : 1.2;
+  stopTour(); const cd = camera.position.distanceTo(controls.target), near = focused ? (MUNDO3D ? Math.max(0.004, cd * 0.3) : Math.max(0.15, cd)) : 1.2;
   flyTo(hit.point.clone().normalize().multiplyScalar(R * ROAD_H), near, 0.25);
 });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); camera.userData.st = null; renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight); });
@@ -4461,11 +4462,204 @@ renderer.setAnimationLoop(() => {
 });
 
 let globalWater = null;
+// 🔎 PRUEBA: más detalle mientras más te acercas, como un mapa pero en 3D de juego. Cuatro niveles (cada uno con celdas 4 veces
+// más chicas): de cerca aparecen ciudades con edificios, pueblos con casitas, bosques, campos y rocas, siempre los mismos en el mismo
+// lugar (salen de un número fijo por celda). Solo se dibuja el pedazo que estás viendo, con figuras 3D repetidas (ligero para el celular).
+const W3_CITIES = [['Ciudad de México',19.43,-99.13,10],['Guadalajara',20.67,-103.35,7],['Monterrey',25.67,-100.31,7],['Puebla',19.04,-98.2,5],['Tijuana',32.51,-117.04,5],['León',21.12,-101.68,4],
+  ['Mérida',20.97,-89.62,4],['Cancún',21.16,-86.85,3],['Veracruz',19.17,-96.13,3],['Toluca',19.29,-99.66,4],['Querétaro',20.59,-100.39,4],['Chihuahua',28.63,-106.07,3],['Hermosillo',29.07,-110.96,3],
+  ['Acapulco',16.85,-99.88,3],['Oaxaca',17.07,-96.72,2],['Culiacán',24.8,-107.39,3],['Aguascalientes',21.88,-102.29,3],['Morelia',19.7,-101.19,3],['San Luis Potosí',22.15,-100.98,3],['Saltillo',25.42,-101.0,3],
+  ['Puerto Vallarta',20.65,-105.23,2],['Tuxtla',16.75,-93.12,3],['Villahermosa',17.99,-92.93,3],['Guatemala',14.63,-90.51,5],['San Salvador',13.69,-89.22,4],['Tegucigalpa',14.07,-87.19,4],['San Pedro Sula',15.5,-88.03,3],
+  ['Managua',12.13,-86.25,4],['San José',9.93,-84.08,4],['Panamá',8.98,-79.52,5],['La Habana',23.11,-82.37,5],['Santo Domingo',18.49,-69.93,5],['Santiago (RD)',19.45,-70.69,3],['San Juan',18.47,-66.11,4],
+  ['Puerto Príncipe',18.54,-72.34,4],['Kingston',17.97,-76.79,3],['Bogotá',4.71,-74.07,8],['Medellín',6.24,-75.58,6],['Cali',3.45,-76.53,5],['Barranquilla',10.96,-74.8,4],['Cartagena',10.39,-75.48,3],
+  ['Caracas',10.48,-66.9,6],['Maracaibo',10.65,-71.64,4],['Valencia (VE)',10.16,-68.0,4],['Quito',-0.18,-78.47,5],['Guayaquil',-2.17,-79.92,5],['Lima',-12.05,-77.04,8],['Arequipa',-16.41,-71.54,3],
+  ['La Paz',-16.5,-68.15,4],['Santa Cruz',-17.78,-63.18,4],['Santiago',-33.45,-70.67,7],['Valparaíso',-33.05,-71.62,3],['Buenos Aires',-34.6,-58.38,9],['Córdoba',-31.42,-64.18,5],['Rosario',-32.95,-60.64,4],
+  ['Mendoza',-32.89,-68.84,3],['Montevideo',-34.9,-56.16,5],['Asunción',-25.26,-57.58,4],['São Paulo',-23.55,-46.63,10],['Río de Janeiro',-22.91,-43.17,8],['Brasilia',-15.79,-47.88,5],['Salvador',-12.97,-38.5,5],
+  ['Fortaleza',-3.73,-38.52,5],['Recife',-8.05,-34.88,5],['Belo Horizonte',-19.92,-43.94,6],['Porto Alegre',-30.03,-51.23,5],['Curitiba',-25.43,-49.27,5],['Manaos',-3.12,-60.02,4],['Belém',-1.46,-48.5,4],
+  ['Nueva York',40.71,-74.0,10],['Los Ángeles',34.05,-118.24,9],['Chicago',41.88,-87.63,8],['Houston',29.76,-95.37,7],['Dallas',32.78,-96.8,7],['Miami',25.76,-80.19,7],['Atlanta',33.75,-84.39,6],
+  ['Phoenix',33.45,-112.07,6],['San Francisco',37.77,-122.42,7],['Seattle',47.61,-122.33,6],['Denver',39.74,-104.99,5],['Boston',42.36,-71.06,6],['Washington',38.9,-77.04,6],['Filadelfia',39.95,-75.17,6],
+  ['Las Vegas',36.17,-115.14,5],['San Antonio',29.42,-98.49,5],['San Diego',32.72,-117.16,5],['Toronto',43.65,-79.38,7],['Montreal',45.5,-73.57,6],['Vancouver',49.28,-123.12,5],['Calgary',51.05,-114.07,4],
+  ['Madrid',40.42,-3.7,8],['Barcelona',41.39,2.17,7],['Valencia',39.47,-0.38,4],['Sevilla',37.39,-5.98,4],['Lisboa',38.72,-9.14,5],['París',48.86,2.35,9],['Londres',51.51,-0.13,9],['Berlín',52.52,13.4,7],
+  ['Roma',41.9,12.5,7],['Milán',45.46,9.19,6],['Ámsterdam',52.37,4.9,5],['Bruselas',50.85,4.35,5],['Viena',48.21,16.37,5],['Múnich',48.14,11.58,5],['Varsovia',52.23,21.01,5],['Moscú',55.76,37.62,9],
+  ['San Petersburgo',59.93,30.34,6],['Estambul',41.01,28.98,9],['Atenas',37.98,23.73,5],['Kiev',50.45,30.52,5],['Estocolmo',59.33,18.07,4],['Dublín',53.35,-6.26,4],['El Cairo',30.04,31.24,9],['Lagos',6.52,3.38,9],
+  ['Kinsasa',-4.44,15.27,8],['Johannesburgo',-26.2,28.05,7],['Ciudad del Cabo',-33.92,18.42,5],['Nairobi',-1.29,36.82,6],['Adís Abeba',9.03,38.74,6],['Casablanca',33.57,-7.59,5],['Argel',36.75,3.06,5],
+  ['Dakar',14.72,-17.47,4],['Acra',5.6,-0.19,4],['Luanda',-8.84,13.23,5],['Riad',24.71,46.68,7],['Dubái',25.2,55.27,6],['Teherán',35.69,51.39,8],['Bagdad',33.31,44.36,6],['Tel Aviv',32.08,34.78,4],
+  ['Tokio',35.68,139.69,10],['Osaka',34.69,135.5,8],['Seúl',37.57,126.98,9],['Pekín',39.9,116.4,10],['Shanghái',31.23,121.47,10],['Cantón',23.13,113.26,9],['Shenzhen',22.54,114.06,8],['Hong Kong',22.32,114.17,7],
+  ['Chongqing',29.56,106.55,7],['Wuhan',30.59,114.31,6],['Taipéi',25.03,121.57,6],['Manila',14.6,120.98,8],['Yakarta',-6.21,106.85,9],['Bangkok',13.76,100.5,8],['Ho Chi Minh',10.82,106.63,7],['Hanói',21.03,105.85,6],
+  ['Kuala Lumpur',3.14,101.69,6],['Singapur',1.35,103.82,6],['Delhi',28.61,77.21,10],['Bombay',19.08,72.88,10],['Calcuta',22.57,88.36,8],['Bangalore',12.97,77.59,7],['Daca',23.81,90.41,8],['Karachi',24.86,67.0,8],
+  ['Lahore',31.55,74.34,7],['Sídney',-33.87,151.21,7],['Melbourne',-37.81,144.96,7],['Brisbane',-27.47,153.03,5],['Perth',-31.95,115.86,5],['Auckland',-36.85,174.76,5]];
+function worldDetail() {
+  const ih = (a, b, c) => { let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const sm = (t) => t * t * (3 - 2 * t);
+  const vn = (x, y, sd) => { const xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi), a = ih(xi, yi, sd), b = ih(xi + 1, yi, sd), c = ih(xi, yi + 1, sd), d = ih(xi + 1, yi + 1, sd);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; };
+  const wm = WORLD_MASK && WORLD_MASK.getContext('2d').getImageData(0, 0, WORLD_MASK.width, WORLD_MASK.height);
+  const land = (lat, lon) => {
+    if (patch && patch.md) { const dl = ((lon - patch.lon0 + 540) % 360) - 180, x = Math.floor((dl + patch.WL) / (2 * patch.WL) * patch.MS), y = Math.floor((patch.lat0 + patch.HL - lat) / (2 * patch.HL) * patch.MS);
+      if (x >= 0 && y >= 0 && x < patch.MS && y < patch.MS) return patch.md.data[(y * patch.MS + x) * 4] < 128; }
+    if (!wm) return true; const x = Math.floor(((lon + 180) % 360 + 360) % 360 / 360 * wm.width), y = Math.min(wm.height - 1, Math.max(0, Math.floor((90 - lat) / 180 * wm.height))); return wm.data[(y * wm.width + x) * 4] < 128; };
+  const inBox = (B, la, lo) => B.some(([a0, a1, o0, o1]) => la > a0 && la < a1 && lo > o0 && lo < o1);
+  const DESERT = [[15, 32, -17, 35], [15, 32, 36, 58], [-32, -19, 118, 145], [-28, -18, -71, -68], [26, 33, -116, -103], [38, 47, 90, 115], [-27, -19, 15, 25], [27, 36, 52, 62], [24, 30, 69, 74]];
+  const JUNGLE = [[-12, 4, -76, -48], [-5, 5, 10, 29], [-6, 18, 95, 122], [14, 18.5, -93, -86], [7, 12, -84, -77]];
+  const ICE = [[60, 84, -60, -18], [-90, -62, -180, 180]];
+  const N = PHONE ? 24 : 40, CAP = Math.round(N * N * 1.35);
+  const LV = [{ cell: 0.25, lo: 0.2, hi: 1.8 }, { cell: 0.07, lo: 0.05, hi: 0.5 }, { cell: 0.018, lo: 0.012, hi: 0.13 }, { cell: 0.005, lo: 0, hi: 0.035 }];
+  const Yv = new THREE.Vector3(0, 1, 0), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Qs = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), Nn = new THREE.Vector3(), C = new THREE.Color();
+  const ink = new THREE.MeshBasicMaterial({ color: 0x1A0A10, side: THREE.BackSide });
+  const G = { box: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), roof: new THREE.ConeGeometry(0.78, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0),
+    ico: new THREE.IcosahedronGeometry(1, 0), cone: new THREE.ConeGeometry(1, 1, 5).translate(0, 0.5, 0), cyl: new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0), rock: new THREE.DodecahedronGeometry(1, 0) };
+  const im = (g, m, grp) => { const x = new THREE.InstancedMesh(g, m, CAP); x.count = 0; x.frustumCulled = false; x.raycast = () => {}; grp.add(x); return x; };
+  const T = (c, e) => toon(c, e ? { emissive: e } : {});
+  for (const L of LV) { L.cu = L.cell * Math.PI / 180 * R; L.grp = new THREE.Group(); L.grp.visible = false; globe.add(L.grp);
+    const g = L.grp; L.m = { towerI: im(G.box, ink, g), tower: im(G.box, T(0xffffff, 0x202028), g), houseI: im(G.box, ink, g), house: im(G.box, T(0xffffff, 0x2a2018), g), roof: im(G.roof, T(0xffffff, 0x200a00), g),
+      crownI: im(G.ico, ink, g), crown: im(G.ico, toon(0xffffff, { flatShading: true }), g), trunk: im(G.cyl, T(0x8A5A3B), g), pineI: im(G.cone, ink, g), pine: im(G.cone, toon(0xffffff, { flatShading: true }), g),
+      field: im(G.box, T(0xffffff, 0x101808), g), rock: im(G.rock, toon(0xffffff, { flatShading: true }), g) }; }
+  const put = (mesh, lat, lon, base, sx, sy, sz, spin, col) => { if (mesh.count >= CAP) return; Nn.copy(toVec(lat, lon, 1)).normalize(); P.copy(Nn).multiplyScalar(R * 1.0001 + base);
+    Q.setFromUnitVectors(Yv, Nn); Qs.setFromAxisAngle(Yv, spin); Q.multiply(Qs); S.set(sx, sy, sz); M4.compose(P, Q, S); mesh.setMatrixAt(mesh.count, M4); if (col != null) mesh.setColorAt(mesh.count, C.setHex(col)); mesh.count++; };
+  const pick = (arr, h) => arr[Math.floor(h * arr.length) % arr.length];
+  const TOW = [0x8FD3FF, 0xF2F2F2, 0xFFD27A, 0xFF9EAA, 0xB7A6FF, 0x9AE6B4, 0x7FC8F8], WALL = [0xFFF4E0, 0xFFE0B5, 0xE8F4FF, 0xFFD6E0, 0xFFF0A8], ROOF = [0xE8553A, 0xF2741E, 0x5A7BD8, 0xC0392B, 0x8E5A3C];
+  const FIELD = [0xF4D35E, 0xA7D86A, 0xD9B26F, 0x7FCB5A, 0xC8E07A], LEAF = [0x3FAE4A, 0x58C454, 0x2E9E4F, 0x6CCB4E], PINE = [0x2FA866, 0x2A8F5A, 0x3E7D5A];
+  function build(li, flat, flon) {
+    const L = LV[li], c = L.cell, cu = L.cu, m = L.m, gi0 = Math.floor(flat / c) - (N >> 1), gj0 = Math.floor(flon / c) - (N >> 1);
+    for (const k in m) m[k].count = 0;
+    const near = W3_CITIES.filter(([, a, o]) => Math.abs(a - flat) < N * c + 1 && Math.abs(((o - flon + 540) % 360) - 180) < (N * c + 1) / Math.max(0.2, Math.cos(flat * Math.PI / 180)))
+      .map(([n, a, o, sz]) => [a, o, 0.05 + 0.024 * sz, sz]);
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const gi = gi0 + i, gj = gj0 + j, h = (k) => ih(gi, gj, li * 16 + k);
+      const lat = (gi + 0.15 + h(1) * 0.7) * c; let lon = (gj + 0.15 + h(2) * 0.7) * c; lon = ((lon + 180) % 360 + 360) % 360 - 180;
+      if (Math.abs(lat - LAT) < 0.4 || lat > 84 || inBox(ICE, lat, lon) || !land(lat, lon)) continue;
+      let city = 0; const cl = Math.cos(lat * Math.PI / 180);
+      for (const [a, o, r] of near) { const dy = lat - a, dx = (((lon - o + 540) % 360) - 180) * cl, v = Math.exp(-(dx * dx + dy * dy) / (r * r)); if (v > city) city = v; }
+      const sp = h(3) * 6.28, jit = (k) => (h(k) - 0.5) * c * 0.4;
+      if (city > 0.12) { const street = ((gi % 4) + 4) % 4 === 0 || ((gj % 4) + 4) % 4 === 0;        // 🛣️ the city floor: grey blocks and darker streets every 4 cells
+        put(m.field, (gi + 0.5) * c, ((gj + 0.5) * c + 540) % 360 - 180, 0, cu * 1.01, cu * 0.008, cu * 1.01, 0, street ? 0x7A7F8C : city > 0.62 ? 0xC9C6CF : 0xB9D99A);
+        if (street) continue; }
+      if (city > 0.62) {                                                             // 🏙️ downtown: towers, taller in the middle
+        const n = h(4) < 0.45 ? 2 : 1;
+        for (let q = 0; q < n; q++) { const la = lat + (q ? jit(5) : 0), lo = lon + (q ? jit(6) / cl : 0), w = cu * (0.2 + h(7 + q) * 0.12), hh = cu * (0.3 + city * city * (0.3 + h(9 + q) * h(9 + q) * 1.4));
+          put(m.towerI, la, lo, -cu * 0.01, w * 1.12, hh * 1.04, w * 1.12, sp, null); put(m.tower, la, lo, 0, w, hh, w, sp, pick(TOW, h(11 + q))); }
+      } else if (city > 0.12) {                                                       // 🏘️ neighbourhoods: little houses
+        const n = 1 + (h(4) < 0.55 ? 1 : 0) + (h(5) < 0.25 ? 1 : 0);
+        for (let q = 0; q < n; q++) { const la = lat + (q ? jit(6 + q) : 0), lo = lon + (q ? jit(8 + q) / cl : 0), w = cu * (0.2 + h(10 + q) * 0.08), hh = w * 0.75;
+          put(m.houseI, la, lo, -cu * 0.005, w * 1.14, hh * 1.1, w * 1.14, sp, null); put(m.house, la, lo, 0, w, hh, w, sp, pick(WALL, h(12 + q)));
+          put(m.roof, la, lo, hh, w * 1.05, w * 0.55, w * 1.05, sp, pick(ROOF, h(13 + q))); }
+        if (h(15) < 0.35) { const s2 = cu * 0.12; put(m.crownI, lat + jit(14), lon, s2 * 1.6, s2 * 1.12, s2 * 1.12, s2 * 1.12, sp, null); put(m.crown, lat + jit(14), lon, s2 * 1.6, s2, s2, s2, sp, pick(LEAF, h(3))); }
+      } else if (inBox(DESERT, lat, lon)) {                                           // 🏜️ desert: a few rocks
+        if (h(4) < 0.3) { const s2 = cu * (0.1 + h(5) * 0.12); put(m.rock, lat, lon, s2 * 0.3, s2, s2 * 0.6, s2, sp, h(6) < 0.5 ? 0xD9B98A : 0xB89470); }
+      } else {
+        const polar = Math.abs(lat) > 58, jungle = inBox(JUNGLE, lat, lon), f = Math.min(1, vn(lat / 2.2, lon / 2.2, 7) * 0.9 + (jungle ? 0.45 : 0) + (polar ? 0.1 : 0));
+        const tree = (la, lo, k) => { if (polar || Math.abs(la) > 45 || h(k) < 0.25) { const r = cu * (0.11 + h(k + 1) * 0.06), H = r * 3;
+            put(m.pineI, la, lo, -r * 0.05, r * 1.15, H * 1.06, r * 1.15, sp, null); put(m.pine, la, lo, 0, r, H, r, sp, pick(PINE, h(k + 2))); }
+          else { const r = cu * (0.11 + h(k + 1) * 0.07); put(m.trunk, la, lo, 0, r * 0.22, r * 1.2, r * 0.22, sp, null);
+            put(m.crownI, la, lo, r * 1.6, r * 1.12, r * 1.12, r * 1.12, sp, null); put(m.crown, la, lo, r * 1.6, r, r, r, sp, pick(LEAF, h(k + 2))); } };
+        if (h(4) < f * 1.05) { tree(lat, lon, 20); if (f > 0.55 && h(5) < 0.7) tree(lat + jit(6), lon + jit(7) / cl, 24); if (jungle && h(8) < 0.6) tree(lat + jit(9), lon + jit(10) / cl, 28); }
+        else if (!polar && h(4) < f * 1.05 + 0.3) { put(m.field, lat, lon, 0, cu * 0.78, cu * 0.015, cu * 0.78, Math.round(sp / 1.57) * 1.57, pick(FIELD, h(11)));
+          if (h(12) < 0.1) { const w = cu * 0.2, hh = w * 0.75, la = lat + c * 0.3; put(m.houseI, la, lon, 0, w * 1.14, hh * 1.1, w * 1.14, sp, null);
+            put(m.house, la, lon, 0, w, hh, w, sp, 0xFFF4E0); put(m.roof, la, lon, hh, w * 1.05, w * 0.55, w * 1.05, sp, 0xC0392B); } }
+      }
+    }
+    for (const k in m) { m[k].instanceMatrix.needsUpdate = true; if (m[k].instanceColor) m[k].instanceColor.needsUpdate = true; }
+    L.at = [flat, flon];
+  }
+  // 🏷️ names of the cities you are looking at
+  const tags = Array.from({ length: 10 }, () => { const d = document.createElement('div'); d.className = 'lbl cityTag'; const o = new CSS2DObject(d); o.visible = false; globe.add(o); return o; });
+  const updTags = (alt, flat, flon) => {
+    const minSz = alt > 1.2 ? 7 : alt > 0.5 ? 5 : alt > 0.15 ? 3 : 0, rad = Math.max(0.15, alt * 3.2);
+    const L = W3_CITIES.filter(([, a, o, sz]) => sz >= minSz && Math.abs(a - flat) < rad * 1.2 && Math.abs(((o - flon + 540) % 360) - 180) * Math.cos(flat * Math.PI / 180) < rad * 1.6).sort((x, y) => y[3] - x[3]).slice(0, tags.length);
+    tags.forEach((t, i) => { const c = L[i]; t.visible = !!c && alt < 1.8 && !document.body.classList.contains('m-run'); if (!c) return;
+      if (t.element.textContent !== c[0]) t.element.textContent = c[0]; t.position.copy(toVec(c[1], c[2], R * 1.0002 + Math.min(0.05, alt * 0.03))); }); };
+  setInterval(() => {
+    const alt = camera.position.length() - R, run = document.body.classList.contains('m-run');
+    if (focused && controls.minDistance > 0.003 && controls.minDistance <= 0.02) controls.minDistance = 0.003;   // 🔎 let the camera go all the way down
+    const d = controls.target.lengthSq() > 1 ? controls.target.clone().normalize() : camera.position.clone().normalize();
+    const flat = 90 - Math.acos(Math.max(-1, Math.min(1, d.y))) * 180 / Math.PI, flon = ((Math.atan2(d.z, -d.x) * 180 / Math.PI) + 360) % 360 - 180;
+    LV.forEach((L, li) => { const vis = !run && alt >= L.lo && alt <= L.hi; L.grp.visible = vis; if (!vis) return;
+      if (!L.at || Math.abs(L.at[0] - flat) > N * L.cell / 5 || Math.abs(((L.at[1] - flon + 540) % 360) - 180) > N * L.cell / 5 / Math.max(0.2, Math.cos(flat * Math.PI / 180)) || L.patchKey !== (patch && patch.HL + ',' + patch.lat0)) {
+        L.patchKey = patch && patch.HL + ',' + patch.lat0; build(li, flat, flon); } });
+    updTags(alt, flat, flon);
+  }, 250);
+  window.__goto = (lat, lon, d) => { try { stopTour(); } catch (e) {} flyTo(toVec(lat, lon, R * ROAD_H), d, 0.25); };
+  window.__det = () => LV.map((L) => (L.grp.visible ? 'on' : 'off') + ':' + Object.values(L.m).reduce((a, x) => a + x.count, 0)).join(' ');
+}
+// 🏔️ PRUEBA «mundo 3D» (solo con ?mundo3d en el link): montañas, volcanes, bosques, nubes y atmósfera de verdad sobre el globo.
+// Todo son figuras 3D repetidas (InstancedMesh: una pieza copiada cientos de veces), nada de imágenes gigantes, para no pasar la memoria del celular.
+function world3d() {
+  const Yv = new THREE.Vector3(0, 1, 0), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Qs = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), N = new THREE.Vector3();
+  const mk = WORLD_MASK && WORLD_MASK.getContext('2d').getImageData(0, 0, WORLD_MASK.width, WORLD_MASK.height);
+  const isLand = (lat, lon) => { if (!mk) return true; const x = Math.floor(((lon + 180) % 360 + 360) % 360 / 360 * mk.width), y = Math.min(mk.height - 1, Math.floor((90 - lat) / 180 * mk.height)); return mk.data[(y * mk.width + x) * 4] < 128; };
+  const offRoute = (lat, m = 2.6) => Math.abs(lat - LAT) > m;                 // nothing on top of the race
+  const rnd = (k) => hash('w3' + k);
+  const place = (lat, lon, r, sx, sy, sz, spin) => { N.copy(toVec(lat, lon, 1)).normalize(); P.copy(N).multiplyScalar(r);
+    Q.setFromUnitVectors(Yv, N); Qs.setFromAxisAngle(Yv, spin); Q.multiply(Qs); S.set(sx, sy, sz); return M4.compose(P, Q, S); };
+  const all = [];
+  // ⛰️ the big ranges, as low-poly toy mountains with snow on top
+  const RANGES = [[3, [[62, -150], [61, -146]]], [3, [[60, -128], [55, -122], [50, -116], [45, -111], [40, -106], [36, -106]]],
+    [2, [[30, -108], [26.5, -106], [23.5, -104.5]]], [2, [[27, -100.5], [24, -99.5]]], [2, [[16.8, -97], [16.2, -94]]], [2, [[15, -90], [13, -86.5], [10, -84]]],
+    [4, [[8, -73], [4, -75.5], [0, -78], [-5, -79], [-10, -76.5], [-15, -72], [-20, -68], [-25, -68], [-30, -69.5], [-35, -70], [-40, -71.5], [-45, -72], [-50, -73]]],
+    [1, [[35, -83], [38, -80], [41, -77], [44, -72]]], [3, [[45.5, 6.5], [46.5, 9], [47, 11.5], [47, 13.5]]], [2, [[42.7, -1], [42.6, 1.5]]],
+    [2, [[31, -8], [32.5, -4], [34, 0]]], [3, [[43, 41], [42.5, 44.5], [41.5, 47.5]]], [2, [[35, 46], [32, 49], [29.5, 52]]],
+    [5, [[35, 74], [32, 78], [29.5, 82], [28, 86], [27.8, 89], [27.5, 92], [28, 95]]], [3, [[42, 75], [43, 80], [43, 85]]], [3, [[38, 70], [37, 73]]],
+    [2, [[65, 60], [60, 59.5], [55, 58.5]]], [2, [[13, 38], [10, 39], [7, 38.5]]], [2, [[-29, 29.5], [-31, 28]]], [2, [[68, 17], [64, 13], [61, 8.5]]],
+    [2, [[-17, 145.5], [-23, 148], [-28, 152], [-33, 150], [-37, 148]]], [2, [[-43.5, 170.5], [-44.5, 168.5]]], [2, [[36.5, 137.5], [35.5, 138.5]]], [2, [[-6.5, 143], [-5, 140]]]];
+  const mts = []; let k = 0;
+  for (const [h, line] of RANGES) for (let i = 0; i < line.length - 1; i++) { const [a1, o1] = line[i], [a2, o2] = line[i + 1], n = Math.max(1, Math.round(Math.hypot(a2 - a1, o2 - o1) / (PHONE ? 2.2 : 1.5)));
+    for (let j = 0; j < n; j++) { const t = j / n, la = a1 + (a2 - a1) * t + (rnd(k++) - 0.5) * 1.4, lo = o1 + (o2 - o1) * t + (rnd(k++) - 0.5) * 1.4;
+      if (!offRoute(la) || !isLand(la, lo)) continue; mts.push([la, lo, h * (0.5 + rnd(k++) * 0.5)]); } }
+  const VOLC = [[-3.07, 37.35], [35.36, 138.73], [37.75, 15], [46.85, -121.76], [-0.68, -78.44], [63.6, -19.6], [-39.3, -71.9]];
+  const coneG = new THREE.ConeGeometry(1, 1, 6, 1); coneG.translate(0, 0.5, 0);
+  const capG = new THREE.ConeGeometry(1, 1, 6, 1); capG.translate(0, 0.5, 0);
+  const mtM = new THREE.InstancedMesh(coneG, toon(0xFFFFFF, { flatShading: true, emissive: 0x2A1A0E }), mts.length + VOLC.length), capM = new THREE.InstancedMesh(capG, toon(0xFFFFFF, { flatShading: true, emissive: 0x9AA6C0 }), mts.length);
+  const inkM = new THREE.InstancedMesh(coneG, new THREE.MeshBasicMaterial({ color: 0x1A0A10, side: THREE.BackSide }), mts.length + VOLC.length);
+  mts.forEach(([la, lo, h], i) => { const H = 0.16 + h * 0.07, W = H * (0.8 + rnd('w' + i) * 0.3), sp = rnd('s' + i) * 6.28;
+    mtM.setMatrixAt(i, place(la, lo, R * 0.998, W, H, W, sp)); inkM.setMatrixAt(i, place(la, lo, R * 0.9975, W * 1.05, H * 1.03, W * 1.05, sp));
+    capM.setMatrixAt(i, place(la, lo, R * 0.998 + H * 0.56, W * 0.47, H * 0.45, W * 0.47, sp)); });
+  const lava = new THREE.InstancedMesh(capG, toon(0xFF5A1F, { emissive: 0xFF3D00, emissiveIntensity: 0.6 }), VOLC.length);
+  VOLC.forEach(([la, lo], j) => { const i = mts.length + j, H = 0.42, sp = j; mtM.setMatrixAt(i, place(la, lo, R * 0.998, H * 0.85, H, H * 0.85, sp));
+    inkM.setMatrixAt(i, place(la, lo, R * 0.9975, H * 0.9, H * 1.03, H * 0.9, sp)); lava.setMatrixAt(j, place(la, lo, R * 0.998 + H * 0.78, H * 0.2, H * 0.24, H * 0.2, sp)); });
+  mtM.setColorAt(0, new THREE.Color(0xA8876A)); for (let i = 0; i < mts.length + VOLC.length; i++) mtM.setColorAt(i, new THREE.Color(i >= mts.length ? 0x8A706A : rnd('c' + i) < 0.5 ? 0xD9A877 : 0xC99668));
+  all.push(inkM, mtM, capM, lava);
+  // 🌲 forests: little pines and round trees where the big forests are
+  const FOREST = [[-12, 3, -75, -48, 1.2], [-5, 5, 11, 28, 1], [50, 62, -125, -65, 0.9], [52, 64, 30, 135, 0.8], [32, 45, -92, -72, 0.8], [-5, 18, 95, 120, 0.8], [45, 56, 5, 32, 0.7], [-38, -28, 145, 153, 0.5], [6, 12, -12, 0, 0.5]];
+  const trees = []; k = 0;
+  for (const [a0, a1, o0, o1, d] of FOREST) { const n = Math.round((a1 - a0) * (o1 - o0) / 5 * d * (PHONE ? 0.45 : 1));
+    for (let i = 0; i < n; i++) { const la = a0 + rnd(k++) * (a1 - a0), lo = o0 + rnd(k++) * (o1 - o0); if (offRoute(la, 2) && isLand(la, lo)) trees.push([la, lo, la > 45 ? 1 : 0]); } }
+  const pineG = new THREE.ConeGeometry(1, 1, 5, 1); pineG.translate(0, 0.5, 0); const roundG = new THREE.IcosahedronGeometry(1, 0); roundG.translate(0, 1, 0);
+  const pines = trees.filter((t) => t[2]), rounds = trees.filter((t) => !t[2]);
+  const pineM = new THREE.InstancedMesh(pineG, toon(0x2FA866, { flatShading: true }), Math.max(1, pines.length)), roundM = new THREE.InstancedMesh(roundG, toon(0x3FAE4A, { flatShading: true }), Math.max(1, rounds.length));
+  pines.forEach(([la, lo], i) => { const s = 0.07 + rnd('p' + i) * 0.035; pineM.setMatrixAt(i, place(la, lo, R * 0.999, s, s * 2.6, s, i)); });
+  rounds.forEach(([la, lo], i) => { const s = 0.065 + rnd('r' + i) * 0.035; roundM.setMatrixAt(i, place(la, lo, R * 0.999, s, s * 0.9, s, i));
+    roundM.setColorAt(i, new THREE.Color(rnd('g' + i) < 0.5 ? 0x3FAE4A : 0x58C454)); });
+  pineM.count = pines.length; roundM.count = rounds.length; all.push(pineM, roundM);
+  // ☁️ puffy cartoon clouds that drift slowly around the world (never over the route)
+  const clouds = new THREE.Group(), puffs = []; k = 0;
+  for (let c = 0; c < (PHONE ? 18 : 30); c++) { let la; do { la = -60 + rnd(k++) * 125; } while (!offRoute(la, 7)); const lo = -180 + rnd(k++) * 360, np = 3 + Math.floor(rnd(k++) * 3);
+    for (let j = 0; j < np; j++) puffs.push([la + (rnd(k++) - 0.5) * 1.8, lo + (j - np / 2) * 1.4 + (rnd(k++) - 0.5) * 0.6, 0.3 + rnd(k++) * 0.25]); }
+  const puffG = new THREE.IcosahedronGeometry(1, 2), puffM = new THREE.InstancedMesh(puffG, toon(0xFFFFFF, { emissive: 0xB8C2D8 }), puffs.length);
+  const puffInk = new THREE.InstancedMesh(puffG, new THREE.MeshBasicMaterial({ color: 0x9FB6D8, side: THREE.BackSide }), puffs.length);
+  puffs.forEach(([la, lo, s], i) => { puffM.setMatrixAt(i, place(la, lo, R * 1.05, s, s * 0.62, s, i)); puffInk.setMatrixAt(i, place(la, lo, R * 1.05, s * 1.08, s * 0.68, s * 1.08, i)); });
+  clouds.add(puffInk, puffM); globe.add(clouds); puffM.onBeforeRender = () => { clouds.rotation.y = performance.now() * 0.0000035; };
+  // 🌫️ the atmosphere: a soft blue glow around the edge of the world
+  const atmo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.11, 64, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `#include <common>
+#include <logdepthbuf_pars_vertex>
+varying float vI; void main() { vec3 n = normalize(normalMatrix * normal); vI = pow(max(0.0, 0.78 - dot(n, vec3(0.0, 0.0, 1.0))), 3.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+#include <logdepthbuf_vertex>
+}`, fragmentShader: `#include <logdepthbuf_pars_fragment>
+varying float vI; void main() {
+#include <logdepthbuf_fragment>
+gl_FragColor = vec4(vec3(0.45, 0.78, 1.0) * vI, vI); }` }));
+  scene.add(atmo);
+  for (const m of all) { m.raycast = () => {}; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; globe.add(m); }
+  puffM.raycast = puffInk.raycast = () => {};
+  setInterval(() => { const alt = camera.position.length() - R, run = document.body.classList.contains('m-run');
+    for (const m of all) m.visible = alt > 0.7 && !run; clouds.visible = alt > 4 && !run; atmo.visible = alt > 2; }, 250);
+  window.__w3 = { mts: mts.length, trees: trees.length, puffs: puffs.length };
+}
 worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpdate = true; document.getElementById('loading').remove();
   if (WORLD_MASK) { // animated sea on every ocean: big swells you can see from space; the detailed patch adds finer waves up close
     const m = waterMat.clone(); const mt = new THREE.CanvasTexture(WORLD_MASK); mt.wrapS = THREE.RepeatWrapping;
     m.uniforms.uMask.value = mt; m.uniforms.uK.value = new THREE.Vector2(90, 45); m.uniforms.uNoise.value = 0; m.uniforms.uVig.value = 0;
     globalWater = new THREE.Mesh(new THREE.SphereGeometry(R * 1.00003, 192, 96), m); globalWater.renderOrder = 0.5; globe.add(globalWater); }
+  if (MUNDO3D) { try { world3d(); } catch (e) { console.warn('mundo 3D', e); } try { worldDetail(); } catch (e) { console.warn('detalle', e); } }
   try { buildRoadside(); } catch (e) { console.warn('paisaje', e); }
   // open the page: the whole world (the race around the planet); the 🎬 buttons take you down to the runners
   // and the race already plays 📺 EN VIVO (sped up) without moving the camera

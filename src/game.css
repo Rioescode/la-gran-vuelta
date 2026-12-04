@@ -704,3 +704,5 @@
   #vNoche span { font:900 12px "Arial Black", sans-serif; color:#fff; } #vNoche small { display:block; margin-top:2px; font:bold 10px Verdana, sans-serif; color:#8EE0FF; }
   #vNoche.live { background:linear-gradient(90deg,#5A0A18,#8A1020); border-color:#FF6A6A; animation:pulse 1s ease-in-out infinite; }
   @keyframes nglow { 50% { box-shadow:0 0 24px rgba(140,210,255,1); } }
+  /* 🔎 PRUEBA mundo 3D: names of the cities when you get close */
+  .lbl.cityTag { font:900 12px "Arial Black", sans-serif; padding:2px 8px; background:#fff; color:#1A0A10; transform:translateY(-14px); opacity:.95; }
