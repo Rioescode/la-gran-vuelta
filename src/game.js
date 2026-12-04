@@ -5501,13 +5501,14 @@ async function openComm(tab = 'hito') {
     html = `<p class="small">🛟 Una vez al día puedes regalarle <b>1 hora</b> a alguien que va caminando sin horas. A ti no te cuesta nada${RESC ? ` · has rescatado a <b>${RESC.given}</b>` : ''}.</p>`
       + (RESC && RESC.by && RESC.by.length ? `<p class="small">💛 Te rescataron: ${RESC.by.map(([u]) => '@' + escH(u)).join(', ')}</p>` : '')
       + (RESC && RESC.today ? '<p class="p6big">✅ Ya rescataste a alguien hoy</p>' : '')
-      + walk.map((x) => `<div class="p6row"><i>🚶</i><span>@${escH(x.user)}<small>#${x.pos} · ${fmt(x.km)} km · caminando</small></span>${me && token && !(RESC && RESC.today) ? `<button class="ebtn" data-resc="${escH(x.user)}">🛟</button>` : ''}</div>`).join('');
+      + (!(me && token) ? '<p class="small" style="background:#FFF4C2;border:2px solid var(--ink);border-radius:10px;padding:6px 8px">🔎 Para rescatar tienes que <b>verificar tu @</b> en este aparato (en tu ficha: «✋ SOY YO · VERIFICARME»). Toca a alguien para ver su corredor.</p>' : '')
+      + walk.map((x) => `<div class="p6row" data-u="${escH(x.user)}" style="cursor:pointer"><i>🚶</i><span>@${escH(x.user)}<small>#${x.pos} · ${fmt(x.km)} km · caminando</small></span>${me && token && !(RESC && RESC.today) ? `<button class="ebtn" data-resc="${escH(x.user)}">🛟</button>` : ''}</div>`).join('');
   }
   const b = tab === 'muro' ? document.querySelector('#p6 .p6b') : commPanel('🤝 COMUNIDAD', head + html);
   b.querySelectorAll('[data-ct]').forEach((x) => (x.onclick = () => openComm(x.dataset.ct)));
   b.querySelectorAll('[data-u]').forEach((x) => (x.onclick = () => { document.getElementById('p6').style.display = 'none'; select(x.dataset.u); setMode('run'); }));
   b.querySelectorAll('[data-monu]').forEach((x) => (x.onclick = () => { const g = MONU[x.dataset.monu]; if (!g) return; document.getElementById('p6').style.display = 'none'; try { stopTour(); stopLive(); } catch (e) {} flyTo(g.position); }));
-  b.querySelectorAll('[data-resc]').forEach((x) => (x.onclick = async () => { x.disabled = true;
+  b.querySelectorAll('[data-resc]').forEach((x) => (x.onclick = async (ev) => { ev.stopPropagation(); x.disabled = true;
     try { await rpc('lgv_rescue', { p_token: token, p_target: x.dataset.resc }); toast(`🛟 ¡Rescataste a @${x.dataset.resc}! Recibe 1 hora en unos minutos`, 5000); openComm('resc'); }
     catch (e) { x.disabled = false; toast('🛟 ' + soon(e, 'El rescate'), 4500); } }));
   const q = (id) => b.querySelector('#' + id);
