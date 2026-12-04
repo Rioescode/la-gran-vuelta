@@ -2091,10 +2091,11 @@ function tramoBuild() {
   const LEN = 700, Z0 = 30;                                          // everything spans z = +30 (behind the camera) to -670
   const ground = (col, w, x, y) => { const m = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ color: col })); m.rotation.x = -Math.PI / 2; m.scale.set(w, LEN, 1); m.position.set(x, y, Z0 - LEN / 2); sc.add(m); return m; };
   const land = ground(0x86C95A, 1400, 0, -0.03);
-  const track = ground(0xF2654A, 7.6, 0, 0);
-  const lane = ground(0xE95A40, 2.2, 0, 0.004); lane.material.polygonOffset = true; lane.material.polygonOffsetFactor = -1;
-  const deck = new THREE.Mesh(cube, toon(0xC4C8D2)); deck.scale.set(11, 1.2, LEN); deck.position.set(0, -0.62, Z0 - LEN / 2); sc.add(deck);
-  for (const y of [0.55, 1.0]) for (const sx of [-1, 1]) { const m = new THREE.Mesh(cube, toon(0xffffff)); m.scale.set(0.08, 0.08, LEN); m.position.set(sx * 5.2, y, Z0 - LEN / 2); sc.add(m); }   // fence rails
+  const track = ground(0xF2654A, 12, 0, 0);                         // 🛣️ 5 lanes of 2.2 m (lanes 2 and 4 a darker tone)
+  const lane = ground(0xE95A40, 2.2, -2.2, 0.004); lane.material.polygonOffset = true; lane.material.polygonOffsetFactor = -1;
+  const lane2 = new THREE.Mesh(flat, lane.material); lane2.rotation.x = -Math.PI / 2; lane2.scale.set(2.2, LEN, 1); lane2.position.set(2.2, 0.004, Z0 - LEN / 2); sc.add(lane2);
+  const deck = new THREE.Mesh(cube, toon(0xC4C8D2)); deck.scale.set(15.4, 1.2, LEN); deck.position.set(0, -0.62, Z0 - LEN / 2); sc.add(deck);
+  for (const y of [0.55, 1.0]) for (const sx of [-1, 1]) { const m = new THREE.Mesh(cube, toon(0xffffff)); m.scale.set(0.08, 0.08, LEN); m.position.set(sx * 7.4, y, Z0 - LEN / 2); sc.add(m); }   // fence rails
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; sc.add(m); return m; };
   const banTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
     x.fillStyle = '#F2741E'; x.fillRect(0, 0, 512, 96); x.fillStyle = '#1A0A10'; x.fillRect(0, 0, 512, 7); x.fillRect(0, 89, 512, 7);
@@ -2118,6 +2119,19 @@ function tramoBuild() {
     rain: inst(cube, new THREE.MeshBasicMaterial({ color: 0xCFE6FF, transparent: true, opacity: 0.55, depthWrite: false }), 260),
     poles: inst(cube, toon(0x4A4F5C), 120),
     lamps: inst(ball, new THREE.MeshBasicMaterial({ color: 0xFFE9A0 }), 120),
+    // 🌊 on the sea: boats with people waving, sails, buoys, dolphins jumping, gulls and foam
+    hulls: inst((() => { const s = new THREE.Shape(); s.moveTo(-0.5, -0.5); s.lineTo(0.5, -0.5); s.lineTo(0.5, 0.1);   // ⛵ a boat hull: pointed bow, narrower at the bottom
+        s.quadraticCurveTo(0.46, 0.38, 0, 0.5); s.quadraticCurveTo(-0.46, 0.38, -0.5, 0.1); s.closePath();
+        const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false, curveSegments: 8 }); g.rotateX(-Math.PI / 2); g.translate(0, -0.5, 0);
+        const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { p.setX(i, p.getX(i) * 0.55); p.setZ(i, p.getZ(i) * 0.88); }
+        g.computeVertexNormals(); return g; })(), toon(0xffffff), 40),
+    rims: inst(cube, toon(0xffffff), 40), decks: inst(cube, toon(0xC98F5A), 40), roofs: inst(cube, toon(0x2F7BE0), 40), wins: inst(cube, new THREE.MeshBasicMaterial({ color: 0x9FD8FF }), 40),
+    cabins: inst(cube, toon(0xffffff), 40), masts: inst(cube, toon(0x6B4A2E), 40),
+    sails: inst((() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0, 1); s.quadraticCurveTo(0.5, 0.45, 0.8, 0); s.closePath();
+        const g = new THREE.ShapeGeometry(s, 6); g.rotateY(Math.PI / 2); return g; })(), toon(0xffffff, { side: THREE.DoubleSide }), 40), buoys: inst(ball, toon(0xffffff), 60),
+    dolphins: inst(ball, toon(0x7F9BB5), 20), fins: inst(new THREE.ConeGeometry(1, 1, 4), toon(0x6F8AA3), 20),
+    gulls: inst(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), 80),
+    foam: inst(cube, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false }), 260),
   };
   // obstacles and items: shared shapes, a small group per item
   const stripe = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d');
@@ -2128,13 +2142,14 @@ function tramoBuild() {
   const M = { orange: toon(0xFF7A1A), white: toon(0xffffff), ink: new THREE.MeshBasicMaterial({ color: 0x1A0A10 }), bar: new THREE.MeshBasicMaterial({ map: stripe }),
     can: toon(0xffffff, { map: bolt }), lid: toon(0xC9CDD6), water: new THREE.MeshToonMaterial({ color: 0x7FD3FF, gradientMap: ramp, transparent: true, opacity: 0.75 }), cap: toon(0x2F7BE0),
     puddle: new THREE.MeshBasicMaterial({ color: 0x3C8CE6, transparent: true, opacity: 0.8, depthWrite: false }), shine: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }),
-    dog: toon(0xC98A4E), gold: toon(0xFFC21F), mag: toon(0xE53935), steel: toon(0xD9DDE4), rocket: toon(0xF2F2F2), flame: new THREE.MeshBasicMaterial({ color: 0xFF9A1F }),
+    dog: toon(0xC98A4E), furs: [toon(0xC98A4E), toon(0xF2F2EC), toon(0x3A2E2A), toon(0xE8B65A)], furDk: [toon(0x8A5A30), toon(0x3A2E2A), toon(0x1E1715), toon(0xB57F2E)], tongue: toon(0xFF6F8E), gold: toon(0xFFC21F), mag: toon(0xE53935), steel: toon(0xD9DDE4), rocket: toon(0xF2F2F2), flame: new THREE.MeshBasicMaterial({ color: 0xFF9A1F }),
     shield: new THREE.MeshBasicMaterial({ color: 0x6FD0FF, transparent: true, opacity: 0.35, depthWrite: false }), rib1: toon(0xE53935), rib2: toon(0x2F7BE0), red: new THREE.MeshBasicMaterial({ color: 0xE53935, side: THREE.DoubleSide }) };
   const G3 = { cone: new THREE.ConeGeometry(0.34, 0.85, 18), band: new THREE.CylinderGeometry(0.2, 0.24, 0.14, 18), canB: new THREE.CylinderGeometry(0.24, 0.24, 0.55, 20),
     canT: new THREE.CylinderGeometry(0.2, 0.24, 0.05, 20), bottle: new THREE.CylinderGeometry(0.16, 0.18, 0.62, 16), neck: new THREE.CylinderGeometry(0.08, 0.15, 0.16, 12),
     capG: new THREE.CylinderGeometry(0.085, 0.085, 0.09, 12), circle: new THREE.CircleGeometry(1, 28), medal: new THREE.CylinderGeometry(0.36, 0.36, 0.08, 26), arc: new THREE.TorusGeometry(0.3, 0.1, 10, 24, Math.PI),
-    nose: new THREE.ConeGeometry(0.17, 0.32, 16), body: new THREE.CylinderGeometry(0.17, 0.17, 0.6, 16) };
-  const mk = (type) => { const g = new THREE.Group(); const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, ol) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); if (ol) outline(m, ol); g.add(m); return m; };
+    nose: new THREE.ConeGeometry(0.17, 0.32, 16), body: new THREE.CylinderGeometry(0.17, 0.17, 0.6, 16),
+    collar: new THREE.TorusGeometry(0.2, 0.04, 8, 20), leg: new THREE.CapsuleGeometry(0.065, 0.34, 3, 8) };
+  const mk = (type, it) => { const g = new THREE.Group(); const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, ol) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); if (ol) outline(m, ol); g.add(m); return m; };
     if (type === 'cone') { add(cube, M.ink, 0, 0.03, 0, 0.8, 0.06, 0.8); add(G3.cone, M.orange, 0, 0.47, 0, 1, 1, 1, 1.08); add(G3.band, M.white, 0, 0.5, 0); }
     else if (type === 'puddle') { const a = add(G3.circle, M.puddle, 0, 0.02, 0, 0.95, 0.6, 1); a.rotation.x = -Math.PI / 2; const b = add(G3.circle, M.shine, -0.25, 0.025, -0.1, 0.25, 0.08, 1); b.rotation.x = -Math.PI / 2; }
     else if (type === 'hurdle') { for (const sx of [-1, 1]) { add(cube, M.ink, sx * 0.9, 0.45, 0, 0.08, 0.9, 0.08); add(cube, M.ink, sx * 0.9, 0.03, 0.2, 0.1, 0.06, 0.6); } add(cube, M.bar, 0, 0.86, 0, 1.9, 0.24, 0.06); }
@@ -2144,11 +2159,22 @@ function tramoBuild() {
     else if (type === 'wall') { for (const sx of [-1, 1]) add(cube, M.ink, sx * 0.95, 0.95, 0, 0.12, 1.9, 0.12);
       for (const y of [0.55, 1.1, 1.65]) add(cube, M.bar, 0, y, 0, 1.9, 0.3, 0.08);
       add(G3.circle, M.red, 0, 2.25, 0.05, 0.34, 0.34, 1); add(cube, M.white, 0, 2.25, 0.08, 0.42, 0.1, 0.02); }
-    else if (type === 'dog') { add(cube, M.dog, 0, 0.55, 0, 0.95, 0.42, 0.4, 1.06); add(ball, M.dog, 0.55, 0.85, 0, 0.24, 0.22, 0.22, 1.06);
-      add(ball, M.ink, 0.79, 0.83, 0, 0.06, 0.06, 0.06); for (const sz of [-1, 1]) add(cube, M.ink, 0.48, 1.06, sz * 0.12, 0.08, 0.18, 0.06);
-      g.userData.legs = [[-0.35, -1], [-0.35, 1], [0.35, -1], [0.35, 1]].map(([lx, sz]) => { const q = new THREE.Group(); q.position.set(lx, 0.42, sz * 0.14);
-        const l = new THREE.Mesh(cube, M.dog); l.scale.set(0.1, 0.42, 0.1); l.position.y = -0.2; q.add(l); g.add(q); return q; });
-      g.userData.tail = add(cube, M.dog, -0.58, 0.78, 0, 0.32, 0.08, 0.08); }
+    else if (type === 'dog') { const fur = M.furs[(it && it.fur) || 0], dk = M.furDk[(it && it.fur) || 0];   // 🐕 a cartoon dog: round body, big head, floppy ears, collar and tongue
+      const body = new THREE.Group(); g.add(body); g.userData.body = body; const bd = (geo, mat, x, y, z, sx, sy, sz, ol) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); if (ol) outline(m, ol); body.add(m); return m; };
+      bd(ball, fur, 0, 0.62, 0, 0.58, 0.32, 0.3, 1.07); bd(ball, dk, -0.12, 0.8, 0, 0.26, 0.12, 0.2);                       // body + a patch on the back
+      bd(ball, M.white, 0.12, 0.5, 0, 0.36, 0.18, 0.24);                                                                   // light belly
+      const head = new THREE.Group(); head.position.set(0.6, 0.98, 0); body.add(head); g.userData.head = head;
+      const hd = (geo, mat, x, y, z, sx, sy, sz, ol) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); if (ol) outline(m, ol); head.add(m); return m; };
+      hd(ball, fur, 0, 0, 0, 0.3, 0.28, 0.27, 1.07); hd(ball, M.white, 0.22, -0.08, 0, 0.17, 0.12, 0.15); hd(ball, M.ink, 0.38, -0.03, 0, 0.065, 0.055, 0.065);
+      for (const sz of [-1, 1]) { hd(ball, M.white, 0.17, 0.08, sz * 0.13, 0.075, 0.085, 0.06); hd(ball, M.ink, 0.22, 0.08, sz * 0.14, 0.04, 0.05, 0.04);
+        const e = hd(cube, dk, -0.04, 0.12, sz * 0.25, 0.14, 0.3, 0.06, 1.1); e.rotation.x = sz * 0.35; e.position.y = 0.02; (g.userData.ears = g.userData.ears || []).push(e); }
+      g.userData.tongue = hd(cube, M.tongue, 0.27, -0.2, 0.04, 0.09, 0.12, 0.07);
+      bd(G3.collar, M.mag, 0.42, 0.86, 0, 1, 1, 1).rotation.z = Math.PI / 2 - 0.5; bd(ball, M.gold, 0.5, 0.72, 0, 0.05, 0.05, 0.05);
+      g.userData.legs = [[-0.32, -1], [-0.32, 1], [0.3, -1], [0.3, 1]].map(([lx, sz]) => { const q = new THREE.Group(); q.position.set(lx, 0.5, sz * 0.15);
+        const l = new THREE.Mesh(G3.leg, fur); l.position.y = -0.24; outline(l, 1.1); q.add(l); const pw = new THREE.Mesh(ball, M.white); pw.scale.set(0.1, 0.06, 0.09); pw.position.set(0.03, -0.47, 0); q.add(pw); body.add(q); return q; });
+      g.userData.tail = new THREE.Group(); g.userData.tail.position.set(-0.52, 0.74, 0); body.add(g.userData.tail);
+      { const t = new THREE.Mesh(G3.leg, fur); t.scale.set(0.8, 0.75, 0.8); t.position.y = 0.17; outline(t, 1.1); g.userData.tail.add(t); g.userData.tail.rotation.z = 0.6; }
+      g.scale.setScalar(1.25); }
     else if (type === 'magnet') { const a = add(G3.arc, M.mag, 0, 0.05, 0, 1, 1, 1, 1.1); a.rotation.z = Math.PI;
       for (const sx of [-1, 1]) add(cube, M.steel, sx * 0.3, -0.12, 0, 0.2, 0.16, 0.2, 1.1); }
     else if (type === 'shield') { add(ball, M.shield, 0, 0, 0, 0.42, 0.42, 0.42); add(cube, M.cap, 0, 0, 0, 0.34, 0.4, 0.08, 1.1); add(cube, M.white, 0, 0.02, 0.05, 0.08, 0.26, 0.02); }
@@ -2162,13 +2188,22 @@ function tramoBuild() {
   // see-through in the ghost's colour with a glowing outline, a halo and a wispy trail; this is just the empty holder.
   const ghost = (col) => { const g = new THREE.Group(); g.userData.col = col; g.visible = false; sc.add(g); return g; };
   const bubble = new THREE.Mesh(ball, M.shield); bubble.scale.setScalar(1.35); bubble.visible = false; sc.add(bubble);
-  const T = { ren, sc, cam, land, track, lane, deck, P, skyMat, items: new Map(), runner: null, look: '', mk, W: 1, H: 1, bubble, rivals: [],
+  const fx = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), 400); fx.frustumCulled = false; fx.count = 0; fx.setColorAt(0, new THREE.Color()); sc.add(fx);
+  const T = { ren, sc, cam, land, track, lane, deck, P, skyMat, fx, items: new Map(), runner: null, look: '', mk, W: 1, H: 1, bubble, rivals: [],
     ghosts: { me: ghost(0x7FD3FF), top: ghost(0xFFD23F), duel: ghost(0xFF5A5A) },
     resize(w, h) { T.W = w; T.H = h; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = h > w ? 72 : 56; cam.updateProjectionMatrix(); } };
   return T;
 }
 const t3M = new THREE.Matrix4(), t3P = new THREE.Vector3(), t3S = new THREE.Vector3(), t3Q = new THREE.Quaternion(), t3C = new THREE.Color(), t3V = new THREE.Vector3();
 const T3PICK = new Set(['can', 'water', 'gold', 'magnet', 'shield', 'rocket']);
+// ✨ the stretch's particles: a burst when you grab something, dust from your feet and when you change lane
+const FX = { list: [],
+  add(x, y, z, vx, vy, vz, t, col, s, g = 1) { if (FX.list.length < 400) FX.list.push({ x, y, z, vx, vy, vz, t, col, s, g }); },
+  burst(it, G) { if (!T3PICK.has(it.type)) return; const x = (it.lane - 2) * 2.2, cols = { can: [0xFFD23F, 0xFFFFFF, 0xFF9A1F], water: [0x7FD3FF, 0xFFFFFF, 0x2F7BE0], gold: [0xFFD23F, 0xFF5A5A, 0x2F7BE0, 0xFFFFFF] }[it.type] || [0xFF6B6B, 0xFFD23F, 0x6FD0FF];
+    const n = it.type === 'gold' ? 46 : it.type === 'can' ? 26 : 14;
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 4; FX.add(x, 1.1, -0.4, Math.cos(a) * v, 2 + Math.random() * 4, Math.sin(a) * v - G.speed * 0.6, 0.7 + Math.random() * 0.5, cols[i % cols.length], 0.11 + Math.random() * 0.1); }
+    G.flash = { t: 0.22, col: it.type === 'gold' ? '255,210,63' : it.type === 'can' ? '255,190,40' : '127,211,255' }; },
+  dust(G) { const x = (G.lx - 2) * 2.2; for (let i = 0; i < 9; i++) FX.add(x + (Math.random() - 0.5) * 0.6, 0.15, 0.2, (Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, 1 + Math.random() * 2, 0.45, 0xF0E6D2, 0.18, 0.4); } };
 const t3Put = (im, n, x, y, z, sx, sy, sz, col) => { t3P.set(x, y, z); t3S.set(sx, sy, sz); im.setMatrixAt(n, t3M.compose(t3P, t3Q, t3S)); if (col !== undefined) im.setColorAt(n, t3C.set(col)); };
 // your runner (and the rivals) as the same 3D characters as in the race, turned to run away from the camera
 function t3Runner(r) {
@@ -2218,7 +2253,8 @@ function tramoWorld(r, special) {
   const TRACK = { ciudad: [0x5B5F69, 0x50545E], desierto: [0xD98A4E, 0xC97C44], puente: [0x9AA3B0, 0x8D96A3], caribe: [0xC98F5A, 0xB98250], pacifico: [0xC98F5A, 0xB98250] }[T.look] || [0xF2654A, 0xE95A40];
   const ground = sea ? 0x3F9BE0 : { mexico: 0x86C95A, caribe: 0xF2D59A, desierto: 0xE8C27A, asia: 0x6FBF5A, pacifico: 0xF2D59A }[zone] || 0x86C95A;
   T.track.material.color.set(TRACK[0]); T.lane.material.color.set(TRACK[1]); T.land.material.color.set(ground);
-  T.land.position.y = sea ? -7 : -0.03; T.deck.visible = sea;
+  T.land.position.y = sea ? -3.2 : -0.03; T.deck.visible = sea;
+  T.dust = { ciudad: 0xCFD2D8, desierto: 0xE8C27A, puente: 0xE6EAF0 }[T.look] || 0xF2C9B8; FX.list = [];
   T.ground = ground; T.palms = T.look === 'caribe' || T.look === 'pacifico';
   const night = special === 'noche' || (typeof nightNow !== 'undefined' && nightNow), wet = special === 'lluvia';
   T.special = special; T.night = night;
@@ -2227,6 +2263,7 @@ function tramoWorld(r, special) {
   // far hills (fixed): a soft horizon in the colour of the land
   const hc = new THREE.Color(ground).multiplyScalar(0.82).getHex(); let n = 0;
   if (!sea) for (let i = 0; i < 30; i++) { const sx = i % 2 ? 1 : -1, Wd = 40 + hash('h' + i, 1) * 90; t3Put(T.P.hills, n++, sx * (70 + hash('h' + i, 2) * 160), -Wd * 0.05, -120 - hash('h' + i, 3) * 420, Wd, Wd * (0.14 + hash('h' + i, 4) * 0.2), Wd * 0.8, hc); }
+  if (sea) for (let i = 0; i < 9; i++) { const sx = i % 2 ? 1 : -1, Wd = 25 + hash('i' + i, 1) * 50; t3Put(T.P.hills, n++, sx * (60 + hash('i' + i, 2) * 140), -3.2 - Wd * 0.04, -110 - hash('i' + i, 3) * 380, Wd, Wd * 0.12, Wd * 0.7, i % 3 ? 0xF2D59A : 0x5DAE5A); }   // 🏝️ islands on the horizon
   T.P.hills.count = n; T.P.hills.instanceMatrix.needsUpdate = true; if (T.P.hills.instanceColor) T.P.hills.instanceColor.needsUpdate = true;
   // your runner: the same 3D character as in the race (outfit, number, hair), turned to run away from the camera
   if (T.runner) T.sc.remove(T.runner);
@@ -2235,8 +2272,27 @@ function tramoWorld(r, special) {
   T.rivals.forEach((q) => T.sc.remove(q.g)); T.rivals = [];
   const k0 = kmNow(r), near = RUN.filter((o) => o !== r).map((o) => ({ o, dk: kmNow(o) - k0 })).filter((q) => q.dk >= 0).sort((a, b) => a.dk - b.dk).slice(0, 3);
   if (near.length < 3) RUN.filter((o) => o !== r && !near.some((q) => q.o === o)).map((o) => ({ o, dk: Math.abs(kmNow(o) - k0) })).sort((a, b) => a.dk - b.dk).slice(0, 3 - near.length).forEach((q) => near.push(q));
-  near.forEach((q, i) => { const rg = t3Runner(q.o); T.sc.add(rg); T.rivals.push({ g: rg, user: q.o.user, d0: 45 + i * 70, v: 10 + i, x: i % 2 ? 3.25 : -3.25, passed: false }); });
+  near.forEach((q, i) => { const rg = t3Runner(q.o); T.sc.add(rg); T.rivals.push({ g: rg, user: q.o.user, d0: 45 + i * 70, v: 10 + i, x: i % 2 ? 4.4 : -4.4, passed: false }); });
   for (const m of T.items.values()) T.sc.remove(m); T.items.clear();
+  // 🪧 fans on the sidewalk with signs: your name, the leader, the runners around you and others from the race
+  (T.signs || []).forEach((s) => { T.sc.remove(s.g); s.tex.dispose(); s.mat.dispose(); }); T.signs = [];
+  { const pool = [r.user, r.user, RUN[0] && RUN[0].user, ...near.map((q) => q.o.user), ...RUN.slice(0, 40).filter(() => Math.random() < 0.4).map((o) => o.user)].filter(Boolean);
+    const say = ['¡VAMOS @{u}!', '¡CORRE @{u}!', '@{u} 💪', '¡TÚ PUEDES @{u}!', '@{u} ❤️', '¡ARRIBA @{u}!'], cols = ['#E53935', '#2F7BE0', '#3E9E4A', '#FF7A1A', '#B048C8', '#1A0A10'];
+    const cube = new THREE.BoxGeometry(1, 1, 1), body = new THREE.CapsuleGeometry(0.28, 0.9, 3, 8), headG = new THREE.SphereGeometry(0.2, 10, 8);
+    for (let i = 0; i < 16; i++) { const u = i < 3 ? pool[i] : pool[3 + Math.floor(Math.random() * Math.max(1, pool.length - 3))] || r.user;
+      const cv = document.createElement('canvas'); cv.width = 320; cv.height = 160; const x = cv.getContext('2d');
+      x.fillStyle = ['#FFFFFF', '#FFE81F', '#FFFFFF', '#7FD3FF', '#FFC0D9'][i % 5]; x.fillRect(0, 0, 320, 160); x.lineWidth = 12; x.strokeStyle = '#1A0A10'; x.strokeRect(6, 6, 308, 148);
+      const t = say[i % say.length].replace('{u}', u), [a, b] = t.includes('@') && t.length > 14 ? [t.slice(0, t.indexOf('@')).trim() || t, t.indexOf('@') > 0 ? t.slice(t.indexOf('@')) : ''] : [t, ''];
+      x.fillStyle = cols[i % cols.length]; x.textAlign = 'center'; x.textBaseline = 'middle';
+      if (b) { x.font = '900 44px "Arial Black", sans-serif'; x.fillText(a, 160, 54, 290); x.font = '900 40px "Arial Black", sans-serif'; x.fillText(b, 160, 110, 296); }
+      else { x.font = '900 46px "Arial Black", sans-serif'; x.fillText(a, 160, 82, 296); }
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), g = new THREE.Group();
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.5), mat); board.position.y = 3.0; g.add(board);
+      const stick = new THREE.Mesh(cube, toon(0x8A5A34)); stick.scale.set(0.08, 1.7, 0.08); stick.position.set(0, 1.85, -0.02); g.add(stick);
+      const per = new THREE.Mesh(body, toon(new THREE.Color(SHIRTS[i % SHIRTS.length]).getHex())); per.position.y = 0.75; g.add(per);
+      const hd = new THREE.Mesh(headG, toon(new THREE.Color(SKINS[i % SKINS.length]).getHex())); hd.position.y = 1.55; g.add(hd);
+      T.sc.add(g); T.signs.push({ g, tex, mat, board, sx: i % 2 ? 1 : -1, ph: Math.random() * 6 }); } }
   T.frame = (G) => tramoFrame(T, G);
   T.head = () => { t3V.set(T.runner.position.x, T.runner.position.y + 2.5, 0).project(T.cam); return { x: (t3V.x + 1) / 2, y: (1 - t3V.y) / 2 }; };
   return T;
@@ -2245,60 +2301,102 @@ function tramoFrame(T, G) {
   const d = G.dist, P = T.P, sea = T.look === 'puente', now = performance.now() / 1000;
   const roll = (S, L, i) => { const m = (((i * S - d) % L) + L) % L; return 30 - m; };          // a slot that comes towards the camera as you run
   let n = 0;
-  for (const x of [-1.1, 1.1]) for (let i = 0; i < 150; i++) t3Put(P.dash, n++, x, 0.012, roll(4, 600, i), 0.12, 0.02, 2);
+  for (const x of [-3.3, -1.1, 1.1, 3.3]) for (let i = 0; i < 100; i++) t3Put(P.dash, n++, x, 0.012, roll(4, 400, i), 0.12, 0.02, 2);
   P.dash.count = n; n = 0;
-  for (const x of [-3.85, 3.85]) for (let i = 0; i < 300; i++) t3Put(P.kerb, n++, x, 0.06, roll(2, 600, i), 0.55, 0.12, 2.02, i % 2 ? 0xFFD23F : 0xffffff);
+  for (const x of [-6.05, 6.05]) for (let i = 0; i < 300; i++) t3Put(P.kerb, n++, x, 0.06, roll(2, 600, i), 0.55, 0.12, 2.02, i % 2 ? 0xFFD23F : 0xffffff);
   P.kerb.count = n; n = 0;
-  for (const x of [-5.2, 5.2]) for (let i = 0; i < 200; i++) t3Put(P.posts, n++, x, 0.55, roll(3, 600, i), 0.1, 1.1, 0.1);
+  for (const x of [-7.4, 7.4]) for (let i = 0; i < 200; i++) t3Put(P.posts, n++, x, 0.55, roll(3, 600, i), 0.1, 1.1, 0.1);
   P.posts.count = n; n = 0;
-  for (const x of [-5.25, 5.25]) for (let i = 0; i < 43; i++) { const z = roll(14, 602, i); t3P.set(x, 0.78, z); t3S.set(4.2, 0.62, 1);
+  for (const x of [-7.45, 7.45]) for (let i = 0; i < 43; i++) { const z = roll(14, 602, i); t3P.set(x, 0.78, z); t3S.set(4.2, 0.62, 1);
     P.banners.setMatrixAt(n++, t3M.compose(t3P, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), x < 0 ? Math.PI / 2 : -Math.PI / 2), t3S)); }
   P.banners.count = n; n = 0;
   let nh = 0;                                                       // the crowd behind the fence, cheering (hands-up bounce)
   if (!sea) for (const sx of [-1, 1]) for (let i = 0; i < 300; i++) { const k = sx * 1000 + i, z = roll(2, 600, i) + hash('c' + k, 1) * 1.2;
     if (hash('c' + k, 2) < 0.2) continue; const row = hash('c' + k, 3) < 0.5 ? 0 : 1, h = 0.85 + hash('c' + k, 4) * 0.3, j = Math.max(0, Math.sin(now * 7 + i)) * 0.25;
-    const x = sx * (6.2 + row * 1.3 + hash('c' + k, 5) * 0.4);
+    const x = sx * (8.4 + row * 1.3 + hash('c' + k, 5) * 0.4);
     t3Put(P.people, nh, x, 0.75 * h + j, z, h, h, h, SHIRTS[Math.floor(hash('c' + k, 6) * SHIRTS.length)]); t3Put(P.heads, nh, x, 1.62 * h + j, z, h, h, h, SKINS[Math.floor(hash('c' + k, 7) * SKINS.length)]); nh++; }
   P.people.count = P.heads.count = nh;
   let nt = 0, nf = 0, nc = 0, nb = 0, np = 0;
-  for (const sx of [-1, 1]) for (let i = 0; i < 50; i++) { const k = sx * 500 + i, z = roll(12, 600, i) + hash('t' + k, 1) * 6, x = sx * (11 + hash('t' + k, 2) * 9);
+  for (const sx of [-1, 1]) for (let i = 0; i < 50; i++) { const k = sx * 500 + i, z = roll(12, 600, i) + hash('t' + k, 1) * 6, x = sx * (13.5 + hash('t' + k, 2) * 9);
     if (T.look === 'ciudad') { const Wd = 7 + hash('t' + k, 3) * 8, H = 8 + hash('t' + k, 4) * 26;
-      t3Put(P.blocks, nb++, sx * (13 + Wd / 2 + hash('t' + k, 5) * 6), H / 2, z, Wd, H, 9 + hash('t' + k, 6) * 4, [0xF2B66B, 0x8FB8E8, 0xE8E2D6, 0xF28A8A, 0xB9E0A5, 0xC9B6E8, 0xFFE08A][Math.floor(hash('t' + k, 7) * 7)]); }
+      t3Put(P.blocks, nb++, sx * (15.5 + Wd / 2 + hash('t' + k, 5) * 6), H / 2, z, Wd, H, 9 + hash('t' + k, 6) * 4, [0xF2B66B, 0x8FB8E8, 0xE8E2D6, 0xF28A8A, 0xB9E0A5, 0xC9B6E8, 0xFFE08A][Math.floor(hash('t' + k, 7) * 7)]); }
     else if (T.look === 'desierto') { if (hash('t' + k, 8) < 0.4) continue; const H = 2.4 + hash('t' + k, 9) * 2.4;
       t3Put(P.cacti, nc++, x, H / 2, z, 1, H, 1); t3Put(P.cacti, nc++, x - 0.9, H * 0.62, z, 0.55, H * 0.4, 0.55); t3Put(P.cacti, nc++, x + 0.9, H * 0.5, z, 0.55, H * 0.35, 0.55); }
     else if (!sea) { const kk = 0.85 + hash('t' + k, 10) * 0.5, H = (T.palms ? 7 : 4.6) * kk;
       t3Put(P.trunks, nt++, x, H / 2, z, kk, H, kk);
       if (T.palms) { t3Put(P.leaves, nf++, x, H + 0.3, z, 2.6 * kk, 0.55 * kk, 2.6 * kk, 0x3E9E4A); t3Put(P.leaves, nf++, x, H + 0.6, z, 1.5 * kk, 0.5 * kk, 1.5 * kk, 0x4FB55A); }
       else { t3Put(P.leaves, nf++, x, H + 1.1 * kk, z, 2.5 * kk, 2.1 * kk, 2.5 * kk, 0x3E9E4A); t3Put(P.leaves, nf++, x + 1.1 * kk, H + 0.4 * kk, z + 0.7 * kk, 1.7 * kk, 1.5 * kk, 1.7 * kk, 0x4FB55A); } } }
-  if (sea) for (const sx of [-1, 1]) for (let i = 0; i < 25; i++) t3Put(P.pillars, np++, sx * 4.2, -4, roll(24, 600, i), 1.6, 7, 1.6);
+  if (sea) for (const sx of [-1, 1]) for (let i = 0; i < 25; i++) t3Put(P.pillars, np++, sx * 6.2, -2.2, roll(24, 600, i), 1.6, 3.2, 1.6);
+  { let nh2 = 0, nc2 = 0, nm = 0, ns = 0, nbu = 0, ndo = 0, nfi = 0, ngu = 0, nfo = 0; const WY = -3.2;   // 🌊 life on the water
+    const roll2 = (S, L, i, v) => 30 - ((((i * S - d - v * now) % L) + L) % L);                      // like roll, but it also moves by itself
+    const rot = (im, n, x, y, z, rx, ry, rz, sx, sy, sz, col) => { t3P.set(x, y, z); t3S.set(sx, sy, sz); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz));
+      im.setMatrixAt(n, t3M.compose(t3P, q, t3S)); if (col !== undefined) im.setColorAt(n, t3C.set(col)); };
+    if (sea) {
+      const HULL = [0xE53935, 0xFFFFFF, 0x2F7BE0, 0xFFD23F, 0x3E9E4A, 0xFF7A1A];
+      for (let i = 0; i < 32; i++) { const sx = i % 2 ? 1 : -1, k = 'b' + i, v = (hash(k, 1) - 0.5) * 8, z = roll2(19, 610, i, v) - hash(k, 2) * 10, x = sx * (10.5 + hash(k, 3) * 12);
+        if (z > 20) continue; const B = 1.7, big = hash(k, 4) < 0.4, L = (big ? 8 : 5) * B, bob = Math.sin(now * 1.6 + i) * 0.18, y = WY + 0.45 * B + bob, tilt = Math.sin(now * 1.2 + i * 2) * 0.05;
+        const ry = v > 0 ? Math.PI : 0, bs = v > 0 ? -1 : 1, Wb = (big ? 2.6 : 1.8) * B, hc = HULL[Math.floor(hash(k, 5) * HULL.length)];   // (the bow points where it sails)
+        rot(P.hulls, nh2, x, y, z, tilt, ry, tilt * 0.6, Wb, 0.9 * B, L, hc);
+        rot(P.rims, nh2, x, y + 0.42 * B, z + bs * 0.05 * L, tilt, ry, tilt * 0.6, Wb * 1.02, 0.12 * B, L * 0.78, hc === 0xFFFFFF ? 0xE53935 : 0xFFFFFF);
+        rot(P.decks, nh2++, x, y + 0.45 * B, z + bs * 0.08 * L, tilt, ry, tilt * 0.6, Wb * 0.86, 0.05, L * 0.7);
+        if (big) { const cz = z + bs * 0.12 * L; rot(P.cabins, nc2, x, y + 0.95 * B, cz, tilt, ry, 0, Wb * 0.6, 0.9 * B, L * 0.32, 0xF7F7F2);
+          rot(P.roofs, nc2, x, y + 1.45 * B, cz, tilt, ry, 0, Wb * 0.66, 0.12 * B, L * 0.36, hc === 0xFFFFFF ? 0x2F7BE0 : hc);
+          rot(P.wins, nc2++, x, y + 1.05 * B, cz - bs * L * 0.165, tilt, ry, 0, Wb * 0.5, 0.35 * B, 0.05); }
+        else { rot(P.masts, nm++, x, y + 2.2 * B, z, tilt, 0, 0, 0.1 * B, 3.6 * B, 0.1 * B); rot(P.sails, ns++, x + 0.06, y + 0.55 * B, z, tilt, ry, 0, 1, 3.4 * B, L * 0.55, hash(k, 6) < 0.5 ? 0xFFFFFF : 0xFFE08A); }
+        const ppl = big ? 3 : 1;                                                                   // people on deck, waving at you
+        for (let j = 0; j < ppl; j++) { const h = 1.25, jj = Math.max(0, Math.sin(now * 6 + i + j * 2)) * 0.3, px = x + (j - (ppl - 1) / 2) * 1.0, pz = z - (big ? 2.6 : 2.0);
+          t3Put(P.people, nh, px, y + 0.45 * B + 0.75 * h + jj, pz, h, h, h, SHIRTS[Math.floor(hash(k + j, 6) * SHIRTS.length)]); t3Put(P.heads, nh++, px, y + 0.45 * B + 1.62 * h + jj, pz, h, h, h, SKINS[Math.floor(hash(k + j, 7) * SKINS.length)]); }
+        if (Math.abs(v) > 1) for (let f = 0; f < 3; f++) rot(P.foam, nfo++, x + (f - 1) * 0.5, WY + 0.06, z + Math.sign(v) * (L / 2 + 0.6 + f * 0.7), 0, 0, 0, 0.5 + f * 0.3, 0.05, 0.4); }
+      for (let i = 0; i < 24; i++) { const sx = i % 2 ? 1 : -1, z = roll(25, 600, i), x = sx * (9.5 + hash('u' + i, 1) * 3), y = WY + 0.25 + Math.sin(now * 2 + i) * 0.12;   // 🔴 buoys
+        t3Put(P.buoys, nbu++, x, y, z, 0.45, 0.45, 0.45, i % 3 ? 0xE53935 : 0xFFD23F); t3Put(P.buoys, nbu++, x, y + 0.42, z, 0.18, 0.18, 0.18, 0xffffff); }
+      for (let i = 0; i < 14; i++) { const sx = i % 2 ? 1 : -1, k = 'd' + i, z = roll2(40, 560, i, 2), x0 = sx * (10 + hash(k, 1) * 14), ph = (now * 0.32 + hash(k, 2)) % 1;   // 🐬 dolphins jumping
+        if (ph < 0.3) { const u = ph / 0.3, x = x0 + (u - 0.5) * 6 * sx, y = WY - 0.4 + Math.sin(Math.PI * u) * 3.0, a = (0.5 - u) * 2.2 * sx;
+          rot(P.dolphins, ndo++, x, y, z, 0, 0, a, 1.3, 0.42, 0.42); rot(P.fins, nfi++, x - Math.sin(a) * 0.35, y + Math.cos(a) * 0.45, z, 0, 0, a, 0.16, 0.42, 0.08);
+          if (u < 0.15 || u > 0.85) for (let f = 0; f < 4; f++) rot(P.foam, nfo++, x + (f - 1.5) * 0.4, WY + 0.08 + f % 2 * 0.25, z + (f % 2 - 0.5) * 0.5, 0, f, 0, 0.35, 0.35, 0.35); }
+        else if (ph > 0.6 && ph < 0.9) { const u = (ph - 0.6) / 0.3; rot(P.fins, nfi++, x0 + (u - 0.5) * 8 * sx, WY + 0.2, z, 0, 0, 0, 0.18, 0.5, 0.1); } }   // just the fin, cruising
+      for (let i = 0; i < 40; i++) { const z = roll(15, 600, i) + hash('f' + i, 1) * 8, x = (hash('f' + i, 2) < 0.5 ? -1 : 1) * (8.5 + hash('f' + i, 3) * 40);   // little waves
+        rot(P.foam, nfo++, x, WY + 0.04, z, 0, 0, 0, 1.2 + hash('f' + i, 4) * 1.5, 0.04, 0.18 + Math.max(0, Math.sin(now * 2 + i)) * 0.12); } }
+    if (sea || T.palms) for (let i = 0; i < 14; i++) { const k = 'g' + i, z = roll2(44, 620, i, 4) , x = (hash(k, 1) - 0.5) * 34, y = 5 + hash(k, 2) * 5 + Math.sin(now * 1.3 + i) * 0.6, fl = Math.sin(now * 9 + i * 1.7) * 0.6;   // 🕊️ gulls
+      rot(P.gulls, ngu++, x - 0.6, y, z, 0, 0, fl, 1.3, 0.08, 0.4); rot(P.gulls, ngu++, x + 0.6, y, z, 0, 0, -fl, 1.3, 0.08, 0.4); }
+    P.hulls.count = P.rims.count = P.decks.count = nh2; P.cabins.count = P.roofs.count = P.wins.count = nc2; P.masts.count = nm; P.sails.count = ns; P.buoys.count = nbu; P.dolphins.count = ndo; P.fins.count = nfi; P.gulls.count = ngu; P.foam.count = nfo;
+    P.people.count = P.heads.count = nh; }
   { let nr = 0, nl = 0;
     if (T.special === 'lluvia') for (let i = 0; i < 260; i++) { const x = (hash('r' + i, 1) - 0.5) * 30, z = 8 - hash('r' + i, 2) * 70, y = 12 - (((now * 22 + hash('r' + i, 3) * 12) % 12));
       t3Put(P.rain, nr++, x, y, z, 0.03, 0.7, 0.03); }
     if (T.night && !sea) for (const sx of [-1, 1]) for (let i = 0; i < 50; i++) { const z = roll(12, 600, i);
-      t3Put(P.poles, nl, sx * 5.6, 1.7, z, 0.12, 3.4, 0.12); t3Put(P.lamps, nl++, sx * 5.3, 3.45, z, 0.3, 0.22, 0.3); }
+      t3Put(P.poles, nl, sx * 7.8, 1.7, z, 0.12, 3.4, 0.12); t3Put(P.lamps, nl++, sx * 7.5, 3.45, z, 0.3, 0.22, 0.3); }
     P.rain.count = nr; P.poles.count = P.lamps.count = nl; }
   { let nw = 0; const fast = Math.max(0, (G.speed || 0) - 17);                   // 💨 speed streaks once you go fast
     for (let i = 0; i < Math.min(60, Math.round(fast * 5)); i++) { const sx = hash('w' + i, 1) < 0.5 ? -1 : 1;
-      t3Put(P.wind, nw++, sx * (1.6 + hash('w' + i, 2) * 4), 0.4 + hash('w' + i, 3) * 3.4, 10 - ((((i * 9.7 - d * 1.8) % 60) + 60) % 60), 0.03, 0.03, 2.5 + fast * 0.25); }
+      t3Put(P.wind, nw++, sx * (1.6 + hash('w' + i, 2) * 6), 0.4 + hash('w' + i, 3) * 3.4, 10 - ((((i * 9.7 - d * 1.8) % 60) + 60) % 60), 0.03, 0.03, 2.5 + fast * 0.25); }
     P.wind.count = nw; }
   for (const [im, c] of [[P.trunks, nt], [P.leaves, nf], [P.cacti, nc], [P.blocks, nb], [P.pillars, np]]) im.count = c;
+  (T.signs || []).forEach((s, i) => { const z = roll(39, 624, i) - (i % 3) * 4; s.g.visible = z < 12 && z > -180; if (!s.g.visible) return;   // 🪧 the fans bounce their signs
+    const j = Math.max(0, Math.sin(now * 5 + s.ph)) * 0.28; s.g.position.set(s.sx * 6.75, j, z); s.g.rotation.y = -s.sx * 0.3; s.board.rotation.z = Math.sin(now * 3 + s.ph) * 0.12; });
   for (const im of Object.values(P)) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   // obstacles and items
   const seen = new Set();
   for (const it of G.items) {
     if ((it.done && T3PICK.has(it.type)) || it.d > 190) continue;
-    let m = T.items.get(it); if (!m) { m = T.mk(it.type); T.items.set(it, m); }
-    seen.add(it); const x = (it.lane - 1) * 2.2, z = -it.d;
+    let m = T.items.get(it); if (!m) { m = T.mk(it.type, it); T.items.set(it, m); }
+    seen.add(it); const x = (it.lane - 2) * 2.2, z = -it.d;
     if (T3PICK.has(it.type)) { m.position.set(x, (it.type === 'can' || it.type === 'water' ? 0.95 : 1.25) + Math.sin(now * 5 + it.d) * 0.12, z); m.rotation.y = now * 3; }
     else { m.position.set(x, 0, z); m.rotation.set(0, 0, 0);
-      if (it.type === 'dog') { const ph = now * 16; m.rotation.y = it.dir > 0 ? 0 : Math.PI; m.position.y = Math.abs(Math.sin(ph)) * 0.06;
-        m.userData.legs.forEach((l, j) => (l.rotation.z = Math.sin(ph + (j % 2) * Math.PI) * 0.7)); m.userData.tail.rotation.z = 0.5 + Math.sin(now * 22) * 0.5; }
+      if (it.type === 'dog') { const U = m.userData, ph = now * (it.hit ? 22 : 15); m.rotation.y = it.dir > 0 ? 0 : Math.PI; m.position.y = Math.abs(Math.sin(ph)) * 0.16;
+        U.body.rotation.z = Math.sin(ph) * 0.12; U.legs.forEach((l, j) => (l.rotation.z = Math.sin(ph + (j < 2 ? 0 : Math.PI) + (j % 2) * 0.5) * 0.85));
+        U.tail.rotation.z = 0.6 + Math.sin(now * 24) * 0.55; U.ears.forEach((e, j) => (e.rotation.z = -0.3 + Math.sin(ph + j) * 0.45)); U.head.rotation.z = it.bark > 0.8 ? 0.25 : Math.sin(ph * 0.5) * 0.08;
+        U.tongue.scale.y = 0.12 + Math.abs(Math.sin(ph)) * 0.06; t3V.set(x, 2.0, z).project(T.cam); it.sx = (t3V.x + 1) / 2; it.sy = (1 - t3V.y) / 2; }
       if (it.fly) { const t = now - it.ft; m.position.x += it.fx * t * 3; m.position.y = Math.max(0, 7 * t - 14 * t * t); m.rotation.z = t * it.fx * 9; m.rotation.x = -t * 6; }  // 💥 sent flying
       else if (it.hit && it.type !== 'dog') { m.rotation.z = 0.4; m.rotation.x = -0.3; } }
   }
   for (const [it, m] of T.items) if (!seen.has(it)) { T.sc.remove(m); T.items.delete(it); }
+  { const dt = Math.min(0.05, now - (T.fxT || now)); T.fxT = now; const fx = T.fx, L = FX.list; let n = 0;   // ✨ particles
+    if (G.t >= 0 && !G.done && G.y <= 0.01 && Math.random() < dt * 14) FX.add((G.lx - 2) * 2.2 + (Math.random() - 0.5) * 0.4, 0.1, 0.3, (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), 2 + Math.random() * 2, 0.5, T.dust || 0xE8D8C0, 0.16);
+    for (const q of L) { q.t -= dt; q.vy -= 9 * dt * q.g; q.x += q.vx * dt; q.y = Math.max(0.03, q.y + q.vy * dt); q.z += (q.vz + (G.speed || 0)) * dt;
+      if (q.t > 0 && n < 400) { const s = q.s * Math.min(1, q.t * 3); t3P.set(q.x, q.y, q.z); t3S.set(s, s, s); t3Q.setFromEuler(new THREE.Euler(q.t * 7, q.t * 5, 0)); fx.setMatrixAt(n, t3M.compose(t3P, t3Q, t3S)); fx.setColorAt(n++, t3C.set(q.col)); } }
+    t3Q.identity(); FX.list = L.filter((q) => q.t > 0); fx.count = n; fx.instanceMatrix.needsUpdate = true; if (fx.instanceColor) fx.instanceColor.needsUpdate = true; }
   // your runner: lane, jump, stride, stumble
-  const g = T.runner, air = G.y > 0.02, a = t3Stride(g, d * (G.rocket > 0 ? 1.4 : 1), air), x = (G.lx - 1) * 2.2;
+  const g = T.runner, air = G.y > 0.02, a = t3Stride(g, d * (G.rocket > 0 ? 1.4 : 1), air), x = (G.lx - 2) * 2.2;
   g.position.set(x, G.y * 0.9 + (air ? 0 : Math.abs(a) * 0.07) + (G.rocket > 0 ? 0.35 : 0), 0);
   T.bubble.visible = !!G.shield; T.bubble.position.set(x, g.position.y + 1.05, 0); T.bubble.scale.setScalar(1.35 + Math.sin(now * 6) * 0.04);
   for (const q of T.rivals) { const rz = -(q.d0 + q.v * Math.max(0, G.t) - d); q.z = rz; q.g.visible = rz < 8 && rz > -170;
@@ -2307,17 +2405,18 @@ function tramoFrame(T, G) {
   // camera: behind and above, following the lane a little
   const sp = Math.max(0, (G.speed || 15) - 15), sh = Math.max(0, G.shake || 0), jx = (Math.random() - 0.5) * sh * 0.9, jy = (Math.random() - 0.5) * sh * 0.6;
   const fov = (T.H > T.W ? 72 : 56) + sp * 0.55; if (Math.abs(T.cam.fov - fov) > 0.05) { T.cam.fov = fov; T.cam.updateProjectionMatrix(); }   // faster = wider view
-  T.cam.position.set(x * 0.55 + jx, (T.H > T.W ? 4.4 : 3.6) + jy, T.H > T.W ? 8.2 : 6.6);
-  T.cam.lookAt(x * 0.8 + jx * 0.5, 1.1, -12);
+  const tilt = (G.lane - G.lx) * 0.06;                                                  // leans into a lane change
+  T.cam.position.set(x * 0.6 + jx, (T.H > T.W ? 5.0 : 3.9) + jy, T.H > T.W ? 9.0 : 7.0);
+  T.cam.lookAt(x * 0.8 + jx * 0.5, 1.1, -12); T.cam.rotation.z += tilt;
   for (const q of T.rivals) if (q.g.visible) { t3V.set(q.x, 2.7, q.z).project(T.cam); q.sx = (t3V.x + 1) / 2; q.sy = (1 - t3V.y) / 2; }
   for (const k of ['me', 'top', 'duel']) { const gh = G.ghosts && G.ghosts[k], m = T.ghosts[k]; m.visible = false; if (gh) gh.show = false;
     if (!gh || G.t < 0) continue;
     const f = G.t * 10, i = Math.min(gh.n - 1, Math.floor(f)), j = Math.min(gh.n - 1, i + 1), z = -(gh.dist[i] + (gh.dist[j] - gh.dist[i]) * (f - i) - d);
-    if (z > 6 || z < -160) continue;
+    if (z > 1.5 || z < -160) continue;   // (behind you it would block the view)
     const ln = gh.s[i].lane + (gh.s[j].lane - gh.s[i].lane) * Math.min(1, (f - i) * 2);
     if (!m.userData.body && !m.userData.halo || m.userData.user !== gh.user) t3GhostDress(m, gh.user);
     const U = m.userData, air = !!gh.s[i].air, pul = 0.5 + 0.5 * Math.sin(now * 5 + (k === 'top' ? 1 : k === 'duel' ? 2 : 0));
-    m.visible = true; gh.show = true; m.position.set((ln - 1) * 2.2 + (k === 'top' ? 0.3 : k === 'duel' ? 0 : -0.3), (air ? 0.85 : 0.18 + Math.sin(now * 3 + i) * 0.06), z);   // floats a little above the track
+    m.visible = true; gh.show = true; m.position.set((ln - 2) * 2.2 + (k === 'top' ? 0.3 : k === 'duel' ? 0 : -0.3), (air ? 0.85 : 0.18 + Math.sin(now * 3 + i) * 0.06), z);   // floats a little above the track
     if (U.body) t3Stride(U.body, gh.dist[i] * 1.6 + now * 0.5, air);
     if (U.halo) { U.halo.material.opacity = 0.35 + 0.25 * pul; U.halo.scale.set(3 + 0.3 * pul, 3.75 + 0.35 * pul, 1); }
     (U.trail || []).forEach((s, q) => { s.position.x = Math.sin(now * 4 + q * 0.9) * 0.18; s.material.opacity = (0.3 - q * 0.065) * (0.8 + 0.2 * pul); });
@@ -2500,6 +2599,7 @@ const SND = (() => {
     combo: (n) => [0, 1, 2].forEach((i) => { const f = 660 * Math.pow(1.26, i) * (n > 2 ? 1.33 : 1); tone(f, f * 1.01, 0.11, 'square', 0.06, i * 0.06); }),
     gold: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, f * 1.01, 0.22, 'triangle', 0.14, i * 0.08)),
     woof: () => { tone(430, 210, 0.12, 'sawtooth', 0.09); tone(410, 200, 0.12, 'sawtooth', 0.08, 0.17); },
+    swish: () => tone(820, 420, 0.09, 'sine', 0.05),
     cheer: () => { noise(2.6, 1300, 0.6, 0.3, 0, 0.5); noise(2.2, 2600, 1.2, 0.12, 0.25, 0.4); } };
 })();
 { const m = document.getElementById('sndMenu'), btn = document.getElementById('sndBtn'), vol = document.getElementById('sndVol'), mu = document.getElementById('sndMus');
@@ -2540,15 +2640,16 @@ function runTramo(r, id, left) {
   const shirt = lead ? '#FFD23F' : top ? '#FFFFFF' : ['#7CFF6A', '#3EC4B4', '#F27A9A', '#B48CE8', '#F29A4A'][Math.floor(hash(r.user, 3) * 5)];
   const skin = ['#F5C9A0', '#E0A47A', '#C0845A', '#8E5B3C'][Math.floor(hash(r.user, 5) * 4)];
   const RND = seeded('lgv-tramo-' + cdmxDay(nowMin())), dow = cdmxDow(), first = localStorage.getItem('lgv_tut') !== '1';
-  const G = { lane: 1, lx: 1, y: 0, vy: 0, dist: 0, speed: 0, t: first ? -5 : -3, items: [], next: 0.6, imp: 0, cans: 0, canSpawns: 0, hits: 0, stumble: 0, emo: '', emoT: 0, done: false,
-    combo: 0, mult: 1, best: 0, shake: 0, goldT: 10 + RND() * 22, gold: false, pops: [], rec: '', recN: 0, ghosts: {}, stepD: 0, beepN: first ? 6 : 4, place: '',
+  const G = { lane: 2, lx: 2, y: 0, vy: 0, dist: 0, speed: 0, t: first ? -5 : -3, items: [], next: 0.6, imp: 0, cans: 0, canSpawns: 0, hits: 0, stumble: 0, emo: '', emoT: 0, done: false,
+    combo: 0, mult: 1, best: 0, shake: 0, goldT: 10 + RND() * 22, gold: false, pops: [], rec: 'v5', recN: 0, ghosts: {}, stepD: 0, beepN: first ? 6 : 4, place: '',
     ease: 0, powers: 0, magnet: 0, shield: false, rocket: 0, passed: 0, first, special: dow === 'Sat' ? 'noche' : dow === 'Sun' ? 'lluvia' : '' };
   const duel = r.user === me ? duelGet() : null;
   if (duel && duel.user !== r.user) rpc('lgv_duel', { p_id: duel.id }).then((d) => { if (d && d.ghost) G.ghosts.duel = ghostOf(d.ghost, d.minutes, `⚔️ @${d.username} · ${d.minutes} min`, d.username); }).catch(() => {});
   if (id === 'demo') { window.__G = G; if (window.__SP !== undefined) G.special = window.__SP; }                                  // (demo only: to inspect the stretch)
   // 👻 ghosts: 2 letters per 0.1 s (lane+jump, speed) → replayed next to you
   const ghostOf = (str, m, label, user) => { if (!str || str.length < 40) return null; const gs = [], dist = []; let acc = 0;
-    for (let i = 0; i + 1 < str.length; i += 2) { const a = str.charCodeAt(i) - 97, v = parseInt(str[i + 1], 36) || 0; gs.push({ lane: Math.max(0, Math.min(2, a >> 1)), air: a & 1 }); dist.push(acc); acc += v * 0.1; }
+    const off = str.startsWith('v5') ? 0 : 1; if (!off) str = str.slice(2);                     // (old 3-lane runs: v5 marks the 5-lane ones)
+    for (let i = 0; i + 1 < str.length; i += 2) { const a = str.charCodeAt(i) - 97, v = parseInt(str[i + 1], 36) || 0; gs.push({ lane: Math.max(0, Math.min(4, (a >> 1) + off)), air: a & 1 }); dist.push(acc); acc += v * 0.1; }
     return { s: gs, dist, n: gs.length, m, label, user }; };
   try { const mine = JSON.parse(localStorage.getItem('lgv_ghost_' + r.user) || 'null'); if (mine) G.ghosts.me = ghostOf(mine.g, mine.m, `👻 TU RÉCORD · ${mine.m} min`, r.user); } catch (e) {}
   // from the database: today's #1 and your best ever (on any phone or computer where you're verified); the phone copy is only a backup
@@ -2565,7 +2666,7 @@ function runTramo(r, id, left) {
   document.getElementById('tramoHint').style.display = localStorage.getItem('lgv_tut') !== '1' ? 'none' : 'block';   // (first time: an animated hand shows how)
   const emote = (e) => { G.emo = e; G.emoT = 0.9; };
   const jump = () => { if (G.t < 0 || G.done) return; if (G.y <= 0.01) { G.vy = 9.2; SND.hop(); } };
-  const move = (d) => { if (G.t < 0 || G.done) return; G.lane = Math.max(0, Math.min(2, G.lane + d)); };
+  const move = (d) => { if (G.t < 0 || G.done) return; const was = G.lane; G.lane = Math.max(0, Math.min(4, G.lane + d)); if (G.lane !== was) { SND.swish && SND.swish(); FX.dust(G); } else G.shake = Math.max(G.shake, 0.12); };
   let p0 = null;
   cv.onpointerdown = (e) => { p0 = { x: e.clientX, y: e.clientY }; SND.wake(); };
   cv.onpointerup = (e) => { if (!p0) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y; p0 = null;
@@ -2579,18 +2680,20 @@ function runTramo(r, id, left) {
 
   // what comes at you: more kinds of obstacles as the stretch goes on (dogs from 8 s, big puddles from 14 s, barriers from 20 s)
   const spawn = () => {
-    const lanes = [0, 1, 2].map((l) => [l, RND()]).sort((a, b) => a[1] - b[1]).map((q) => q[0]), k = RND(), D = 110;
+    const lanes = [0, 1, 2, 3, 4].map((l) => [l, RND()]).sort((a, b) => a[1] - b[1]).map((q) => q[0]), k = RND(), D = 110;
     const pool = ['cone', 'puddle', 'hurdle', 'cone', 'puddle', 'hurdle'].concat(G.t > 8 ? ['dog'] : [], G.t > 14 ? ['big'] : [], G.t > 20 ? ['wall', 'wall'] : [],
       G.special === 'lluvia' ? ['puddle', 'puddle', 'big'] : []);
     const ob = (lane) => { const type = pool[Math.floor(RND() * pool.length)], f = RND();
-      if (type === 'big') return { d: D, lane: lane === 0 ? 0.5 : lane === 2 ? 1.5 : f < 0.5 ? 0.5 : 1.5, type };   // covers 2 lanes
-      if (type === 'dog') { const dir = f < 0.5 ? 1 : -1; return { d: D, lane: dir > 0 ? -0.2 : 2.2, dir, type }; }    // crosses the track
+      if (type === 'big') return { d: D, lane: Math.max(0.5, Math.min(3.5, lane + (f < 0.5 ? -0.5 : 0.5))), type };   // covers 2 lanes
+      if (type === 'dog') { const dir = f < 0.5 ? 1 : -1; return { d: D, lane: dir > 0 ? -0.3 : 4.3, dir, type, fur: Math.floor(RND() * 4), chase: RND() < 0.4 }; }    // crosses the track (some chase you)
       return { d: D, lane, type }; };
     const put = (it) => { if (G.ease > 0 && Math.random() < G.ease) return; G.items.push(it); };   // 🤝 easier for who crashes a lot
     if (!G.gold && G.t >= G.goldT) { G.gold = true; G.items.push({ d: D, lane: lanes[0], type: 'gold' }); }
-    else if (k < 0.55) { const a = ob(lanes[0]), two = RND() < 0.45, b = ob(lanes[1]); put(a);
-      if (G.t > 12 && two && a.type !== 'big' && b.type !== 'big' && !(a.type === 'wall' && b.type === 'wall')) put(b); }
-    else if (k < 0.61 && G.t > 6 && G.powers < 3) { G.powers++; G.items.push({ d: D, lane: lanes[0], type: ['magnet', 'shield', 'rocket'][Math.floor(RND() * 3)] }); }
+    else if (k < 0.6) { const a = ob(lanes[0]), two = RND() < 0.6, b = ob(lanes[1]), three = RND() < 0.4, cc = ob(lanes[2]); put(a);   // 5 lanes: up to 3 at once, always a way through
+      if (G.t > 6 && two && a.type !== 'big' && b.type !== 'big' && !(a.type === 'wall' && b.type === 'wall')) put(b);
+      if (G.t > 16 && two && three && ![a, b, cc].some((q) => q.type === 'big' || q.type === 'dog') && [a, b, cc].filter((q) => q.type === 'wall').length < 2) put(cc);
+      if (RND() < 0.5) { const l = lanes[4]; for (let i = 0; i < 4; i++) G.items.push({ d: D + 6 + i * 3.2, lane: l, type: 'water', row: 1 }); } }   // 💧 a line of bottles in the free lane
+    else if (k < 0.66 && G.t > 6 && G.powers < 3) { G.powers++; G.items.push({ d: D, lane: lanes[0], type: ['magnet', 'shield', 'rocket'][Math.floor(RND() * 3)] }); }
     else if (k < 0.82 || G.canSpawns >= 4) G.items.push({ d: D, lane: lanes[0], type: 'water' });
     else { G.items.push({ d: D, lane: lanes[0], type: 'can' }); G.canSpawns++; }
     G.next = G.t + Math.max(0.42, 1.05 - G.t * 0.013) + RND() * 0.35;
@@ -2616,29 +2719,32 @@ function runTramo(r, id, left) {
     if (G.stumble <= 0) G.imp += dt * 0.6;
     for (const it of G.items) {
       it.d -= G.speed * dt;
-      if (it.type === 'dog') { it.lane += it.dir * dt * (it.hit ? 3 : 0.75);
-        if (!it.hit && (it.lane < -0.2 || it.lane > 2.2)) { it.dir *= -1; it.lane = Math.max(-0.2, Math.min(2.2, it.lane)); }
-        if (!it.barked && it.d < 45) { it.barked = true; SND.woof(); } }
+      if (it.type === 'dog') {
+        if (it.chase && !it.hit && it.d < 60 && it.d > 6) { const to = Math.sign(G.lx - it.lane); if (to) it.dir = to; }   // 🐕 this one comes after you
+        it.lane += it.dir * dt * (it.hit ? 4 : it.chase ? 1.5 : 1.15);
+        if (!it.hit && (it.lane < -0.3 || it.lane > 4.3)) { it.dir *= -1; it.lane = Math.max(-0.3, Math.min(4.3, it.lane)); }
+        if (!it.barked && it.d < 45) { it.barked = true; it.bark = 1.2; SND.woof(); }
+        it.bark = Math.max(0, (it.bark || 0) - dt); }
       if (G.magnet > 0 && !it.done && T3PICK.has(it.type) && it.d < 30) it.lane += (G.lx - it.lane) * Math.min(1, dt * 7);   // 🧲 pulls them to you
       if (it.done || it.d > 0.9 || it.d < -0.6 || Math.abs(G.lx - it.lane) > (it.type === 'big' ? 1.0 : 0.45)) continue;
       it.done = true;
-      if (it.type === 'can') { G.cans++; pick(9, '⚡'); SND.bling(); }
+      FX.burst(it, G); if (it.type === 'can') { G.cans++; pick(9, '⚡'); SND.bling(); }
       else if (it.type === 'water') { pick(4, '💧'); SND.water(); }
       else if (it.type === 'gold') { pick(17, '🏅'); SND.gold(); G.pops.push({ txt: '🏅 ¡MEDALLA DE ORO!', col: '#FFD23F', t: 1.6 }); }
       else if (it.type === 'magnet') { G.magnet = 6; pick(2, '🧲'); SND.gold(); G.pops.push({ txt: '🧲 ¡IMÁN! 6 s', col: '#FF6B6B', t: 1.4 }); }
       else if (it.type === 'shield') { G.shield = true; pick(2, '🛡️'); SND.gold(); G.pops.push({ txt: '🛡️ ¡ESCUDO! aguanta 1 choque', col: '#6FD0FF', t: 1.4 }); }
       else if (it.type === 'rocket') { G.rocket = 3; pick(2, '🚀'); SND.gold(); G.shake = 0.3; G.pops.push({ txt: '🚀 ¡COHETE!', col: '#FFD23F', t: 1.4 }); }
       else if ((G.rocket > 0 || G.shield) && G.y < (it.type === 'wall' ? 99 : it.type === 'hurdle' ? 0.85 : 0.5)) {   // 🚀/🛡️ smash through
-        it.hit = true; if (it.type === 'dog') it.dir = it.lane < 1 ? -1 : 1; else if (it.type !== 'puddle' && it.type !== 'big') { it.fly = true; it.ft = performance.now() / 1000; it.fx = Math.random() < 0.5 ? -1 : 1; }
+        it.hit = true; if (it.type === 'dog') it.dir = it.lane < 2 ? -1 : 1; else if (it.type !== 'puddle' && it.type !== 'big') { it.fly = true; it.ft = performance.now() / 1000; it.fx = Math.random() < 0.5 ? -1 : 1; }
         if (G.rocket <= 0) { G.shield = false; G.pops.push({ txt: '🛡️ ¡El escudo te salvó!', col: '#6FD0FF', t: 1.2 }); } G.shake = 0.3; SND.hit(); }
       else if (G.y < (it.type === 'wall' ? 99 : it.type === 'hurdle' ? 0.85 : 0.5)) {           // 💥 crash
         it.hit = true; const wet = it.type === 'puddle' || it.type === 'big';
-        if (it.type === 'dog') it.dir = it.lane < 1 ? -1 : 1;                                 // the dog runs off
+        if (it.type === 'dog') it.dir = it.lane < 2 ? -1 : 1;                                 // the dog runs off
         else if (!wet) { it.fly = true; it.ft = performance.now() / 1000; it.fx = Math.random() < 0.5 ? -1 : 1; }
         G.stumble = it.type === 'wall' ? 1.1 : 0.85; G.hits++; G.imp = Math.max(0, G.imp - 7); G.shake = 0.55; G.ease = Math.min(0.45, G.ease + 0.12);
         if (G.combo >= 3) G.pops.push({ txt: '💔 combo perdido', col: '#ffffff', t: 1 }); G.combo = 0; G.mult = 1;
-        emote(wet ? '💦' : '😣'); SND.hit(); if (navigator.vibrate) navigator.vibrate(120); }
-      else { pick(1.5, '💪'); }
+        emote(wet ? '💦' : '😣'); SND.hit(); if (navigator.vibrate) navigator.vibrate(120); G.flash = { t: 0.3, col: '229,57,53' }; FX.dust(G); }
+      else { pick(1.5, '💪'); if (it.type === 'wall' || it.type === 'dog' || it.type === 'hurdle') G.pops.push({ txt: it.type === 'dog' ? '🐕 ¡LO ESQUIVASTE!' : '😮 ¡POR POQUITO!', col: '#7FD3FF', t: 0.9 }); }
     }
     G.items = G.items.filter((it) => it.d > -4);
     G.imp = Math.min(100, G.imp);
@@ -2666,6 +2772,14 @@ function runTramo(r, id, left) {
     else if (G.t < 0.8) { c.font = `900 ${Math.round(Math.min(W, H) * 0.16)}px "Arial Black", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.lineWidth = 12; c.strokeStyle = '#1A0A10'; c.fillStyle = '#7CFF6A'; c.strokeText('¡YA!', W / 2, H * 0.36); c.fillText('¡YA!', W / 2, H * 0.36); }
     c.textAlign = 'center'; c.textBaseline = 'middle';
+    if (G.flash && G.flash.t > 0) { G.flash.t -= 1 / 60; const gr = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);   // 💥 a flash at the edges
+      gr.addColorStop(0, `rgba(${G.flash.col},0)`); gr.addColorStop(1, `rgba(${G.flash.col},${Math.min(0.55, G.flash.t * 2)})`); c.fillStyle = gr; c.fillRect(0, 0, W, H); }
+    if (G.t >= 0 && !G.done && G.mult > 1) { const p = 0.18 + 0.1 * Math.sin(performance.now() / 120), gr = c.createLinearGradient(0, H, 0, H * 0.7);   // 🔥 combo: the bottom glows
+      gr.addColorStop(0, `rgba(255,${G.mult > 2 ? 90 : 150},20,${p})`); gr.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = gr; c.fillRect(0, H * 0.7, W, H * 0.3); }
+    for (const it of G.items) if (it.type === 'dog' && it.bark > 0 && it.sx !== undefined) { const s = Math.round(Math.min(W, H) * 0.045), bx = it.sx * W, by = it.sy * H - (1.2 - it.bark) * 18;   // 🐕 ¡GUAU!
+      c.globalAlpha = Math.min(1, it.bark * 3); c.font = `900 ${s}px "Arial Black", sans-serif`; const tw = c.measureText('¡GUAU!').width;
+      c.fillStyle = '#fff'; c.strokeStyle = '#1A0A10'; c.lineWidth = 4; c.beginPath(); if (c.roundRect) c.roundRect(bx - tw / 2 - 10, by - s * 0.8, tw + 20, s * 1.6, 12); else c.rect(bx - tw / 2 - 10, by - s * 0.8, tw + 20, s * 1.6); c.fill(); c.stroke();
+      c.fillStyle = '#E53935'; c.fillText('¡GUAU!', bx, by + 1); c.globalAlpha = 1; }
     for (const q of T3.rivals) if (q.g.visible && !q.passed && q.z > -60) { c.font = `900 ${Math.round(Math.min(W, H) * 0.024 + 4)}px "Arial Black", sans-serif`; c.lineWidth = 5;
       c.strokeStyle = '#1A0A10'; c.fillStyle = '#fff'; c.strokeText('@' + q.user, q.sx * W, q.sy * H); c.fillText('@' + q.user, q.sx * W, q.sy * H); }
     if (G.t >= 0 && !G.done && (G.magnet > 0 || G.rocket > 0 || G.shield)) { const t = [G.magnet > 0 && `🧲 ${Math.ceil(G.magnet)}`, G.rocket > 0 && `🚀 ${Math.ceil(G.rocket)}`, G.shield && '🛡️'].filter(Boolean).join('  ');
