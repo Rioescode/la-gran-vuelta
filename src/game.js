@@ -3105,7 +3105,7 @@ function markMode(m) {
   mode = m; document.querySelectorAll('#dock button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   document.body.classList.remove('m-aerial');                         // (goAerial puts it back right after)
   if (live) LANE_SCALE = 0.12;                                       // back to the pack near the middle
-  document.body.classList.toggle('m-run', m === 'run'); document.body.classList.toggle('m-space', m === 'space'); document.body.classList.toggle('m-route', m === 'route');                // (phones show the 🙈 button while watching them run)
+  document.body.classList.toggle('m-run', m === 'run'); document.body.classList.toggle('m-space', m === 'space'); document.body.classList.toggle('m-route', m === 'route'); document.body.classList.toggle('m-tv', m === 'tv');                // (phones show the 🙈 button while watching them run)
   try { placeWatch(); setTimeout(placeWatch, 400); } catch (e) {}
   document.getElementById('angles').classList.toggle('open', m === 'tv');
 }

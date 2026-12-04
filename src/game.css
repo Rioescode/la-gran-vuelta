@@ -760,3 +760,4 @@ body.intro #boxChip, body.directo #boxChip, body.clean #boxChip { display:none !
   #menu button { padding:4px 6px !important; font-size:11px !important; }
   #menu .mh { margin-top:1px; font-size:9.5px; }
 }
+body.m-run #vNoche, body.m-route #vNoche, body.m-tv #vNoche { display:none !important; }   /* 👻 the Fantasma chip only in space: watching a runner it would cover the screen */
