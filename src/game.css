@@ -50,7 +50,7 @@
     font:900 12px "Arial Black", sans-serif; background:#2A1A5A; color:#fff; border-color:#FF3D3D; white-space:nowrap; transition:opacity .6s; }
   #vNoche.live { background:#8A1020; animation:pulse 1s ease-in-out infinite; }
   body.clean #vNoche, body.directo #vNoche, body.cardOpen #vNoche { display:none !important; }
-  @media (max-width: 760px) { body.intro #vNoche { opacity:0; pointer-events:none; } }
+  /* the Fantasma chip stays visible during the intro on phones too */
   @media (min-width: 761px) { #vNoche { top:18px; left:auto; right:464px; } }   /* computer: in the corner just left of the search bar */
   #nAlert { position:fixed; z-index:26; left:50%; top:40%; transform:translate(-50%,-50%); width:min(360px,92vw); display:none; padding:12px; text-align:center; font:14px Verdana, sans-serif; color:#fff; background:#2A1A5A; border-color:#FF3D3D; }
   #nAlert.lvl2 { background:#8A1020; animation:pulse .8s ease-in-out infinite; }
@@ -698,3 +698,9 @@
   #noche .fsec.gift { border-color:#3CF06E; background:rgba(60,240,110,.08); } #noche .fsec.gift > b { color:#3CF06E; }
   #noche .ebtn { display:block; width:calc(100% - 24px); margin:10px 12px 0; background:linear-gradient(90deg,#8EE0FF,#C9A8FF); }
   #noche .esec { margin:10px 12px 0; background:rgba(255,255,255,.08); border-color:#8EC8FF; color:#EAF4FF; }
+  /* 📣 the Fantasma chip as a little announcement: the ghost, a glow, two lines */
+  #vNoche { display:flex; align-items:center; gap:6px; padding:3px 12px 3px 4px; border:3px solid #8EC8FF; border-radius:16px; background:linear-gradient(90deg,#1B0F3A,#3A1C6E); box-shadow:0 0 14px rgba(140,210,255,.75); animation:nglow 1.6s ease-in-out infinite; text-align:left; line-height:1.1; }
+  #vNoche img { height:38px; filter:drop-shadow(0 0 6px rgba(150,215,255,.9)); }
+  #vNoche span { font:900 12px "Arial Black", sans-serif; color:#fff; } #vNoche small { display:block; margin-top:2px; font:bold 10px Verdana, sans-serif; color:#8EE0FF; }
+  #vNoche.live { background:linear-gradient(90deg,#5A0A18,#8A1020); border-color:#FF6A6A; animation:pulse 1s ease-in-out infinite; }
+  @keyframes nglow { 50% { box-shadow:0 0 24px rgba(140,210,255,1); } }

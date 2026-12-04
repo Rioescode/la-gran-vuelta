@@ -758,10 +758,17 @@ function openNoche() {
 function updNocheChip() { try {
   const el = document.getElementById('vNoche'), n = nowMin(), show = n >= NOCHE.s - 3 * 1440 && n < NOCHE.e + 2 * 1440;
   el.style.display = show ? '' : 'none'; if (!show) return; const on = nocheOn(n); el.classList.toggle('live', on);
-  el.textContent = on ? `🔴 FANTASMA SUELTO · ${CAUGHT.size}` : n < NOCHE.s ? `👻 FANTASMA · ${fmtLeft(NOCHE.s - n)}` : `👻 ATRAPADOS · ${CAUGHT.size}`;
+  el.innerHTML = '<img src="fantasma.png" alt="">' + (on ? `<span>🔴 ¡FANTASMA SUELTO!<small>atrapados: ${CAUGHT.size} · toca para escapar</small></span>` : n < NOCHE.s ? `<span>LA NOCHE DEL FANTASMA<small>sale en ${fmtLeft(NOCHE.s - n)} · toca para ver</small></span>` : `<span>👻 ATRAPADOS · ${CAUGHT.size}<small>toca para ver la lista</small></span>`);
 } catch (e) {} }
 document.getElementById('vNoche').onclick = () => openNoche();
 document.getElementById('noX').onclick = () => (document.getElementById('noche').style.display = 'none');
+// 📣 the announcement: the Fantasma card opens by itself (from 3 days before until it ends; once every 8 h, every 30 min while it runs)
+setTimeout(() => { try {
+  const n = nowMin(); if (n < NOCHE.s - 3 * 1440 || n >= NOCHE.e) return;
+  const gap = nocheOn(n) ? 1800000 : 8 * 3600000, last = +(localStorage.getItem('lgv_noche_ad') || 0);
+  if (Date.now() - last < gap) return;
+  aviso(2, 'card', () => { localStorage.setItem('lgv_noche_ad', String(Date.now())); openNoche(); }, { ttl: 600000 });
+} catch (e) {} }, 6000);
 // 🚨 ¡TE ALCANZA!: when the Fantasma gets within 30 km (and again within 10) of YOUR runner, a big alert with the escape buttons
 const NAL = { lvl: 0 };
 function nocheAlert() { try {
