@@ -869,3 +869,9 @@ body.m-run #vNoche, body.m-route #vNoche, body.m-tv #vNoche { display:none !impo
   body #bottom #watch button { display:block !important; flex:0 0 44px; width:44px; height:30px; border-radius:10px; font-size:15px; }
   body #bottom #watch span { flex:1; text-align:center; max-width:none; }
 }
+/* 🛟 rescue button over the race while you watch someone walking */
+#rescFab { display:none; position:fixed; z-index:15; left:50%; transform:translateX(-50%); width:min(360px, calc(100vw - 20px)); padding:8px 12px; border-radius:14px; background:linear-gradient(90deg,#FF5A5A,#FF9A3D); color:#fff; font:900 13px "Arial Black", sans-serif; text-align:center; cursor:pointer; box-shadow:0 4px 0 var(--ink); animation:rescPulse 1.4s ease-in-out infinite; }
+#rescFab b { -webkit-text-stroke:3px var(--ink); paint-order:stroke; font-size:15px; }
+#rescFab small { display:block; font:700 11px system-ui, sans-serif; opacity:.95; margin-top:2px; }
+#rescFab:disabled { opacity:.6; animation:none; }
+@keyframes rescPulse { 50% { transform:translateX(-50%) scale(1.04); } }

@@ -5573,3 +5573,22 @@ function giftLine(r) { const now = Date.now() / 1000, g = GIFTS.filter((q) => q.
     else if (btn.parentNode !== document.body) { document.body.insertBefore(btn, menu); label('☰'); } };
   place(); mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place);
   btn.addEventListener('click', () => { if (!mq.matches) { menu.style.top = ''; return; } const b = btn.getBoundingClientRect(); menu.style.top = Math.round(b.bottom + 8) + 'px'; }); }
+
+// 🛟 RESCATE A LA VISTA (creator, 2026-12-04): while you watch someone who is walking, a big button floats over the race to give
+// them your hour of the day right there (once a day; it hides once you used it, for your own runner, or for someone running)
+{ const fab = document.createElement('button'); fab.id = 'rescFab'; fab.className = 'chip'; document.body.appendChild(fab); let cur = null, done = {};
+  const tick = () => { let g = null; try { g = watched(); } catch (e) {} const r = g && g.userData && g.userData.r;
+    const on = !!r && !document.body.classList.contains('intro') && !document.body.classList.contains('directo') && !document.body.classList.contains('clean')
+      && (document.body.classList.contains('m-run') || document.body.classList.contains('m-aerial')) && r.user !== me && !isRunning(r) && !r.fant && !(RESC && RESC.today) && !done[r.user];
+    if (!on) { if (fab.style.display !== 'none') fab.style.display = 'none'; cur = null; return; }
+    if (cur !== r.user) { cur = r.user; fab.disabled = false; fab.innerHTML = `🛟 <b>¡RESCÁTALO!</b> @${escH(r.user)} va caminando<small>${token ? 'Regálale 1 hora gratis (1 al día)' : 'Verifica tu @ para regalarle 1 hora'}</small>`; }
+    const bt = document.getElementById('bottom'); const y = bt ? bt.getBoundingClientRect().top : innerHeight - 140;
+    fab.style.bottom = Math.max(8, innerHeight - y + 8) + 'px'; fab.style.display = 'block'; };
+  setInterval(tick, 700);
+  fab.onclick = async () => { const u = cur; if (!u) return;
+    if (!token) { toast('🔎 Para rescatar, verifica tu @: abre tu ficha y toca «✋ SOY YO · VERIFICARME»', 5500); return; }
+    fab.disabled = true;
+    try { await rpc('lgv_rescue', { p_token: token, p_target: u }); done[u] = true; if (RESC) RESC.today = true; else RESC = { today: true, given: 1, by: [] };
+      toast(`🛟 ¡Rescataste a @${u}! Le llega 1 hora en su tanque en unos minutos 💛`, 6000); try { SND.ui.gold(); } catch (e) {} tick(); }
+    catch (e) { fab.disabled = false; if (/hoy/.test(e.message || '')) { RESC = Object.assign(RESC || {}, { today: true }); tick(); } toast('🛟 ' + soon(e, 'El rescate'), 5000); } };
+  setTimeout(async () => { if (ONLINE && token && !RESC) try { RESC = await rpc('lgv_rescued', { p_token: token }); } catch (e) {} }, 9000); }
