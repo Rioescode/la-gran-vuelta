@@ -105,7 +105,7 @@ const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse
   return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
 var ONLINE_N = 0, DAY_N = 0;                                 // 🟢 people with the game open right now · 👥 different players in the last 24 h (lgv_presence)
 const subTxt = () => (ONLINE_N > 0 ? `🟢 ${fmt(ONLINE_N)} en vivo` + (DAY_N > 0 ? ` · 👥 ${fmt(DAY_N)} jugaron hoy (24 h)` : '') : 'Así va la carrera') + ` · ${fmt(RUN.length)} corredores`
-  + (window.LGV.updated && !(DAY_N > 0 && PHONE) ? ` · actualizado ${ago(window.LGV.updated)}` : '');
+  + (window.LGV.updated ? ` · actualizado ${ago(window.LGV.updated)}` : '');
 document.getElementById('sub').textContent = subTxt(); setInterval(() => (document.getElementById('sub').textContent = subTxt()), 60000);
 const hash = (s, k = 0) => { let h = 2166136261 ^ k; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 10000; };
 
@@ -626,23 +626,26 @@ function placeRunner(g, km = g.userData.r.km, tMin = nowMin()) {
   const face = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1).applyQuaternion(g.quaternion), east);
   g.quaternion.premultiply(face);
 }
+// one shared set of shapes for every runner (before: ~980 copies of each one in the graphics memory)
+const RG = { body: new THREE.CapsuleGeometry(.5, .5, 4, 12), head: new THREE.SphereGeometry(.62, 20, 14), hair: new THREE.SphereGeometry(.7, 20, 10, 0, Math.PI * 2, 0, Math.PI * .42),
+  leg: new THREE.CapsuleGeometry(.16, .3, 3, 8), eye: new THREE.SphereGeometry(.13, 12, 10), shine: new THREE.SphereGeometry(.04, 8, 6) };
 function makeRunner(r, ghost = false) {
   const lead = r.pos === 1, top = r.pos <= 3;
   const s = ghost ? 0.15 : lead ? 0.2 : top ? 0.15 : 0.1;
   const g = new THREE.Group();
   const shirt = ghost ? 0xBFC4D6 : lead ? 0xFFD23F : top ? 0xffffff : [0x7CFF6A, 0x3EC4B4, 0xF27A9A, 0xB48CE8, 0xF29A4A][Math.floor(hash(r.user, 3) * 5)];
   const skin = ghost ? 0xD8DBE6 : SKIN[Math.floor(hash(r.user, 5) * 4)];
-  const body = outline(new THREE.Mesh(new THREE.CapsuleGeometry(.5, .5, 4, 12), toon(shirt)));
+  const body = outline(new THREE.Mesh(RG.body, toon(shirt)));
   body.position.y = .75; g.add(body);
-  const head = outline(new THREE.Mesh(new THREE.SphereGeometry(.62, 20, 14), toon(skin)));
+  const head = outline(new THREE.Mesh(RG.head, toon(skin)));
   head.position.y = 1.95; g.add(head);
   const detail = [], eyes = [];
   for (const dx of [-.22, .22]) { // big chibi eyes with a shine
-    const e = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 10), new THREE.MeshBasicMaterial({ color: 0x1A0A10 })); e.scale.set(.8, 1.15, .5); e.position.set(dx, 1.98, .56); g.add(e);
-    const sh = new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); sh.position.set(dx + .04, 2.05, .62); g.add(sh); detail.push(e, sh); eyes.push(e, sh); }
+    const e = new THREE.Mesh(RG.eye, new THREE.MeshBasicMaterial({ color: 0x1A0A10 })); e.scale.set(.8, 1.15, .5); e.position.set(dx, 1.98, .56); g.add(e);
+    const sh = new THREE.Mesh(RG.shine, new THREE.MeshBasicMaterial({ color: 0xffffff })); sh.position.set(dx + .04, 2.05, .62); g.add(sh); detail.push(e, sh); eyes.push(e, sh); }
   // hair a bit bigger than the head's ink outline (0.67), so the outline never shows through it as specks
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(.7, 20, 10, 0, Math.PI * 2, 0, Math.PI * .42), toon(0x2A1A14)); hair.position.y = 1.97; g.add(hair);
-  const legs = [-.22, .22].map((dx) => { const l = outline(new THREE.Mesh(new THREE.CapsuleGeometry(.16, .3, 3, 8), toon(0x2A2F6A)), 1.15); l.position.set(dx, .05, 0); g.add(l); return l; });
+  const hair = new THREE.Mesh(RG.hair, toon(0x2A1A14)); hair.position.y = 1.97; g.add(hair);
+  const legs = [-.22, .22].map((dx) => { const l = outline(new THREE.Mesh(RG.leg, toon(0x2A2F6A)), 1.15); l.position.set(dx, .05, 0); g.add(l); return l; });
   // the whole body sits FEET higher, so the soles of the shoes touch the track instead of sinking into it
   for (const c of g.children) c.position.y += FEET;
   g.scale.setScalar(s);
@@ -665,6 +668,15 @@ function makeRunner(r, ghost = false) {
   return g;
 }
 const runners = RUN.map((r) => makeRunner(r));
+// 🚀 far away (under ~18 px tall) every runner is drawn in 4 shared batches (bodies, heads, hair, legs) instead of ~5 pieces each:
+// ~5,000 separate drawings per frame became a handful, which is what made phones slow and hot. Up close they are the normal runners.
+const IMP = { M: new THREE.Matrix4(), cap: 0 };
+function impRoom(n) {                                   // new runners join while the page is open: make the batches bigger when needed
+  if (n <= IMP.cap) return; IMP.cap = n + 200;
+  const mk = (k, geo, c) => { if (IMP[k]) { globe.remove(IMP[k]); IMP[k].dispose(); } const m = new THREE.InstancedMesh(geo, IMP.mat || (IMP.mat = toon(0xffffff)), c);
+    m.count = 0; m.frustumCulled = false; m.raycast = () => {}; globe.add(m); IMP[k] = m; };
+  mk('body', RG.body, IMP.cap); mk('head', RG.head, IMP.cap); mk('hair', RG.hair, IMP.cap); mk('leg', RG.leg, IMP.cap * 2); }
+impRoom(runners.length);
 // 👻 EL FANTASMA: the house runner, always at 15 km/h since the race (or the season) began, never stops
 var FANT_KMH = 15, FANT_T0 = Math.min(...RUN.filter((r) => r.segs).map((r) => r.segs[0][0]));
 function fantKm(t = nowMin()) { return Math.max(0, (t - Math.max(FANT_T0, SEASON.t0 || 0)) / 60 * FANT_KMH); }
@@ -764,11 +776,12 @@ function updNocheChip() { try {
 document.getElementById('vNoche').onclick = () => openNoche();
 document.getElementById('noX').onclick = () => (document.getElementById('noche').style.display = 'none');
 // 📣 the announcement: the Fantasma card opens by itself (from 3 days before until it ends; once every 8 h, every 30 min while it runs)
+const inSpace = () => !focused && !window.__dirOn && !window.LGV_GO && !document.body.classList.contains('m-run') && !document.body.classList.contains('m-route');   // 🌍 still looking at the world from space
 setTimeout(() => { try {
-  const n = nowMin(); if (n < NOCHE.s - 3 * 1440 || n >= NOCHE.e) return;
+  const n = nowMin(); if (n < NOCHE.s - 3 * 1440 || n >= NOCHE.e || !inSpace()) return;      // the Fantasma card only opens by itself in space, as they come in
   const gap = nocheOn(n) ? 1800000 : 8 * 3600000, last = +(localStorage.getItem('lgv_noche_ad') || 0);
   if (Date.now() - last < gap) return;
-  aviso(2, 'card', () => { localStorage.setItem('lgv_noche_ad', String(Date.now())); openNoche(); }, { ttl: 600000 });
+  aviso(2, 'card', () => { if (!inSpace()) return; localStorage.setItem('lgv_noche_ad', String(Date.now())); openNoche(); }, { ttl: 600000 });
 } catch (e) {} }, 6000);
 // 🚨 ¡TE ALCANZA!: when the Fantasma gets within 30 km (and again within 10) of YOUR runner, a big alert with the escape buttons
 const NAL = { lvl: 0 };
@@ -793,7 +806,8 @@ setInterval(nocheAlert, 3000);
 setTimeout(() => { nocheTick(); nocheGlobe(); updNocheChip(); }, 800);
 setInterval(() => { nocheTick(); nocheGlobe(); updNocheChip(); }, 5000);
 setTimeout(() => { try { const n = nowMin(), k = 'lgv_noche_' + cdmxDay(n);
-  if (nocheOn(n)) aviso(2, 'card', () => openNoche(), { ttl: 600000 });
+  if (!inSpace()) return;
+  if (nocheOn(n)) aviso(2, 'card', () => inSpace() && openNoche(), { ttl: 600000 });
   else if (n >= NOCHE.s - 3 * 1440 && n < NOCHE.s && !localStorage.getItem(k)) { localStorage.setItem(k, 1);
     avisoToast(3, '👻 Sábado 8 pm: LA NOCHE DEL FANTASMA. Si te alcanza, te congela 24 h. Toca 👻 arriba', 6500); } } catch (e) {} }, 4000);
 function fantLine(r) { const nl = nocheLine(r); if (nl) return nl; const d = kmNow(r) - fantKm(); return d >= 0 ? `👻 Le gana al Fantasma por ${kmTxt(d)}` : `👻 <b>ATRAPADO</b>: el Fantasma le lleva ${kmTxt(-d)}`; }
@@ -1997,13 +2011,14 @@ const COUNTRIES = [['MX', '🇲🇽', 'México'], ['CO', '🇨🇴', 'Colombia']
 function askCountry(force) {
   if (!me || !token || G('ccAsk') || G('tour')) return;
   try { if (!force && (localStorage.getItem('lgv_cc_' + me) || Date.now() - (+localStorage.getItem('lgv_cc_ask') || 0) < 864e5)) return; localStorage.setItem('lgv_cc_ask', String(Date.now())); } catch (e) { return; }
-  const box = document.createElement('div'); box.id = 'ccAsk'; box.className = 'chip';
-  box.innerHTML = `<div class="ph">🌎 ¿De qué país corres?</div><p>Tus km suman para tu país en la tabla de países.</p>
-    <div class="cc">${COUNTRIES.map(([c, f, n]) => `<button data-cc="${c}"><span>${f}</span>${n}</button>`).join('')}</div><button id="ccNo" class="ebtn">LUEGO</button>`;
+  const box = document.createElement('div'); box.id = 'ccAsk'; box.className = 'chip'; const cur = ccOf(me);
+  box.innerHTML = `<div class="ph">🌎 ${cur ? 'Cambia tu país' : '¿De qué país corres?'}</div><p>Tus km suman para tu país en la tabla de países.</p>
+    <div class="cc">${COUNTRIES.map(([c, f, n]) => `<button data-cc="${c}"${c === cur ? ' class="on"' : ''}><span>${f}</span>${n}</button>`).join('')}</div><button id="ccNo" class="ebtn">${cur ? 'CERRAR' : 'LUEGO'}</button>`;
   document.body.appendChild(box);
   G('ccNo').onclick = () => box.remove();
   box.querySelectorAll('[data-cc]').forEach((b) => (b.onclick = async () => {
     try { await rpc('lgv_set_country', { p_token: token, p_cc: b.dataset.cc }); localStorage.setItem('lgv_cc_' + me, b.dataset.cc);
+      try { CCMAP[me.toLowerCase()] = b.dataset.cc; CCW.key = ''; renderBoard(); ccWorld(); } catch (e) {}           // the table and the map change right away
       box.remove(); toast(`${b.querySelector('span').textContent} ¡Listo! Corres por ${b.textContent.slice(b.querySelector('span').textContent.length)}`, 4000); }
     catch (e) { box.remove(); toast('🌎 ' + soon(e, 'Elegir país'), 4000); } }));
 }
@@ -4045,6 +4060,8 @@ function renderCountries() {
   L.slice(0, 10).forEach((x, i) => { const li = document.createElement('li'); li.className = 'cc' + (x.cc === mine ? ' sel' : '');
     li.innerHTML = `<span class="p">#${i + 1}</span><span class="u">${flagOf(x.cc)} ${escH(ccName(x.cc))}<small>${x.n} ${x.n === 1 ? 'corredor' : 'corredores'}</small></span><span class="k">${fmt(x.km)} km</span>`;
     li.onclick = () => openCountry(x.cc); list.appendChild(li); });
+  const ch = document.createElement('li'); ch.className = 'ccChg'; ch.innerHTML = `<button>🌎 ${mine ? `${flagOf(mine)} CAMBIAR MI PAÍS` : 'ELEGIR MI PAÍS'}</button>`;
+  ch.onclick = () => (me && token ? askCountry(true) : toast('🌎 Primero verifica tu @ (búscate arriba) y luego eliges tu país', 4500)); list.appendChild(ch);
 }
 function openCountry(cc) {
   const rs = RUN.filter((r) => ccOf(r.user) === cc), L = countryTable(), i = L.findIndex((x) => x.cc === cc), x = L[i];
@@ -4160,9 +4177,9 @@ function applyLook(g) {
   const hat = L && L.h && L.h !== 'auto' ? L.h : null;
   const hk = headKind(u.r, L);
   if (!u.eyeS) u.eyeS = (u.eyes || []).map((e) => e.scale.clone());
-  (u.eyes || []).forEach((e, i) => e.scale.copy(u.eyeS[i])); u.head.visible = true; u.head.scale.setScalar(1);
+  (u.eyes || []).forEach((e, i) => e.scale.copy(u.eyeS[i])); u.headOn = true; u.head.visible = !u.imp; u.head.scale.setScalar(1);
   u.head.material.color.setHex(hk && HEAD_COL[hk] != null ? HEAD_COL[hk] : u.skin);
-  u.hair.visible = !hk || hk === 'unicornio'; if (u.tail) u.tail.visible = !hk; if (u.tie) u.tie.visible = !hk;
+  u.hairOn = !hk || hk === 'unicornio'; u.hair.visible = u.hairOn && !u.imp; if (u.tail) u.tail.visible = !hk; if (u.tie) u.tie.visible = !hk;
   if (u.visor) u.visor.visible = !hat && !hk;
   u.hair.material.color.setHex(hk === 'unicornio' ? 0xFF8AD8 : u.capHair && !hat ? u.capHair : 0x2A1A14);
   u.lookOn = !!L; if (!L) return;
@@ -4205,7 +4222,7 @@ function buildHead(hk, add, HC, u) {
   if (hk === 'panda') { for (const sd of [-1, 1]) { M(ball(.2), 'ink', sd * .44, .48, -.05);
       const pt = M(ball(.2), 'ink', sd * .22, .0, .46); pt.scale.set(.85, 1.15, .45); pt.rotation.z = sd * .45; }
     M(ball(.08), 'ink', 0, -.16, .6); u.eyes.forEach((e, i) => { if (i % 2 === 0) e.scale.multiplyScalar(.7); }); }
-  if (hk === 'robot') { u.head.visible = false;
+  if (hk === 'robot') { u.headOn = false; u.head.visible = false;
     M(new THREE.BoxGeometry(1.15, 1.0, 1.05), 0xB8C2D0, 0, 0, 0, 1.05);
     hideEyes(); for (const sd of [-1, 1]) { M(new THREE.CylinderGeometry(.13, .13, .05, 14), 'ink', sd * .25, .05, .53).rotation.x = Math.PI / 2;
       const gl = M(ball(.09), 0x00E5FF, sd * .25, .05, .56); gl.material = new THREE.MeshBasicMaterial({ color: 0x5CF2FF }); }
@@ -4265,9 +4282,9 @@ function lookRender() {
     + sec('c', '🐱 Cabeza') + (nx ? `<p class="small">⏱️ Te faltan <b>${Math.ceil(nx[2].hrs - st.hrs)} h corriendo</b> para ${nx[1]}. Cada comentario = 1 hora.</p>` : '<p class="small">🐲 ¡Tienes todas las cabezas!</p>')
     + sec('s', '👕 Playera') + sec('h', '🧢 Gorro') + sec('t', '✨ Estela (se ve cuando corres)')
     + `<h3>🏳️ Bandera</h3><div class="opts">${cc && cc !== 'XX' ? `<button data-k="f" data-v="1" class="${D.f ? 'on' : ''}">${flagOf(cc)} Llevar mi bandera</button><button data-k="f" data-v="0" class="${D.f ? '' : 'on'}">Sin bandera</button>`
-      : '<button data-cc="1">🌎 Elegir mi país</button>'}</div>`;
+      : '<button data-cc="1">🌎 Elegir mi país</button>'}${cc && cc !== 'XX' ? `<button data-cc="1">🌎 Cambiar mi país</button>` : ''}</div>`;
   document.querySelectorAll('#lkBody [data-k]').forEach((b) => (b.onclick = () => { LOOK_DRAFT = { ...LOOK_DRAFT, [b.dataset.k]: b.dataset.k === 'f' ? b.dataset.v === '1' : b.dataset.v }; lookRender(); lookPreview(); }));
-  const ccb = document.querySelector('#lkBody [data-cc]'); if (ccb) ccb.onclick = () => { document.getElementById('look').style.display = 'none'; askCountry(true); };
+  document.querySelectorAll('#lkBody [data-cc]').forEach((ccb) => (ccb.onclick = () => { document.getElementById('look').style.display = 'none'; askCountry(true); }));
 }
 async function openLook() {
   if (!me || !token) { toast('🔒 Para personalizar tu corredor primero verifica tu @', 4500); return; }
@@ -4361,6 +4378,7 @@ renderer.setAnimationLoop(() => {
   if (dream) { dream.userData.ring.scale.setScalar(1 + 0.25 * Math.sin(t * 4)); dream.userData.body.position.y = .75 + FEET + 0.2 + 0.15 * Math.sin(t * 2); }
   const AIR = document.body.classList.contains('m-aerial') ? AIR_K : 1;   // ✈️ líder / pelotón from the air: bigger runners so they read like on foot
   const camT = camera.position.distanceTo(controls.target), PXK = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  let nB = 0, nH = 0, nR = 0, nL = 0; impRoom(runners.length);
   for (const g of [...runners, ghost, ...(dream ? [dream] : [])]) { const u = g.userData, sp = u.running ? (u.sprint ? 30 : TURBO_ON ? 22 : u.energy ? 18 : 12) : 5, a = Math.sin(t * sp + u.phase);
     const cd = camera.position.distanceTo(g.position);                 // (the globe never moves: a runner's position is already its world position)
     // EN VIVO: they grow only a little as you back away, so zooming in and out really changes the view
@@ -4383,7 +4401,13 @@ renderer.setAnimationLoop(() => {
     if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay && !u.far; m.material = u.sprint ? FIRE_MAT : u.energy ? ENERGY_MAT : PUFF_MAT;
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); });
-    if (u.trail) lookTrail(u, t); }
+    if (u.trail) lookTrail(u, t);
+    const imp = !!u.far && !u.ghost && !u.dream && g.visible && g.parent === globe && Number.isFinite(g.position.x + g.position.y + g.position.z + g.scale.x);   // 🚀 far: into the shared batches (a runner with no valid spot stays out: in a batch it would smear across the screen)
+    if (imp !== !!u.imp) { u.imp = imp; u.body.visible = u.legs[0].visible = u.legs[1].visible = !imp; u.head.visible = !imp && u.headOn !== false; u.hair.visible = !imp && u.hairOn !== false; }
+    if (imp) { g.updateMatrix(); const put = (im, i, p) => { p.updateMatrix(); im.setMatrixAt(i, IMP.M.multiplyMatrices(g.matrix, p.matrix)); im.setColorAt(i, p.material.color); };
+      put(IMP.body, nB++, u.body); if (u.headOn !== false) put(IMP.head, nH++, u.head); if (u.hairOn !== false) put(IMP.hair, nR++, u.hair);
+      put(IMP.leg, nL++, u.legs[0]); put(IMP.leg, nL++, u.legs[1]); } }
+  for (const [im, n] of [[IMP.body, nB], [IMP.head, nH], [IMP.hair, nR], [IMP.leg, nL]]) { im.count = n; if (n) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } }
   try { const wg = (live || selected) && watched();                    // 👟 the footsteps of the runner you watch, when the camera is close
     if (wg && wg.visible && camT < 0.12 && !replay && !document.hidden) { const u = wg.userData, sp = u.running ? (u.sprint ? 30 : TURBO_ON ? 22 : u.energy ? 18 : 12) : 5;
       const ph = Math.floor((t * sp + u.phase) / Math.PI); if (ph !== u.stepPh) { u.stepPh = ph; SND.foot(u.running, TURBO_ON); } } } catch (e) {}
@@ -4671,3 +4695,4 @@ worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpd
     setTimeout(() => down(0), 1500); }
   else if (location.hash === '#directo') { document.body.classList.remove('intro'); enterDirecto(); }   // 📺 straight to the track, no opening from space
   else startIntro(); });
+

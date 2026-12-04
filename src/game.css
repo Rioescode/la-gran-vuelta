@@ -706,3 +706,22 @@
   @keyframes nglow { 50% { box-shadow:0 0 24px rgba(140,210,255,1); } }
   /* 🔎 PRUEBA mundo 3D: names of the cities when you get close */
   .lbl.cityTag { font:900 12px "Arial Black", sans-serif; padding:2px 8px; background:#fff; color:#1A0A10; transform:translateY(-14px); opacity:.95; }
+/* 🌎 the button to choose / change your country, at the end of the PAÍSES table (also when the phone shows only the top 3) */
+#board #list li.ccChg:nth-child(n) { display:block !important; padding:6px 0 2px; border:0; background:none; }
+#list li.ccChg button { width:100%; font:900 12px/1 inherit; padding:9px 10px; border-radius:10px; border:2px solid #1A0A10; background:#FFD23F; color:#1A0A10; cursor:pointer; }
+#ccAsk .cc button.on { outline:3px solid #F2741E; }
+/* 🔎 no title: the search bar goes where "LA GRAN VUELTA" was, and the line with en vivo / jugaron hoy / corredores goes under it */
+#top h1 { display:none !important; }
+@media (min-width: 761px) {
+  #search { left:16px; right:auto; top:12px; transform:none; width:330px; }
+  #sugg { left:16px; right:auto; transform:none; width:330px; }
+  #top { top:58px; left:16px; right:auto; text-align:left; }
+}
+@media (max-width: 760px) {
+  #search { top:7px; left:8px; right:98px; width:auto; transform:none; }
+  #sugg { left:8px; right:98px; width:auto; transform:none; }
+  #top { top:52px; }
+  #top p { font-size:10.5px !important; }
+}
+@media (min-width: 761px) { #rcol { display:none !important; } }   /* (phone-only column: on the computer it sat hidden behind the old title) */
+@media (min-width: 761px) { #vNoche { left:362px !important; right:auto !important; top:8px !important; } #top { top:62px; } }   /* 👻 the Fantasma chip next to the search bar */
