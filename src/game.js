@@ -2073,8 +2073,8 @@ async function openTramo() {
 // buildings in a city, dirt and cacti in the desert, wood by the beach, a bridge over the sea) — your real runner seen
 // from behind, and cones, puddles, hurdles, cans and water bottles as 3D objects. One WebGL canvas, built once and reused.
 var T3 = null;
-function tramoBuild() {
-  const box = document.getElementById('tramo');
+function tramoBuild(boxEl) {
+  const box = boxEl || document.getElementById('tramo');
   const ren = new THREE.WebGLRenderer({ antialias: true });
   ren.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 2));
   Object.assign(ren.domElement.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', pointerEvents: 'none' });
@@ -2245,9 +2245,9 @@ function t3Stride(g, d, air) {
   if (u.tail) u.tail.rotation.x = 0.3 + Math.abs(a) * 0.4;
   return a;
 }
-function tramoWorld(r, special) {
-  if (!T3) T3 = tramoBuild();
-  const T = T3, km = kmNow(r) % LAP, sea = liftAt(lonOf(km)) > 0.5, zone = biome(km);
+function tramoWorld(r, special, TT) {
+  if (!TT && !T3) T3 = tramoBuild();
+  const T = TT || T3, km = kmNow(r) % LAP, sea = liftAt(lonOf(km)) > 0.5 || (!!TT && biome(km) === 'mar'), zone = biome(km);   // (the on-foot view is seen from space, where the sea detail isn't loaded: the stretch of ocean says it)
   const city = !sea && PLACES.some(([k, n]) => !/OCÉANO|MAR |BAHÍA|ISLA|ATOLÓN/.test(n) && Math.min(Math.abs(km - k), LAP - Math.abs(km - k)) < 20);
   T.look = sea ? 'puente' : city ? 'ciudad' : zone;
   const TRACK = { ciudad: [0x5B5F69, 0x50545E], desierto: [0xD98A4E, 0xC97C44], puente: [0x9AA3B0, 0x8D96A3], caribe: [0xC98F5A, 0xB98250], pacifico: [0xC98F5A, 0xB98250] }[T.look] || [0xF2654A, 0xE95A40];
@@ -2404,10 +2404,11 @@ function tramoFrame(T, G) {
   g.rotation.z = G.stumble > 0 ? Math.sin(G.stumble * 18) * 0.25 : 0; g.rotation.x = G.stumble > 0 ? 0.25 : G.rocket > 0 ? -0.3 : -0.08;
   // camera: behind and above, following the lane a little
   const sp = Math.max(0, (G.speed || 15) - 15), sh = Math.max(0, G.shake || 0), jx = (Math.random() - 0.5) * sh * 0.9, jy = (Math.random() - 0.5) * sh * 0.6;
+  if (T.camFn) T.camFn(T, now); else {
   const fov = (T.H > T.W ? 72 : 56) + sp * 0.55; if (Math.abs(T.cam.fov - fov) > 0.05) { T.cam.fov = fov; T.cam.updateProjectionMatrix(); }   // faster = wider view
   const tilt = (G.lane - G.lx) * 0.06;                                                  // leans into a lane change
   T.cam.position.set(x * 0.6 + jx, (T.H > T.W ? 5.0 : 3.9) + jy, T.H > T.W ? 9.0 : 7.0);
-  T.cam.lookAt(x * 0.8 + jx * 0.5, 1.1, -12); T.cam.rotation.z += tilt;
+  T.cam.lookAt(x * 0.8 + jx * 0.5, 1.1, -12); T.cam.rotation.z += tilt; }
   for (const q of T.rivals) if (q.g.visible) { t3V.set(q.x, 2.7, q.z).project(T.cam); q.sx = (t3V.x + 1) / 2; q.sy = (1 - t3V.y) / 2; }
   for (const k of Object.keys(T.ghosts)) T.ghosts[k].visible = false;
   for (const k of Object.keys(G.ghosts || {})) { const gh = G.ghosts[k]; if (!gh) continue; const m = T.ghosts[k] || (T.ghosts[k] = T.newGhost(gh.col || 0xffffff)); m.visible = false; gh.show = false;
@@ -4520,6 +4521,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 const clock = new THREE.Clock(), WP = new THREE.Vector3(), NEAR = { t: 0, listT: -1, frame: 0, set: new Set(), list: [] }; let odoT = 0, frameN = 0, poolT = 0;
 renderer.setAnimationLoop(() => {
   if (TR.on) { clock.getDelta(); return; }                              // ⚡ the turbo stretch is on screen: the globe rests
+  if (pistaTick()) { clock.getDelta(); return; }                         // 🏃 the race on foot is on screen instead of space: the globe rests
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
   // from far away the runners grow so they can be seen; close up they go back to their real size
   if (replay) stepReplay();
@@ -5146,3 +5148,63 @@ async function openRace() {
 window.__more = [['race', '🏁', 'Carrera del día', 'Controla a tu monito y gánale a los mejores de hoy'], ...(window.__more || [])];
 { const prev = window.__hubGo; window.__hubGo = (id) => (id === 'race' ? openRace() : prev && prev(id)); }
 window.openRace = openRace;
+
+// ---------------------------------------------------------------- 🏃 LA PISTA: instead of space, the race seen on foot
+// (creator, 2026-12-04) Opening the page shows the leading pack running on a 3D track (same engine and scenery as the stretch
+// game, the landscape of the place where the leader is), each one with their @ and km; tap one to go and watch them on the globe.
+// «🌎 VER LA TIERRA» goes back to space; «🏃 VER LA PISTA» (in space) comes back here.
+var PISTA = { off: false, on: false, T: null, box: null, crowd: [], key: '', d: 0, last: 0, keyT: 0 };
+const PISTA_N = PHONE ? 14 : 20;
+function pistaMake() {
+  const box = document.createElement('div'); box.id = 'pista';
+  box.innerHTML = '<div class="ptags"></div><div class="phead"><b>🏃 ASÍ VAN LOS PRIMEROS</b><span class="pwhere"></span></div><button class="pearth">🌎 VER LA TIERRA</button>';
+  renderer.domElement.after(box); PISTA.box = box;
+  box.querySelector('.pearth').onclick = () => { PISTA.off = true; };   // (only for this visit: opening the page again starts on the track)
+  const back = document.createElement('button'); back.id = 'pistaBack'; back.textContent = '🏃 VER LA PISTA'; document.body.appendChild(back);
+  back.onclick = () => { PISTA.off = false; };
+  PISTA.T = tramoBuild(box);
+  addEventListener('resize', () => PISTA.on && PISTA.T.resize(innerWidth, innerHeight));
+}
+function pistaCrowd() {
+  const T = PISTA.T, top = RUN.slice(0, PISTA_N), lead = top[0]; if (!lead) return;
+  PISTA.key = top.map((r) => r.user).join(','); PISTA.keyT = performance.now();
+  tramoWorld(lead, nightNow ? 'noche' : '', T);
+  T.rivals.forEach((q) => T.sc.remove(q.g)); T.rivals = []; T.runner.visible = false;
+  PISTA.crowd.forEach((q) => { T.sc.remove(q.g); q.tag.remove(); }); PISTA.crowd = [];
+  const tags = PISTA.box.querySelector('.ptags'); let z = -14; const k0 = kmNow(lead);
+  top.forEach((r, i) => {
+    if (i) z -= 4.5 + Math.min(4, Math.log1p(Math.max(0, kmNow(top[i - 1]) - kmNow(r))) * 0.9);   // bigger gap in km = farther back
+    const g = t3Runner(r); T.sc.add(g); const lane = [2, 1, 3, 0, 4][i % 5];
+    const tag = document.createElement('div'); tag.className = 'ptag' + (i === 0 ? ' lead' : '') + (r.user === me ? ' me' : '');
+    tag.innerHTML = `${i === 0 ? '👑 ' : i + 1 + 'º '}@${escH(r.user)}<small>${fmt(Math.round(kmNow(r)))} km${isRunning(r) ? '' : ' · 😴'}</small>`;
+    tag.onclick = () => { PISTA.off = true; stopTour(); select(r.user); setMode('run'); updateWatch(); };
+    tags.appendChild(tag);
+    PISTA.crowd.push({ g, tag, r, x: (lane - 2) * 2.2 + (hash(r.user, 21) - 0.5) * 0.8, z0: z, ph: hash(r.user, 22) * 6.28, run: isRunning(r) }); });
+  PISTA.box.querySelector('.pwhere').textContent = `📍 ${placeAt(k0)} · ${fmt(Math.round(k0))} km`;
+  // camera: slides along the pack, from the leader to the last one and back, a little to the side and above
+  const back = z;
+  T.camFn = (T, now) => { const u = 0.5 - 0.5 * Math.cos(now * 0.09), cz = 8 + (back + 4) * u, sx = Math.sin(now * 0.13) * 5;
+    const fov = T.H > T.W ? 70 : 52; if (Math.abs(T.cam.fov - fov) > 0.05) { T.cam.fov = fov; T.cam.updateProjectionMatrix(); }
+    T.cam.position.set(sx, T.H > T.W ? 7.5 : 6, cz); T.cam.lookAt(sx * 0.3, 1.0, cz - 26); };
+}
+function pistaTick() {
+  const sp = typeof RUN !== 'undefined' && RUN.length > 0 && inSpace() && !document.body.classList.contains('directo'), want = sp && !PISTA.off;
+  const bk = document.getElementById('pistaBack'); if (bk) { const s = sp && PISTA.off ? 'block' : 'none'; if (bk.style.display !== s) bk.style.display = s; }   // (only in space: never over a runner's card)
+  if (!want) { if (PISTA.on) { PISTA.on = false; PISTA.box.style.display = 'none'; labels.domElement.style.display = ''; document.body.classList.remove('pista'); } return false; }
+  if (!PISTA.box) pistaMake();
+  if (!PISTA.on) { PISTA.on = true; PISTA.box.style.display = 'block'; labels.domElement.style.display = 'none'; document.body.classList.add('pista'); PISTA.T.resize(innerWidth, innerHeight); PISTA.key = ''; }
+  const now = performance.now(), dt = Math.min(0.05, (now - (PISTA.last || now)) / 1000); PISTA.last = now;
+  if (now - (PISTA.lookT || 0) > 4000) { PISTA.lookT = now; const k = kmNow(RUN[0]) % LAP;          // (the map may still be loading the first time: the landscape catches up)
+    if (PISTA.T && PISTA.T.look && (liftAt(lonOf(k)) > 0.5 || biome(k) === 'mar') !== (PISTA.T.look === 'puente')) PISTA.key = ''; }
+  if (!PISTA.key || (now - PISTA.keyT > 30000 && RUN.slice(0, PISTA_N).map((r) => r.user).join(',') !== PISTA.key)) pistaCrowd();
+  const T = PISTA.T, t = now / 1000; PISTA.d += 15 * dt;
+  for (const q of PISTA.crowd) {                                   // each one runs at their own rhythm, overtaking a little back and forth
+    const z = q.z0 + Math.sin(t * 0.35 + q.ph) * 1.6;
+    q.g.position.set(q.x + Math.sin(t * 0.21 + q.ph) * 0.4, 0, z); t3Stride(q.g, PISTA.d * (q.run ? 1 : 0.55) + q.ph * 3, false);
+    q.g.position.y = Math.abs(Math.sin(PISTA.d * 0.75 + q.ph * 3)) * 0.07; }
+  tramoFrame(T, { dist: PISTA.d, items: [], ghosts: {}, t: -1, y: 0, lane: 2, lx: 2, speed: 15, done: true });
+  for (const q of PISTA.crowd) { t3V.set(q.g.position.x, 2.9, q.g.position.z).project(T.cam);
+    const far = T.cam.position.z - q.g.position.z, vis = t3V.z < 1 && Math.abs(t3V.x) < 1.1 && Math.abs(t3V.y) < 1.1 && far > 2 && far < 48, el = q.tag.style;   // (only the ones near the camera: far away they would pile up)
+    el.display = vis ? 'block' : 'none'; if (vis) { el.left = Math.max(75, Math.min(innerWidth - 75, (t3V.x + 1) / 2 * innerWidth)) + 'px'; el.top = ((1 - t3V.y) / 2 * 100) + '%'; el.zIndex = String(1000 - Math.round(far)); el.opacity = String(Math.min(1, (48 - far) / 12)); el.fontSize = Math.round(Math.max(9, 14 - far * 0.1)) + 'px'; } }
+  return true;
+}

@@ -787,3 +787,20 @@ body.m-run #vNoche, body.m-route #vNoche, body.m-tv #vNoche { display:none !impo
 #raceP b.up { color:#1E9E4A; } #raceP b.dn { color:#D8343A; } #raceP .p6x { border:0; background:none; font-size:14px; cursor:pointer; padding:2px 4px; }
 #raceP .p6big { font:900 17px "Arial Black", sans-serif; margin:10px 0; } #raceP .ebtn.big { width:100%; margin-top:6px; }
 #raceP .rb { max-height:70vh; overflow-y:auto; } #raceP .rb .ebtn.big { font-size:18px; padding:12px; background:#7CFF6A; }
+
+/* 🏃 LA PISTA: the race on foot instead of space (under all the buttons, over the globe) */
+#pista { position:fixed; inset:0; display:none; background:#5BB8F5; overflow:hidden; }
+#pista canvas { pointer-events:none; }
+#pista .ptags { position:absolute; inset:0; pointer-events:none; }
+#pista .ptag { position:absolute; transform:translate(-50%,-100%); pointer-events:auto; cursor:pointer; white-space:nowrap; text-align:center;
+  font:900 12px "Arial Black", sans-serif; color:#fff; background:rgba(26,10,16,.72); padding:3px 8px 2px; border-radius:9px; line-height:1.15; }
+#pista .ptag small { display:block; font:bold 10px Verdana, sans-serif; color:#FFE08A; }
+#pista .ptag.lead { background:#FFD23F; color:#1A0A10; } #pista .ptag.lead small { color:#5A3A00; }
+#pista .ptag.me { background:#2F7BE0; }
+#pista .phead { position:absolute; left:12px; top:150px; text-align:left; pointer-events:none; color:#fff;
+  font:900 15px "Arial Black", sans-serif; text-shadow:0 2px 0 #1A0A10, 0 0 8px rgba(0,0,0,.5); white-space:nowrap; }
+#pista .phead span { display:block; font:bold 12px Verdana, sans-serif; }
+@media (max-width: 760px) { #pista .phead { top:146px; } body.pista #vNoche { top:200px !important; } }
+#pista .pearth, #pistaBack { position:absolute; right:12px; bottom:150px; font:900 12px "Arial Black", sans-serif; color:#1A0A10; background:#fff;
+  border:3px solid #1A0A10; border-radius:20px; padding:7px 12px; cursor:pointer; box-shadow:0 3px 0 #1A0A10; }
+#pistaBack { position:fixed; display:none; z-index:20; }
