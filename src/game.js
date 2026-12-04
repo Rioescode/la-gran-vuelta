@@ -1006,7 +1006,7 @@ function awayReport(show = true) {
       <button id="awatch" class="ebtn">🏃 VER MI CORREDOR</button>`;
     $('away').style.display = 'block';
     $('ax').onclick = () => ($('away').style.display = 'none');
-    $('awatch').onclick = () => { $('away').style.display = 'none'; select(me); setMode('run'); updateWatch(); };
+    $('awatch').onclick = () => { $('away').style.display = 'none'; select(me); setMode('run'); if (live) live.smooth = false; updateWatch(); };   // (straight to your runner, no trip through space)
   }
   save(); setInterval(save, 60e3); addEventListener('visibilitychange', save);
 }
@@ -3168,7 +3168,9 @@ function densest() {
 document.getElementById('airGo').onclick = () => { stopTour(); if (live && live.g) select(live.g.userData.r.user); setMode('run'); updateWatch(); };   // 👟 see how they really run
 document.getElementById('qLead').onclick = () => goAerial(RUN[0].user);            // the same chase shot as on foot, from the air
 document.getElementById('qPack').onclick = () => (window.__hubGo && window.__hubGo('race'));   // 🏁 CARRERA DEL DÍA (took the place of «ver donde hay más»)
-document.getElementById('qMe').onclick = () => { if (me && RUN.some((r) => r.user === me)) { select(me); setMode('run'); updateWatch(); } };
+document.getElementById('qMe').onclick = () => { if (!me || !RUN.some((r) => r.user === me)) return;
+  if (inSpace()) { PISTA.off = false; PISTA.tourReq = true; return; }                  // on the track (or in space): the run down the track to you
+  select(me); setMode('run'); if (live) live.smooth = false; updateWatch(); };   // (creator, 2026-12-04: straight to your runner, without the trip up to space and down through the clouds)   // (creator, 2026-12-04: straight to your runner, without the trip up to space and down through the clouds)
 setInterval(() => document.body.classList.toggle('has-me', !!(me && RUN.some((r) => r.user === me))), 2000);
 // 🔄 look back / look ahead while watching them run (a quick turn of the camera, staying on the track)
 function setLookLabel(back) { document.body.classList.toggle('lookback', back); document.getElementById('lookBtn').textContent = back ? '🔄 VER HACIA ADELANTE' : '🔄 VER QUIÉN VIENE ATRÁS'; }
@@ -5165,31 +5167,44 @@ function pistaMake() {
   PISTA.T = tramoBuild(box);
   addEventListener('resize', () => PISTA.on && PISTA.T.resize(innerWidth, innerHeight));
 }
-function pistaCrowd() {
-  const T = PISTA.T, top = RUN.slice(0, PISTA_N), lead = top[0]; if (!lead) return;
-  PISTA.key = top.map((r) => r.user).join(','); PISTA.keyT = performance.now();
-  T.calm = true; tramoWorld(lead, nightNow ? 'noche' : '', T);
+function pistaCrowd(list, at) {
+  const T = PISTA.T, top = list || RUN.slice(0, PISTA_N), lead = top[0]; if (!lead) return;
+  PISTA.key = list ? 'tour' : top.map((r) => r.user).join(','); PISTA.keyT = performance.now();
+  T.calm = true; tramoWorld(at || lead, nightNow ? 'noche' : '', T);
   T.rivals.forEach((q) => T.sc.remove(q.g)); T.rivals = []; T.runner.visible = false;
   (T.signs || []).forEach((s) => T.sc.remove(s.g)); T.signs = [];                                   // 🎨 like «ver correr»: open sky and sea, a far horizon, soft colours, no crowd
   if (!nightNow) { T.skyMat.uniforms.top.value.set(0x5E9BE0); T.skyMat.uniforms.hor.value.set(0xEAF3FB); T.sc.fog.color.set(0xEAF3FB); }
   T.sc.fog.near = 120; T.sc.fog.far = 420; T.cam.far = 900; T.cam.updateProjectionMatrix();
   if (T.look === 'puente') T.land.material.color.set(0x4F9BE2);
   PISTA.crowd.forEach((q) => { T.sc.remove(q.g); q.tag.remove(); }); PISTA.crowd = [];
-  const tags = PISTA.box.querySelector('.ptags'); let z = -14; const k0 = kmNow(lead);
+  const tags = PISTA.box.querySelector('.ptags'); let z = -14; const k0 = kmNow(at || lead);
   top.forEach((r, i) => {
-    if (i) z -= 4.5 + Math.min(4, Math.log1p(Math.max(0, kmNow(top[i - 1]) - kmNow(r))) * 0.9);   // bigger gap in km = farther back
+    const rk = RUN.indexOf(r);
+    if (i) z -= 4.5 + Math.min(4, Math.log1p(Math.max(0, kmNow(top[i - 1]) - kmNow(r))) * 0.9) + (rk - RUN.indexOf(top[i - 1]) > 1 ? 14 : 0);   // bigger gap in km = farther back (and a stretch of empty road where places are skipped)
     const g = t3Runner(r); T.sc.add(g); const lane = [2, 1, 3, 0, 4][i % 5];
-    const tag = document.createElement('div'); tag.className = 'ptag' + (i === 0 ? ' lead' : '') + (r.user === me ? ' me' : '');
-    tag.innerHTML = `${i === 0 ? '👑 ' : i + 1 + 'º '}@${escH(r.user)}<small>${fmt(Math.round(kmNow(r)))} km${isRunning(r) ? '' : ' · 😴'}</small>`;
+    const tag = document.createElement('div'); tag.className = 'ptag' + (rk === 0 ? ' lead' : '') + (r.user === me ? ' me' : '');
+    tag.innerHTML = `${rk === 0 ? '👑 ' : rk + 1 + 'º '}@${escH(r.user)}<small>${fmt(Math.round(kmNow(r)))} km${isRunning(r) ? '' : ' · 😴'}</small>`;
     tag.onclick = () => { PISTA.off = true; stopTour(); select(r.user); setMode('run'); updateWatch(); };
     tags.appendChild(tag);
     PISTA.crowd.push({ g, tag, r, x: (lane - 2) * 2.2 + (hash(r.user, 21) - 0.5) * 0.8, z0: z, ph: hash(r.user, 22) * 6.28, run: isRunning(r) }); });
   PISTA.box.querySelector('.pwhere').textContent = `📍 ${placeAt(k0)} · ${fmt(Math.round(k0))} km`;
+  PISTA.box.querySelector('.phead b').textContent = list ? '🏃 VAMOS POR TU CORREDOR…' : '🏃 ASÍ VAN LOS PRIMEROS';
   // camera: slides along the pack, from the leader to the last one and back, a little to the side and above
   const back = z;
-  T.camFn = (T, now) => { const u = 0.5 - 0.5 * Math.cos(now * 0.09), cz = 10 + (back + 6) * u, sw = Math.sin(now * 0.05) * 1.5;   // (from behind and to one side, a little high: the road runs off diagonally)
+  T.camFn = (T, now) => { const u = 0.5 - 0.5 * Math.cos(now * 0.09), sw = Math.sin(now * 0.05) * 1.5; let cz = 10 + (back + 6) * u;
+    const R_ = PISTA.tour; if (R_) { const k = Math.min(1, (now - R_.t0) / R_.dur), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; cz = R_.z0 + 10 + (R_.z1 - R_.z0) * e; }   // 🏃 the trip to your runner: down the track past everyone   // (from behind and to one side, a little high: the road runs off diagonally)
     const fov = T.H > T.W ? 62 : 48; if (Math.abs(T.cam.fov - fov) > 0.05) { T.cam.fov = fov; T.cam.updateProjectionMatrix(); }
-    T.cam.position.set(-3.5 + sw, T.H > T.W ? 8 : 6.5, cz); T.cam.lookAt(9, -0.5, cz - 42); };
+    T.cam.position.set(3.5 + sw, T.H > T.W ? 8 : 6.5, cz); T.cam.lookAt(-1.2, 0.4, cz - 40); };   // (same height, aimed at the runners on the track; the sea stays at the side)
+}
+// 🏃 «VER MI CORREDOR» from the track (creator, 2026-12-04): a quick run down the track from the leader, past the ones ahead
+// of you, until it reaches you (with the few just behind you in sight), then it watches you run — no trip out to space
+function pistaTour() {
+  const i = RUN.findIndex((r) => r.user === me); if (i < 0) return false;
+  const seen = new Set(), list = [], add = (r) => { if (r && !seen.has(r.user)) { seen.add(r.user); list.push(r); } };
+  RUN.slice(0, Math.min(5, i)).forEach(add); RUN.slice(Math.max(0, i - 6), i + 4).forEach(add);
+  pistaCrowd(list, RUN[i]); const mq = PISTA.crowd.find((q) => q.r.user === me); if (!mq) return false;
+  PISTA.tour = { t0: performance.now() / 1000, z0: PISTA.crowd[0].z0, z1: mq.z0, dur: Math.min(7, 2.5 + Math.abs(mq.z0 - PISTA.crowd[0].z0) / 40) };
+  return true;
 }
 function pistaTick() {
   const sp = typeof RUN !== 'undefined' && RUN.length > 0 && inSpace() && !document.body.classList.contains('directo'), want = sp && !PISTA.off;
@@ -5200,7 +5215,10 @@ function pistaTick() {
   const now = performance.now(), dt = Math.min(0.05, (now - (PISTA.last || now)) / 1000); PISTA.last = now;
   if (now - (PISTA.lookT || 0) > 4000) { PISTA.lookT = now; const k = kmNow(RUN[0]) % LAP;          // (the map may still be loading the first time: the landscape catches up)
     if (PISTA.T && PISTA.T.look && (liftAt(lonOf(k)) > 0.5 || biome(k) === 'mar') !== (PISTA.T.look === 'puente')) PISTA.key = ''; }
-  if (!PISTA.key || (now - PISTA.keyT > 30000 && RUN.slice(0, PISTA_N).map((r) => r.user).join(',') !== PISTA.key)) pistaCrowd();
+  if (PISTA.tourReq) { PISTA.tourReq = false; pistaTour(); }
+  if (PISTA.tour && now / 1000 > PISTA.tour.t0 + PISTA.tour.dur + 1.2) {          // arrived: straight down to watch your runner, without leaving the planet
+    PISTA.tour = null; PISTA.key = ''; select(me); setMode('run'); if (live) live.smooth = false; updateWatch(); }
+  if (!PISTA.tour && (!PISTA.key || (now - PISTA.keyT > 30000 && RUN.slice(0, PISTA_N).map((r) => r.user).join(',') !== PISTA.key))) pistaCrowd();
   const T = PISTA.T, t = now / 1000; PISTA.d += 15 * dt;
   for (const q of PISTA.crowd) {                                   // each one runs at their own rhythm, overtaking a little back and forth
     const z = q.z0 + Math.sin(t * 0.35 + q.ph) * 1.6;

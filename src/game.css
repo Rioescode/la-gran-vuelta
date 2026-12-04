@@ -804,3 +804,6 @@ body.m-run #vNoche, body.m-route #vNoche, body.m-tv #vNoche { display:none !impo
 #pista .pearth, #pistaBack { position:absolute; right:12px; bottom:150px; font:900 12px "Arial Black", sans-serif; color:#1A0A10; background:#fff;
   border:3px solid #1A0A10; border-radius:20px; padding:7px 12px; cursor:pointer; box-shadow:0 3px 0 #1A0A10; }
 #pistaBack { position:fixed; display:none; z-index:20; }
+
+#pista .pearth { z-index:2000; }
+@media (max-width: 760px) { #pista .pearth { bottom:auto; top:345px; } }
