@@ -885,3 +885,16 @@ body.m-run #vNoche, body.m-route #vNoche, body.m-tv #vNoche { display:none !impo
 @media (max-width: 760px) { #top p#sub { flex-wrap:nowrap; gap:4px; padding:0 6px !important; } #sub .spill { font-size:10px !important; padding:2px 6px; } }
 @media (min-width: 761px) { #top p#sub { justify-content:flex-start; } }
 @media (max-width: 760px) { #top p#sub { gap:3px; padding:0 4px !important; } #sub .spill { padding:1px 5px; border-width:1.5px; font-size:9.5px !important; } #sub .spill.live i { width:6px; height:6px; } }
+/* 📱 phone header with room to breathe: search · IR · 🔊 · ☰ apart, and the en vivo / corredores line lower and bigger */
+@media (max-width: 760px) {
+  body > #menuBtn, #menuBtn { right:8px; top:8px; width:42px; height:40px; }
+  body > #sndBtn { right:60px; top:8px; width:42px; height:40px; }
+  #search { top:8px; right:114px; gap:9px; }
+  #sugg { right:114px; }
+  #top { top:62px; }
+  #top p#sub { gap:6px !important; padding:0 8px !important; }
+  #sub .spill { font-size:10.5px !important; padding:3px 8px !important; border-width:2px !important; }
+  #sub .spill.live i { width:7px; height:7px; }
+}
+@media (max-width: 760px) { body:not(.cardOpen) #board { margin-top:14px; } #rcol { margin-top:14px; } }
+@media (max-width: 400px) { #top p#sub { gap:4px !important; padding:0 4px !important; } #sub .spill { font-size:9.5px !important; padding:2px 6px !important; } }
