@@ -843,7 +843,7 @@ function dressUp(g) {
   u.arms = [-1, 1].map((sd) => { const p = new THREE.Group(); p.position.set(sd * .5, .37, 0);
     const arm = outline(new THREE.Mesh(ARM_GEO, toon(u.skin)), 1.15); arm.position.set(sd * .06, -.32, 0); p.add(arm);
     const sl = new THREE.Mesh(SLEEVE_GEO, toon(u.shirt)); sl.position.y = -.04; p.add(sl); B.add(p); (u.sleeves || (u.sleeves = [])).push(sl); return p; });
-  u.legs.forEach((l) => { const sh = outline(new THREE.Mesh(SHOE_GEO, toon(0xffffff)), 1.12); sh.position.set(0, -.3, .1); sh.scale.set(1, .6, 1.45); l.add(sh); });
+  u.shoes = u.legs.map((l) => { const sh = outline(new THREE.Mesh(SHOE_GEO, toon(0xffffff)), 1.12); sh.position.set(0, -.3, .1); sh.scale.set(1, .6, 1.45); l.add(sh); return sh; });
   const shorts = new THREE.Mesh(SHORTS_GEO, toon(h(31) < .5 ? 0x2A2F6A : 0x1A1A22, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   shorts.position.y = -.4; B.add(shorts);
   for (const [z, ry] of [[.53, 0], [-.53, Math.PI]]) { const b = new THREE.Mesh(BIB_GEO, bibFor(u.r.pos)); b.position.set(0, .1, z); b.rotation.y = ry; B.add(b); }
@@ -4330,13 +4330,21 @@ setTimeout(ccWorld, 4500); setInterval(ccWorld, 60000);
 
 // ---------------------------------------------------------------- 🎨 PERSONALIZA TU CORREDOR: shirt, hat, trail and flag, unlocked by playing
 var LOOKS = null, LOOK_DRAFT = null, LK = { cans: 0 };
-const LOOK_C = { rojo: 0xFF5A5A, azul: 0x4FA3EC, verde: 0x7CFF6A, morado: 0xB48CE8, naranja: 0xF29A4A, rosa: 0xF27A9A, negro: 0x2A2A33, oro: 0xFFD23F };
+const LOOK_C = { rojo: 0xFF5A5A, azul: 0x4FA3EC, verde: 0x7CFF6A, morado: 0xB48CE8, naranja: 0xF29A4A, rosa: 0xF27A9A, negro: 0x2A2A33, oro: 0xFFD23F, turquesa: 0x2EC4C4, arena: 0xE8C98A };
+// 👟 shoes: colour, and the special ones change shape (boots, flippers) or burn
+const SHOE_C = { rojos: 0xFF4040, azules: 0x3E7BEA, negros: 0x22222A, neon: 0x9CFF2E, dorados: 0xFFD23F, botas: 0x8A5A2E, aletas: 0x1FB5E8, fuego: 0xFF5A1F };
 const LOOK_CAT = {
   s: [['auto', '🎲 La mía'], ['rojo', 'Roja'], ['azul', 'Azul'], ['verde', 'Verde'], ['morado', 'Morada', { cans: 3 }], ['naranja', 'Naranja', { cans: 3 }],
-    ['rosa', 'Rosa', { cans: 10 }], ['negro', 'Negra', { cans: 10 }], ['oro', 'Dorada', { medal: 1 }]],
+    ['rosa', 'Rosa', { cans: 10 }], ['negro', 'Negra', { cans: 10 }], ['oro', 'Dorada', { medal: 1 }], ['turquesa', 'Turquesa', { place: 'PUERTO RICO' }], ['arena', 'Arena', { place: 'MAURITANIA' }]],
   c: [['auto', '🙂 La mía'], ['sorpresa', '🎲 Sorpresa', { hrs: 3 }], ['gato', '🐱 Gato', { hrs: 3 }], ['perro', '🐶 Perro', { hrs: 5 }], ['rana', '🐸 Rana', { hrs: 8 }],
     ['panda', '🐼 Panda', { hrs: 12 }], ['robot', '🤖 Robot', { hrs: 18 }], ['zorro', '🦊 Zorro', { hrs: 25 }], ['alien', '👽 Alien', { hrs: 35 }], ['calabaza', '🎃 Calabaza', { hrs: 45 }],
-    ['calavera', '💀 Calavera', { hrs: 60 }], ['unicornio', '🦄 Unicornio', { hrs: 75 }], ['dragon', '🐲 Dragón', { hrs: 100 }]],
+    ['calavera', '💀 Calavera', { hrs: 60 }], ['unicornio', '🦄 Unicornio', { hrs: 75 }], ['dragon', '🐲 Dragón', { hrs: 100 }],
+    ['luchador', '🎭 Luchador', { place: 'VERACRUZ' }], ['mono', '🐵 Mono', { place: 'LA HABANA' }], ['tiburon', '🦈 Tiburón', { place: 'OCÉANO ATLÁNTICO' }], ['pulpo', '🐙 Pulpo', { place: 'PUERTO RICO' }],
+    ['leon', '🦁 León', { place: 'MAURITANIA' }], ['pinguino', '🐧 Pingüino', { mis: 3 }], ['oso', '🐻 Oso', { tramo: 10 }], ['astronauta', '🧑‍🚀 Astronauta', { hrs: 200 }]],
+  r: [['nada', '— Nada'], ['rayas', '🦓 Rayas', { tramo: 3 }], ['mochila', '🎒 Mochila', { hrs: 40 }], ['bufanda', '🧣 Bufanda', { place: 'MÉRIDA' }], ['salvavidas', '🛟 Chaleco salvavidas', { place: 'OCÉANO ATLÁNTICO' }],
+    ['capa', '🦸 Capa de héroe', { mis: 5 }], ['alas', '🪽 Alas', { hrs: 150 }]],
+  z: [['auto', '👟 Blancos'], ['rojos', '❤️ Rojos', { hrs: 5 }], ['azules', '💙 Azules', { tramo: 1 }], ['negros', '🖤 Negros', { cans: 3 }], ['neon', '💚 Neón', { mis: 1 }],
+    ['botas', '🥾 Botas', { place: 'MÉRIDA' }], ['aletas', '🤿 Aletas de buzo', { place: 'OCÉANO ATLÁNTICO' }], ['dorados', '✨ Dorados', { medal: 1 }], ['fuego', '🔥 De fuego', { tramo: 15 }]],
   h: [['auto', '🎲 El mío'], ['nada', '🙂 Nada'], ['gorra', '🧢 Gorra'], ['cinta', '🎽 Cinta', { cans: 3 }], ['sombrero', '🤠 Sombrero', { racha: 1 }], ['aureola', '😇 Aureola', { fant: 1 }], ['corona', '👑 Corona', { king: 1 }]],
   t: [['nada', '— Sin estela'], ['chispas', '⚡ Chispas', { cans: 5 }], ['fuego', '🔥 Fuego', { medal: 1 }], ['arcoiris', '🌈 Arcoíris', { cans: 15 }], ['estrellas', '⭐ Estrellas', { flash: 1 }]],
   p: [['nada', '— Sin mascota'], ['pollito', '🐥 Pollito', { hrs: 10 }], ['perro', '🐶 Perrito', { hrs: 25 }], ['gato', '🐱 Gatito', { hrs: 50 }], ['dragon', '🐲 Dragoncito', { hrs: 120 }]],
@@ -4360,13 +4368,15 @@ function buildPet(id) {
     for (let i = 0; i < 3; i++) M(cone(0.06, 0.14), 0xFFD23F, 0, 0.72 - i * 0.12, -0.05 - i * 0.16); }
   g.scale.setScalar(1.1); return g;
 }
-const REQ_TXT = (q) => (q.hrs ? `⏱️ ${q.hrs} h corriendo` : q.cans ? `🥫 ${q.cans} latas` : q.medal ? '🏅 una medalla' : q.racha ? '🔥 racha de 7 días' : q.fant ? '👻 vencer al Fantasma' : q.king ? '👑 rey del día' : q.flash ? '⚡ podio relámpago o 30 latas' : '');
+const placeKm = (n) => (PLACES.find((p) => p[1] === n) || [1e9])[0];
+const placeTxt = (n) => n.charAt(0) + n.slice(1).toLowerCase().replace(/ (\S)/g, (m, c) => ' ' + c.toUpperCase());
+const REQ_TXT = (q) => (q.place ? `🌎 llegar a ${placeTxt(q.place)}` : q.mis ? `🎯 misiones completas ${q.mis} ${q.mis === 1 ? 'día' : 'días'}` : q.tramo ? `🏃 ${q.tramo} tramos turbo` : q.hrs ? `⏱️ ${q.hrs} h corriendo` : q.cans ? `🥫 ${q.cans} latas` : q.medal ? '🏅 una medalla' : q.racha ? '🔥 racha de 7 días' : q.fant ? '👻 vencer al Fantasma' : q.king ? '👑 rey del día' : q.flash ? '⚡ podio relámpago o 30 latas' : '');
 // ⏱️ hours this runner has really run (the whole race), for the heads
 function runH(r) { if (!r) return 0; if (!r.segs) return (r.km || 0) / 40; const now = nowMin(); return r.segs.reduce((a, g) => a + (g[2] === 0 ? 0 : Math.max(0, Math.min(g[1], now) - g[0])), 0) / 60; }
 // 🎲 sorpresa: a different head every day, among the ones this runner has unlocked (the same for everyone who looks)
 function headKind(r, L) {
   const c = L && L.c && L.c !== 'auto' ? L.c : null; if (!c) return null;
-  const h = runH(r), ok = (id) => { const q = (LOOK_CAT.c.find((x) => x[0] === id) || [])[2]; return !q || h >= q.hrs; };
+  const h = runH(r), ok = (id) => { const q = (LOOK_CAT.c.find((x) => x[0] === id) || [])[2]; return !q || !q.hrs || h >= q.hrs; };   // (country, mission and tramo heads: checked when saved)
   if (c !== 'sorpresa') return ok(c) ? c : null;
   const all = LOOK_CAT.c.filter(([id, , q]) => q && id !== 'sorpresa' && h >= q.hrs).map((x) => x[0]);
   return all.length ? all[Math.floor(hash(r.user, 900 + Math.floor((Date.now() - 6 * 3600e3) / 86400e3) % 997) * all.length)] : null;
@@ -4410,6 +4420,19 @@ function applyLook(g) {
     for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, k = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 8), toon(c)); k.position.set(Math.sin(a) * 0.42, 0.24, Math.cos(a) * 0.42); cr.add(k);
       const gem = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: [0xFF3D5A, 0x3EC4B4, 0x4FA3EC][i % 3] })); gem.position.set(Math.sin(a) * 0.45, 0, Math.cos(a) * 0.45); cr.add(gem); } }
   if (hat === 'aureola') { const h = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.055, 8, 28), new THREE.MeshBasicMaterial({ color: 0xFFF27A })); h.rotation.x = Math.PI / 2; h.position.y = HC + 1.0; add(h); }
+  // 👟 shoes (only on runners already dressed up close) and 🧥 outfit pieces hung on the torso, so they bounce with it
+  (u.shoes || []).forEach((s) => { s.material.color.setHex(SHOE_C[L.z] || 0xffffff); s.scale.set(1, L.z === 'botas' ? 1.05 : .6, L.z === 'aletas' ? 2.1 : 1.45);
+    s.position.set(0, L.z === 'botas' ? -.22 : -.3, L.z === 'aletas' ? .25 : .1); });
+  if (L.z === 'fuego' && u.shoes) u.shoes.forEach((s) => { const f = new THREE.Mesh(new THREE.ConeGeometry(.12, .4, 8), new THREE.MeshBasicMaterial({ color: 0xFFB01F, transparent: true, opacity: .85 }));
+    f.position.set(0, .2, -.35); f.rotation.x = -1.2; s.parent.add(f); u.lookObj.push(f); });
+  const B = u.body, onB = (o) => { B.add(o); u.lookObj.push(o); return o; }, BM = (geo, col, x, y, z) => { const m = outline(new THREE.Mesh(geo, toon(col)), 1.05); m.position.set(x, y, z); return onB(m); };
+  if (B && L.r === 'rayas') for (const y of [-.25, .05, .35]) { const s = new THREE.Mesh(new THREE.TorusGeometry(.505, .05, 6, 28), toon(0xFFFFFF)); s.rotation.x = Math.PI / 2; s.position.y = y; onB(s); }
+  if (B && L.r === 'mochila') { BM(new THREE.BoxGeometry(.6, .7, .3), 0xF2741E, 0, .1, -.6); BM(new THREE.BoxGeometry(.42, .25, .12), 0xFFD23F, 0, -.05, -.78); }
+  if (B && L.r === 'bufanda') { const s = BM(new THREE.TorusGeometry(.36, .12, 8, 20), 0xE8243C, 0, .72, 0); s.rotation.x = Math.PI / 2; const e = BM(new THREE.BoxGeometry(.18, .5, .08), 0xE8243C, .2, .45, -.42); e.rotation.x = .4; }
+  if (B && L.r === 'salvavidas') { const v = BM(new THREE.CylinderGeometry(.56, .56, .62, 18, 1, true), 0xFF7A1F, 0, .1, 0); v.material.side = THREE.DoubleSide;
+    for (const y of [-.1, .25]) { const s = new THREE.Mesh(new THREE.TorusGeometry(.565, .03, 6, 26), toon(0xF4F6FA)); s.rotation.x = Math.PI / 2; s.position.y = y; onB(s); } }
+  if (B && L.r === 'capa') { const c = BM(new THREE.PlaneGeometry(1.0, 1.25), 0xE8243C, 0, -.05, -.56); c.material.side = THREE.DoubleSide; c.rotation.x = .18; u.cape = c; }
+  if (B && L.r === 'alas') for (const sd of [-1, 1]) { const w = BM(new THREE.SphereGeometry(.42, 12, 8), 0xFFFFFF, sd * .42, .3, -.55); w.scale.set(1.3, .75, .18); w.rotation.z = sd * .5; }
   if (L.t && TRAIL_COLS[L.t]) { const tr = new THREE.Group(), cols = TRAIL_COLS[L.t];
     for (let i = 0; i < 7; i++) tr.add(new THREE.Mesh(L.t === 'estrellas' ? STAR_GEO : TRAIL_GEO, trailMat(cols[i % cols.length])));
     tr.children.forEach((m, j) => m.position.set(0, 1.1 + Y, -0.5 - j * 0.35)); add(tr); u.trail = tr; }
@@ -4419,7 +4442,8 @@ function applyLook(g) {
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42), new THREE.MeshBasicMaterial({ map: flagTex(cc), side: THREE.DoubleSide })); fl.position.set(-0.62 - 0.32, 2.3 + Y, -0.3); fl.rotation.y = 0.3; add(fl); }
   g.traverse((m) => (m.userData.runner = g));
 }
-const HEAD_COL = { gato: 0xF2A54A, perro: 0xC98F5A, rana: 0x6FD25A, panda: 0xFFFFFF, zorro: 0xF2741E, alien: 0x8BE06A, calabaza: 0xF28A1E, calavera: 0xF4F1E6, unicornio: 0xFFFFFF, dragon: 0x3EC46A };
+const HEAD_COL = { gato: 0xF2A54A, perro: 0xC98F5A, rana: 0x6FD25A, panda: 0xFFFFFF, zorro: 0xF2741E, alien: 0x8BE06A, calabaza: 0xF28A1E, calavera: 0xF4F1E6, unicornio: 0xFFFFFF, dragon: 0x3EC46A,
+  luchador: 0xE8243C, mono: 0x8A5A3A, tiburon: 0x7F9BB5, pulpo: 0xB46CE8, leon: 0xF2B23E, pinguino: 0x22262E, oso: 0x9A6A44, astronauta: 0xF4F6FA };
 function buildHead(hk, add, HC, u) {
   const M = (geo, col, x, y, z, ol) => { const m = new THREE.Mesh(geo, col === 'ink' ? new THREE.MeshBasicMaterial({ color: 0x1A0A10 }) : toon(col)); if (ol) outline(m, ol); m.position.set(x, HC + y, z); add(m); return m; };
   const ball = (r) => new THREE.SphereGeometry(r, 14, 10), cone = (r, h) => new THREE.ConeGeometry(r, h, 10);
@@ -4465,6 +4489,32 @@ function buildHead(hk, add, HC, u) {
     for (let i = 0; i < 3; i++) { const sp = M(new THREE.TorusGeometry(.085 - i * .02, .012, 4, 12), 0xF2A51E, 0, .55 + i * .14, .16 + i * .05); sp.rotation.x = Math.PI / 2 + .35; }
     ears(0xFFFFFF, 0xF7A8C0, .3, .36);
     [0xFF4FA3, 0xB48CE8, 0x4FA3EC, 0x7CFF6A].forEach((c, i) => M(ball(.17), c, 0, .45 - i * .26, -.55 - i * .04, 1.06)); }
+  if (hk === 'luchador') {                                            // 🎭 a wrestler's mask: white eye and mouth holes, gold trim
+    for (const sd of [-1, 1]) { const e = M(ball(.2), 0xFFFFFF, sd * .23, .02, .5); e.scale.set(1.2, .9, .4); e.rotation.z = sd * .35;
+      const t = M(new THREE.TorusGeometry(.2, .025, 6, 18), 0xFFD23F, sd * .23, .02, .56); t.scale.set(1.2, .9, 1); t.rotation.z = sd * .35; }
+    const mo = M(ball(.17), 0xFFFFFF, 0, -.3, .5); mo.scale.set(1.1, .7, .4);
+    const st = M(new THREE.BoxGeometry(.1, .7, .05), 0xFFD23F, 0, .35, .48); st.rotation.x = -.5; }
+  if (hk === 'mono') { for (const sd of [-1, 1]) { const e = M(ball(.18), 0xE8B48A, sd * .66, .02, 0, 1.08); e.scale.set(.5, 1, 1); }
+    const f = M(ball(.3), 0xF2C9A0, 0, -.22, .42); f.scale.set(1.3, .8, .7); M(ball(.04), 'ink', -.07, -.16, .62); M(ball(.04), 'ink', .07, -.16, .62);
+    const mo = M(new THREE.TorusGeometry(.12, .02, 6, 14, Math.PI), 'ink', 0, -.3, .62); mo.rotation.z = Math.PI; }
+  if (hk === 'tiburon') { const fin = M(cone(.22, .55), HEAD_COL.tiburon, 0, .65, -.1, 1.1); fin.rotation.x = -.35; fin.scale.z = .35;
+    const b = M(ball(.45), 0xFFFFFF, 0, -.3, .3); b.scale.set(1.05, .55, .7);
+    for (let i = -3; i <= 3; i++) { const t = M(cone(.045, .1), 0xFFFFFF, i * .08, -.27, .62); t.rotation.x = Math.PI; } }
+  if (hk === 'pulpo') { u.head.scale.set(1.05, 1.15, 1.05);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, t = M(new THREE.CapsuleGeometry(.08, .35, 3, 8), HEAD_COL.pulpo, Math.sin(a) * .5, -.55, Math.cos(a) * .45, 1.1); t.rotation.set(Math.cos(a) * .6, 0, -Math.sin(a) * .6); }
+    for (const sd of [-1, 1]) M(ball(.07), 0xF7A8E0, sd * .3, .35, .5); }
+  if (hk === 'leon') { for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, m = M(ball(.26), 0xC4621E, Math.cos(a) * .66, Math.sin(a) * .66, -.12, 1.06); m.scale.z = .6; }
+    const sn = M(ball(.24), 0xFFE8B8, 0, -.2, .48); sn.scale.set(1.2, .8, .7); M(ball(.07), 'ink', 0, -.1, .66); }
+  if (hk === 'pinguino') { const f = M(ball(.5), 0xFFFFFF, 0, -.08, .2); f.scale.set(1, .95, .85);
+    const bk = M(cone(.1, .24), 0xFFA21F, 0, -.12, .7); bk.rotation.x = Math.PI / 2; }
+  if (hk === 'oso') { for (const sd of [-1, 1]) { M(ball(.2), HEAD_COL.oso, sd * .45, .5, -.05, 1.08); M(ball(.1), 0xE8C49A, sd * .45, .5, .06); }
+    const sn = M(ball(.24), 0xE8C49A, 0, -.2, .46); sn.scale.set(1.1, .8, .7); M(ball(.08), 'ink', 0, -.12, .64); }
+  if (hk === 'astronauta') {                                          // 🧑‍🚀 a glass helmet over your own face
+    hideEyes(); M(ball(.8), 0xF4F6FA, 0, .02, 0, 1.04);
+    const vz = M(ball(.5), 0x1E2A4A, 0, .02, .58); vz.scale.set(1.15, .82, .55); vz.material = new THREE.MeshBasicMaterial({ color: 0x23305A });
+    const sh = M(ball(.12), 0xFFFFFF, -.2, .16, .86); sh.scale.set(1, .5, .4); sh.material = new THREE.MeshBasicMaterial({ color: 0xBFE8FF });
+    for (const sd of [-1, 1]) M(new THREE.CylinderGeometry(.14, .14, .12, 14), 0xFFB01F, sd * .8, .02, 0).rotation.z = Math.PI / 2;
+    const an = M(new THREE.CylinderGeometry(.025, .025, .4, 6), 0x8A8F99, .35, .9, 0); an.rotation.z = -.2; M(ball(.07), 0xFF4040, .39, 1.1, 0).material = new THREE.MeshBasicMaterial({ color: 0xFF4040 }); }
   if (hk === 'dragon') { for (const sd of [-1, 1]) { const h = M(cone(.11, .5), 0xFFF1C8, sd * .3, .55, -.15, 1.1); h.rotation.set(-.5, 0, -sd * .3);
       M(ball(.05), 'ink', sd * .1, -.08, .82); }
     const sn = M(ball(.32), HEAD_COL.dragon, 0, -.18, .45, 1.06); sn.scale.set(1.05, .7, 1);
@@ -4480,22 +4530,24 @@ async function loadLooks() { if (!ONLINE) return; try { const j = await rpc('lgv
 setTimeout(loadLooks, 3500); setInterval(loadLooks, 600000);
 function lookStats() {
   const r = RUN.find((x) => x.user === me);
-  return { hrs: runH(r), cans: LK.cans || 0, medal: medalsOf(me).length, racha: RM[me.toLowerCase()] || 0, fant: r ? beatFant(r) : false, king: (window.LGV.kings || []).some((q) => q[1] === me),
+  return { hrs: runH(r), km: r ? kmNow(r) : 0, mis: LK.mis || 0, tramo: LK.tramos || 0, cans: LK.cans || 0, medal: medalsOf(me).length, racha: RM[me.toLowerCase()] || 0, fant: r ? beatFant(r) : false, king: (window.LGV.kings || []).some((q) => q[1] === me),
     flash: flashPast().some(([a, b]) => b <= nowMin() && flashRank(a, b).slice(0, 3).some((q) => q[0] === me)) };
 }
-const lookOk = (q, st) => !q || (q.hrs ? st.hrs >= q.hrs : q.cans ? st.cans >= q.cans : q.medal ? st.medal > 0 : q.racha ? st.racha > 0 : q.fant ? st.fant : q.king ? st.king : q.flash ? st.flash || st.cans >= 30 : true);
+const lookOk = (q, st) => !q || (q.place ? st.km >= placeKm(q.place) : q.mis ? st.mis >= q.mis : q.tramo ? st.tramo >= q.tramo : q.hrs ? st.hrs >= q.hrs : q.cans ? st.cans >= q.cans : q.medal ? st.medal > 0 : q.racha ? st.racha > 0 : q.fant ? st.fant : q.king ? st.king : q.flash ? st.flash || st.cans >= 30 : true);
 function lookPreview() {
   const r = RUN.find((x) => x.user === me); if (!r) return;
   try { const { c } = snap3d([r], false); document.getElementById('lkImg').src = c.toDataURL('image/png'); } catch (e) { console.error('look', e); }
 }
 function lookRender() {
   const st = lookStats(), D = LOOK_DRAFT, cc = ccOf(me);
-  const sec = (k, title) => `<h3>${title}</h3><div class="opts">${LOOK_CAT[k].map(([id, t, q]) => { const ok = lookOk(q, st), col = k === 's' && LOOK_C[id];
-    return `<button data-k="${k}" data-v="${id}" class="${(D[k] || (k === 't' || k === 'p' ? 'nada' : 'auto')) === id ? 'on' : ''}" ${ok ? '' : 'disabled'}>${col ? `<i style="background:#${col.toString(16).padStart(6, '0')}"></i>` : ''}${t}${ok ? '' : `<small>🔒 ${REQ_TXT(q)}</small>`}</button>`; }).join('')}</div>`;
+  const sec = (k, title) => `<h3>${title}</h3><div class="opts">${LOOK_CAT[k].map(([id, t, q]) => { const ok = lookOk(q, st), col = (k === 's' && LOOK_C[id]) || (k === 'z' && SHOE_C[id]);
+    return `<button data-k="${k}" data-v="${id}" class="${(D[k] || (k === 't' || k === 'p' || k === 'r' ? 'nada' : 'auto')) === id ? 'on' : ''}" ${ok ? '' : 'disabled'}>${col ? `<i style="background:#${col.toString(16).padStart(6, '0')}"></i>` : ''}${t}${ok ? '' : `<small>🔒 ${REQ_TXT(q)}</small>`}</button>`; }).join('')}</div>`;
   const nx = LOOK_CAT.c.find(([, , q]) => q && q.hrs > st.hrs);
-  document.getElementById('lkBody').innerHTML = `<p class="small">Llevas <b>⏱️ ${Math.floor(st.hrs)} h corriendo</b> · <b>🥫 ${st.cans} latas</b> · 🏅 ${st.medal} medallas. Juega para desbloquear más.</p>`
+  const all = ['c', 's', 'h', 'r', 'z', 't', 'p'].flatMap((k) => LOOK_CAT[k].filter((x) => x[2])), got = all.filter((x) => lookOk(x[2], st)).length;
+  document.getElementById('lkBody').innerHTML = `<p class="small">Llevas <b>⏱️ ${Math.floor(st.hrs)} h corriendo</b> · <b>🌎 ${fmt(st.km)} km</b> · <b>🎯 ${st.mis} días de misiones</b> · <b>🏃 ${st.tramo} tramos</b> · <b>🥫 ${st.cans} latas</b> · 🏅 ${st.medal} medallas.</p>
+    <p class="small">🔓 <b>${got} de ${all.length}</b> cosas desbloqueadas. Cada país al que llegas, cada hora, cada misión y cada tramo turbo abre más.</p>`
     + sec('c', '🐱 Cabeza') + (nx ? `<p class="small">⏱️ Te faltan <b>${Math.ceil(nx[2].hrs - st.hrs)} h corriendo</b> para ${nx[1]}. Cada comentario = 1 hora.</p>` : '<p class="small">🐲 ¡Tienes todas las cabezas!</p>')
-    + sec('s', '👕 Playera') + sec('h', '🧢 Gorro') + sec('t', '✨ Estela (se ve cuando corres)') + (PETS_ON ? sec('p', '🐾 Mascota (corre a tu lado)') : '')
+    + sec('s', '👕 Playera') + sec('r', '🧥 Ropa') + sec('z', '👟 Tenis') + sec('h', '🧢 Gorro') + sec('t', '✨ Estela (se ve cuando corres)') + (PETS_ON ? sec('p', '🐾 Mascota (corre a tu lado)') : '')
     + `<h3>🏳️ Bandera</h3><div class="opts">${cc && cc !== 'XX' ? `<button data-k="f" data-v="1" class="${D.f ? 'on' : ''}">${flagOf(cc)} Llevar mi bandera</button><button data-k="f" data-v="0" class="${D.f ? '' : 'on'}">Sin bandera</button>`
       : '<button data-cc="1">🌎 Elegir mi país</button>'}${cc && cc !== 'XX' ? `<button data-cc="1">🌎 Cambiar mi país</button>` : ''}</div>`;
   document.querySelectorAll('#lkBody [data-k]').forEach((b) => (b.onclick = () => { LOOK_DRAFT = { ...LOOK_DRAFT, [b.dataset.k]: b.dataset.k === 'f' ? b.dataset.v === '1' : b.dataset.v }; lookRender(); lookPreview(); }));
@@ -4504,7 +4556,8 @@ function lookRender() {
 async function openLook() {
   if (!me || !token) { toast('🔒 Para personalizar tu corredor primero verifica tu @', 4500); return; }
   if (!RUN.find((x) => x.user === me)) { toast('Tu corredor aún no aparece en la carrera: comenta en el último video', 4500); return; }
-  try { const j = await rpc('lgv_my_look', { p_token: token }); LK.cans = (j && j.cans) || 0; LOOK_DRAFT = { s: 'auto', c: 'auto', h: 'auto', t: 'nada', f: false, p: 'nada', ...((j && j.look) || {}) }; }
+  try { const j = await rpc('lgv_my_look', { p_token: token }); LK.cans = (j && j.cans) || 0; LK.mis = (j && j.mis) || 0; LK.tramos = (j && j.tramos) || 0;
+    LOOK_DRAFT = { s: 'auto', c: 'auto', h: 'auto', t: 'nada', f: false, p: 'nada', r: 'nada', z: 'auto', ...((j && j.look) || {}) }; }
   catch (e) { toast('🎨 ' + soon(e, 'Personalizar tu corredor'), 4500); return; }
   lookRender(); lookPreview(); document.getElementById('look').style.display = 'grid';
 }
@@ -4524,6 +4577,7 @@ window.__hubGo = (id) => { if (id === 'pais') { boardMode = 'pais'; document.que
 if (location.hash === '#p4demo') window.__p4 = { setCC: (m) => { CCMAP = m; renderBoard(); CCW.key = ''; return ccWorld(); }, ccw: () => [Object.keys(CCW.shapes || {}).join(','), Object.keys(CCW.labels).join(','), !!CCW.mesh, CCW.mesh && CCW.mesh.parent === globe, globe.children.filter((c) => c.isMesh).length, (() => { const d = CCW.cv.getContext('2d').getImageData(0, 0, CCW.cv.width, CCW.cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 400) if (d[i]) n++; return n; })()].join(' / '), country: openCountry, table: countryTable,
   look: (user, L) => { LOOKS = LOOKS || {}; LOOKS[user.toLowerCase()] = L; const g = runners.find((x) => x.userData.r.user === user); dressUp(g); applyLook(g); return !!g.userData.lookObj.length; },
   snap: (user) => { const r = RUN.find((x) => x.user === user); return snap3d([r], false).c.toDataURL('image/png'); },
+  menu: (lk) => { LK.mis = lk.mis || 0; LK.tramos = lk.tramos || 0; LK.cans = lk.cans || 0; LOOK_DRAFT = { s: 'auto', c: 'auto', h: 'auto', t: 'nada', f: false, p: 'nada', r: 'nada', z: 'auto' }; lookRender(); document.getElementById('look').style.display = 'grid'; return document.getElementById('lkBody').innerText.slice(0, 900); },
   mode: (m) => { boardMode = m; renderBoard(); return document.getElementById('list').innerText.slice(0, 300); } };
 
 if (location.hash === '#p3demo') window.__p3 = { flash: openFlash, hall: openHall, res: openResumen, dir: enterDirecto, hub: openHub, fant: () => [fantKm(), RUN.filter((r) => kmNow(r) < fantKm()).length],
