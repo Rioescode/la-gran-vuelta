@@ -571,6 +571,13 @@ def standings(src, since, exclude, store, full=False):
         per[u]  # a verified player with energy but no comments yet also runs
         stamps[u].append((int(t), int(float(h) * HOUR)))
         bonus_h[u] += float(h)
+    # 🎁 gifts from the creator (gifts.json): {"u": "@", "a": epoch, "h": hours} = hours in the tank from that moment;
+    # {"u", "a", "b", "x"} = a speed window (x 3 = a free 🚀 sprint)
+    gifts = json.loads((HERE / "gifts.json").read_text(encoding="utf-8")) if (HERE / "gifts.json").exists() else []
+    for gf in gifts:
+        if "h" in gf:
+            u = next((k for k in per if k.lower() == gf["u"].lower()), gf["u"])
+            stamps[u].append((int(gf["a"]), int(float(gf["h"]) * HOUR))); bonus_h[u] += float(gf["h"])
     sprints = defaultdict(list)   # 🚀 sprints asked for on the website
     if not isinstance(store, MemoryStore):
         try:
@@ -588,6 +595,9 @@ def standings(src, since, exclude, store, full=False):
                 energy[u.lower()].append((int(a), int(b), x))
         except SystemExit as e:   # energizantes.sql not run yet
             print(f"Energizantes: no se pudieron leer ({e})")
+    for gf in gifts:
+        if "x" in gf:
+            energy[gf["u"].lower()].append((int(gf["a"]), int(gf["b"]), float(gf["x"])))
     now = time.time()
     # ❤️ / 📤 community boosts: turbo windows for the km, and +1 hour for every runner already in the race
     boosts = update_boosts(src, posts, now, save=not isinstance(store, MemoryStore))

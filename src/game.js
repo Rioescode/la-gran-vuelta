@@ -82,7 +82,13 @@ const tankLeft = (r) => (r.segs ? r.segs.reduce((m, g) => m + (g[2] === 0 ? 0 : 
 const isRunning = (r) => (r.noche ? nocheOn() : tankLeft(r) > 0 && !frozenAt(r));
 // 🚀 SPRINT: burn 50 hours of the tank to run 1 hour at 120 km/h (once a day, Mexico City time)
 const SPRINT_H = 50, SPRINT_KMH = 120;
-const sprintNow = (r, t = nowMin()) => (r.segs ? r.segs.find((g) => g[2] >= 3 && t >= g[0] && t < g[1]) || null : null);
+// a boost can come in pieces (the bot splits it where other bonuses start): join the touching pieces of the same kind
+const joinAt = (r, i, ok) => { const S = r.segs; let a = S[i][0], e = S[i][1];
+  for (let k = i - 1; k >= 0 && ok(S[k]) && S[k][1] >= a - 0.01; k--) a = S[k][0];
+  for (let k = i + 1; k < S.length && ok(S[k]) && S[k][0] <= e + 0.01; k++) e = S[k][1];
+  return [a, e, S[i][2]]; };
+const isSprintSeg = (g) => g[2] >= 3;
+const sprintNow = (r, t = nowMin()) => { if (!r.segs) return null; const i = r.segs.findIndex((g) => isSprintSeg(g) && t >= g[0] && t < g[1]); return i < 0 ? null : joinAt(r, i, isSprintSeg); };
 const cdmxDay = (min) => new Date(min * 60000 - 6 * 3600000).toISOString().slice(0, 10);
 const sprintToday = (r) => !!(r.segs && r.segs.some((g) => g[2] >= 3 && cdmxDay(g[0]) === cdmxDay(nowMin())));
 // 👻 escape powers that night (same as ig_sync.py / noche_fantasma.sql): tramo turbo ≈120 km/h, cans 100 km/h, sprint 25 h (2 that night)
@@ -1681,12 +1687,28 @@ async function doSprint() {
   const b = document.getElementById('sprintBtn'); b.disabled = true; b.textContent = '🚀 Encendiendo…';
   try { await rpc('lgv_sprint', { p_token: token }); }
   catch (e) { toast('🚀 ' + (/schema cache/.test(e.message) ? 'El sprint se activa muy pronto' : e.message), 4500); sprintBtn(r); return; }
-  const t = nowMin(), segs = r.segs, last = segs[segs.length - 1];    // on the globe right away (the bot makes it official within 10 min)
-  last[1] -= (cost - 1) * 60; const a = last[0], e = last[1]; segs.pop();
-  if (t > a) segs.push([a, t]); segs.push([t, t + 60, 3]); if (e > t + 60) segs.push([t + 60, e]);
+  const t = nowMin(); sprintLocal(r, t, cost); pendAdd({ k: 's', u: r.user, t, cost });   // on the globe right away (the bot makes it official within 10 min)
   sprintNews.seen.add(r.user + '|' + Math.round(t));
   toast(`🚀 ¡SPRINT! Quemaste ${cost} horas: 1 hora a ${SPRINT_KMH} km/h`, 5000);
   select(r.user);
+}
+function sprintLocal(r, t, cost) {
+  const segs = r.segs; if (!segs || !segs.length) return; const last = segs[segs.length - 1];
+  last[1] -= (cost - 1) * 60; const a = last[0], e = last[1]; segs.pop();
+  if (t > a) segs.push([a, t]); segs.push([t, t + 60, 3]); if (e > t + 60) segs.push([t + 60, e]);
+}
+// ⏳ what you just used (sprint, can, bonus) lives only on this page until the bot makes it official (every ~10 min).
+// It's kept in the browser so a data refresh, closing the app or a reload doesn't wipe it off your runner meanwhile.
+const PEND_KEY = 'lgv_pend';
+const pendList = () => { try { return JSON.parse(localStorage.getItem(PEND_KEY) || '[]'); } catch (e) { return []; } };
+const botAt = () => { const t = Date.parse(window.LGV.updated || ''); return isNaN(t) ? 0 : t / 60000; };
+function pendAdd(p) { const L = pendList(); L.push({ ...p, at: nowMin() }); try { localStorage.setItem(PEND_KEY, JSON.stringify(L.slice(-30))); } catch (e) {} }
+function pendApply() {   // after new data: put back what the bot hasn't counted yet; forget what it already has (or anything over 40 min old)
+  const keep = pendList().filter((p) => nowMin() - p.at < 40 && botAt() < p.at + 2);
+  try { localStorage.setItem(PEND_KEY, JSON.stringify(keep)); } catch (e) {}
+  for (const p of keep) { const r = RUN.find((x) => x.user === p.u); if (!r || !r.segs) continue;
+    if (p.k === 's' && !sprintNow(r, p.t + 0.5)) sprintLocal(r, p.t, p.cost);
+    if (p.k === 'b' && !(r.segs.some((g) => g[2] >= p.x && g[0] <= p.a + 0.5 && g[1] >= p.b - 0.5))) applyBoostLocal(r, p.a, p.b, p.x); }
 }
 // 🚀 news: who is sprinting right now (once per sprint)
 function sprintNews(show) {
@@ -1713,7 +1735,8 @@ if (location.hash === '#sprintdemo') window.__sprint = () => { RUN.slice(0, 7).f
 setTimeout(sprintNews, 9000);
 // ⚡ ENERGIZADO (latas y tramo turbo): 60 km/h instead of 40 while running, without using hours. Stretches [s, e, 1.5].
 const ENERGY_X = 1.5;
-const energyNow = (r, t = nowMin()) => (r.segs ? r.segs.find((g) => g[2] && g[2] < 3 && t >= g[0] && t < g[1]) || null : null);
+const energyNow = (r, t = nowMin()) => { if (!r.segs) return null; const i = r.segs.findIndex((g) => g[2] && g[2] < 3 && t >= g[0] && t < g[1]);
+  if (i < 0) return null; const x = r.segs[i][2]; return joinAt(r, i, (g) => g[2] === x); };
 function applyBoostLocal(r, a, b, x = ENERGY_X) {          // the same as energize() in ig_sync.py, in minutes
   if (!r.segs) return; const out = [];
   for (const g of r.segs) { if (g[2] === 0) { out.push(g); continue; } const [s0, e0] = g, gx = g[2] || 1, lo = Math.max(s0, a), hi = Math.min(e0, b);
@@ -1744,7 +1767,8 @@ function renderCans(r) {
 async function useCan() {
   const r = RUN.find((x) => x.user === me); if (!r || !token) return;
   if (!isRunning(r)) return toast('🚶 Vas caminando: la lata solo sirve con horas en el tanque. ¡Comenta para llenarlo!', 5000);
-  try { const j = await rpc('lgv_can_use', { p_token: token }); applyBoostLocal(r, j.start / 60, j.end / 60, nocheOn(j.start / 60) ? NOCHE_X.lata : ENERGY_X); }
+  try { const j = await rpc('lgv_can_use', { p_token: token }), x = nocheOn(j.start / 60) ? NOCHE_X.lata : ENERGY_X;
+    applyBoostLocal(r, j.start / 60, j.end / 60, x); pendAdd({ k: 'b', u: r.user, a: j.start / 60, b: j.end / 60, x, what: 'lata' }); }
   catch (e) { return toast('⚡ ' + (/schema cache/.test(e.message) ? 'Las latas se activan muy pronto' : e.message), 4500); }
   toast(`⚡ ¡Glup! 30 minutos a ${canKmh()} km/h`, 4500); await loadEN(); select(r.user);
 }
@@ -1775,7 +1799,30 @@ document.getElementById('playBtn').onclick = () => {
 const G = (i) => document.getElementById(i);
 const soon = (e, what) => (/schema cache|Could not find/.test(e.message) ? `${what} se activa muy pronto` : e.message);
 const energyEnd = (r) => Math.max(nowMin(), ...(r.segs || []).filter((g) => g[2] && g[2] < 3).map((g) => g[1]));
-function giveLocal(user, mins) { const r = RUN.find((x) => x.user.toLowerCase() === user.toLowerCase()); if (!r || !mins) return; const a = energyEnd(r); applyBoostLocal(r, a, a + mins); }
+function giveLocal(user, mins) { const r = RUN.find((x) => x.user.toLowerCase() === user.toLowerCase()); if (!r || !mins) return; const a = energyEnd(r); applyBoostLocal(r, a, a + mins);
+  pendAdd({ k: 'b', u: r.user, a, b: a + mins, x: ENERGY_X }); }
+// 📋 MI REGISTRO: everything your runner used in the last 2 days (from the official data + what's still on its way) and whether it was fulfilled
+const KINDS = [[3, '🚀 Sprint', 120], [2.9, '👻 Tramo turbo de la noche', 120], [2.4, '👻 Lata de la noche', 100], [1.4, '⚡ Energía (lata, tramo turbo o ánimos)', 60], [1.1, '🏁 Bonus por rebasar', 45], [0, '👻 Congelado por el Fantasma', 0]];
+const kindOf = (x) => KINDS.find((k) => (x === 0 ? k[0] === 0 : x >= k[0] && k[0] > 0));
+function openLog() {
+  const r = me && RUN.find((x) => x.user === me); if (!r) return;
+  const now = nowMin(), from = now - 48 * 60, rows = [], S = r.segs || [], P = pendList().filter((p) => p.u === r.user);
+  for (let i = 0; i < S.length; i++) { const g = S[i]; if (g.length < 3 || g[1] < from) continue; const k = kindOf(g[2]); if (!k) continue;
+    const prev = rows[rows.length - 1]; if (prev && prev.k === k && g[0] <= prev.b + 0.01) { prev.b = g[1]; continue; }
+    rows.push({ k, a: g[0], b: g[1] }); }
+  const hm = (m) => new Date(m * 60000).toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: 'numeric', minute: '2-digit' });
+  const day = (m) => (cdmxDay(m) === cdmxDay(now) ? 'hoy' : cdmxDay(m) === cdmxDay(now - 1440) ? 'ayer' : 'antier');
+  const dur = (m) => (m >= 90 ? fmtLeft(m) : Math.round(m) + ' min');
+  const html = rows.reverse().map((w) => { const pend = P.some((p) => (p.k === 's' ? Math.abs(p.t - w.a) < 2 : Math.abs(p.a - w.a) < 2));
+    const st = w.b <= now ? `✅ Cumplido · ${dur(w.b - w.a)} completos` : w.a <= now ? `▶️ En curso · quedan ${dur(w.b - now)}` : `🕒 Empieza ${day(w.a)} ${hm(w.a)}`;
+    return `<div class="lr"><b>${w.k[1]}${w.k[2] ? ` · ${w.k[2]} km/h` : ''}</b><small>${day(w.a)} ${hm(w.a)} → ${hm(w.b)}</small><i>${st}${pend ? '<br>⏳ el bot lo confirma en unos minutos (ya cuenta)' : ''}</i></div>`; }).join('');
+  let box = G('logCard'); if (!box) { box = document.createElement('div'); box.id = 'logCard'; box.className = 'chip'; document.body.appendChild(box); }
+  box.innerHTML = `<span class="sx">✕</span><div class="sh">📋 MI REGISTRO · @${escH(r.user)}</div>
+    <p>Lo que usaste en los últimos 2 días y si se cumplió. Aunque cierres la app o comentes, lo que activaste sigue corriendo.</p>
+    <div class="ll">${html || '<p><b>Todavía no has usado nada</b> en los últimos 2 días: sprint, latas, tramo turbo…</p>'}</div>
+    <p class="small">⛽ En el tanque: ${fmtLeft(tankLeft(r))}</p>`;
+  box.style.display = 'block'; box.querySelector('.sx').onclick = () => (box.style.display = 'none');
+}
 
 // 👏 ANIMAR: on someone else's card. They get 5 min at 60 km/h, you get 1 min. 10 a day.
 var DAY = null, TOP = null, WEEK = null, MIS = null, RACHA = null, RM = {};
@@ -3017,7 +3064,7 @@ async function pullData() { try {
   for (const k of ['kings', 'latest', 'source']) if (d[k] !== undefined) window.LGV[k] = d[k];
   if (d.medals) { for (const k of Object.keys(MEDALS)) delete MEDALS[k]; Object.assign(MEDALS, d.medals); }
   if (d.boosts) { Object.assign(BOOSTS, d.boosts); TURBOS.splice(0, TURBOS.length, ...(d.boosts.turbos || [])); TURBOS.sort((p, q) => p[0] - q[0]); }
-  window.LGV.updated = d.updated;
+  window.LGV.updated = d.updated; pendApply();
   rerank(); renderBoard(); document.getElementById('sub').textContent = subTxt();
   checkPhotos();
 } catch (e) {} }
@@ -3513,6 +3560,8 @@ $('ix').onclick = () => ($('ideas').style.display = 'none');
 $('ideas').onclick = (e) => { if (e.target.id === 'ideas') $('ideas').style.display = 'none'; };
 $('myLink').onclick = (e) => { e.stopPropagation(); copyMyLink(); };
 $('sprintBtn').onclick = (e) => { e.stopPropagation(); doSprint(); };
+$('logBtn').onclick = (e) => { e.stopPropagation(); openLog(); };
+pendApply();
 // 🎮 phone right column (watching them run): sprint, energy, play the turbo stretch, look back
 $('qSprint').onclick = (e) => { e.stopPropagation(); doSprint(); };
 $('qEnergy').onclick = (e) => { e.stopPropagation(); $('vEnergy').click(); };
@@ -5194,7 +5243,7 @@ function pistaCrowd(list, at) {
   T.camFn = (T, now) => { const u = 0.5 - 0.5 * Math.cos(now * 0.09), sw = Math.sin(now * 0.05) * 1.5; let cz = 10 + (back + 6) * u;
     const R_ = PISTA.tour; if (R_) { const k = Math.min(1, (now - R_.t0) / R_.dur), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; cz = R_.z0 + 10 + (R_.z1 - R_.z0) * e; }   // 🏃 the trip to your runner: down the track past everyone   // (from behind and to one side, a little high: the road runs off diagonally)
     const fov = T.H > T.W ? 62 : 48; if (Math.abs(T.cam.fov - fov) > 0.05) { T.cam.fov = fov; T.cam.updateProjectionMatrix(); }
-    T.cam.position.set(3.5 + sw, T.H > T.W ? 8 : 6.5, cz); T.cam.lookAt(-1.2, 0.4, cz - 40); };   // (same height, aimed at the runners on the track; the sea stays at the side)
+    T.cam.position.set(1.4 + sw * 0.5, T.H > T.W ? 8 : 6.5, cz); T.cam.lookAt(-0.6, 0.4, cz - 34); };   // (closer to the middle of the track, so the runners stay in the shot)   // (same height, aimed at the runners on the track; the sea stays at the side)
 }
 // 🏃 «VER MI CORREDOR» from the track (creator, 2026-12-04): a quick run down the track from the leader, past the ones ahead
 // of you, until it reaches you (with the few just behind you in sight), then it watches you run — no trip out to space
