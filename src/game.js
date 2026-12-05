@@ -948,13 +948,35 @@ function stormTick(ts) { requestAnimationFrame(stormTick); if (document.hidden) 
   if (now > STORM.next) { STORM.next = now + 9000 + Math.random() * 14000; stormBolt(); }
   if (now - STORM.gustAt > 28000 + Math.random() * 20000) { STORM.gustAt = now; try { SND.ui.gust(); } catch (e) {} } }
 requestAnimationFrame(stormTick);
-function spook() { try { const el = document.createElement('img'); el.src = 'fantasma.png'; el.className = 'spook'; const ltr = Math.random() < 0.5, near = Math.random() < 0.3;
+// 👻 a little cartoon ghost drawn in SVG: wavy tail, blinking eyes, "oooh" mouth and waving arms (SMIL, works on phones too)
+const SPOOK_SVG = `<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
+ <g><animateTransform attributeName="transform" type="rotate" values="-14 60 60;6 60 60;-14 60 60" dur="1.1s" repeatCount="indefinite"/>
+  <ellipse cx="16" cy="78" rx="11" ry="17" fill="#EAF8FF" stroke="#8FDCFF" stroke-width="4"/></g>
+ <g><animateTransform attributeName="transform" type="rotate" values="14 60 60;-6 60 60;14 60 60" dur="1.1s" begin="0.3s" repeatCount="indefinite"/>
+  <ellipse cx="104" cy="78" rx="11" ry="17" fill="#EAF8FF" stroke="#8FDCFF" stroke-width="4"/></g>
+ <path fill="#EAF8FF" stroke="#8FDCFF" stroke-width="4" stroke-linejoin="round">
+  <animate attributeName="d" dur="0.9s" repeatCount="indefinite" values="M22 70 Q22 12 60 12 Q98 12 98 70 L98 128 Q88 142 78 128 Q69 114 60 128 Q51 142 42 128 Q32 114 22 128 Z;M22 70 Q22 12 60 12 Q98 12 98 70 L100 124 Q90 112 80 126 Q70 142 60 128 Q50 112 40 126 Q30 142 20 126 Z;M22 70 Q22 12 60 12 Q98 12 98 70 L98 128 Q88 142 78 128 Q69 114 60 128 Q51 142 42 128 Q32 114 22 128 Z"/></path>
+ <ellipse cx="45" cy="56" rx="8" ry="11" fill="#0A1A3A"><animate attributeName="ry" values="11;11;1;11;11" keyTimes="0;0.85;0.9;0.95;1" dur="3s" repeatCount="indefinite"/></ellipse>
+ <ellipse cx="75" cy="56" rx="8" ry="11" fill="#0A1A3A"><animate attributeName="ry" values="11;11;1;11;11" keyTimes="0;0.85;0.9;0.95;1" dur="3s" repeatCount="indefinite"/></ellipse>
+ <circle cx="48" cy="52" r="2.6" fill="#7FFBFF"/><circle cx="78" cy="52" r="2.6" fill="#7FFBFF"/>
+ <ellipse cx="60" cy="84" rx="7" ry="9" fill="#0A1A3A"><animate attributeName="ry" values="6;12;6" dur="1.4s" repeatCount="indefinite"/></ellipse>
+</svg>`;
+const BAT_SVG = `<svg viewBox="0 0 64 36" xmlns="http://www.w3.org/2000/svg">
+ <g><animateTransform attributeName="transform" type="rotate" values="-38 32 18;28 32 18;-38 32 18" dur="0.26s" repeatCount="indefinite"/>
+  <path d="M30 18 Q22 4 4 6 Q9 11 6 17 Q12 14 15 20 Q19 15 23 21 Q26 17 30 20 Z" fill="#1A1028" stroke="#000" stroke-width="1.5"/></g>
+ <g><animateTransform attributeName="transform" type="rotate" values="38 32 18;-28 32 18;38 32 18" dur="0.26s" repeatCount="indefinite"/>
+  <path d="M34 18 Q42 4 60 6 Q55 11 58 17 Q52 14 49 20 Q45 15 41 21 Q38 17 34 20 Z" fill="#1A1028" stroke="#000" stroke-width="1.5"/></g>
+ <ellipse cx="32" cy="19" rx="5.5" ry="7" fill="#24163A" stroke="#000" stroke-width="1.5"/>
+ <path d="M28 14 L27 8 L30.5 12 Z M36 14 L37 8 L33.5 12 Z" fill="#24163A" stroke="#000" stroke-width="1"/>
+ <circle cx="30" cy="17" r="1.3" fill="#FF3B3B"/><circle cx="34" cy="17" r="1.3" fill="#FF3B3B"/>
+</svg>`;
+function spook() { try { const el = document.createElement('div'); el.innerHTML = SPOOK_SVG; el.className = 'spook'; const ltr = Math.random() < 0.5, near = Math.random() < 0.3;
   el.style.top = (18 + Math.random() * 50) + '%'; el.style.setProperty('--s', near ? 1.6 : 0.6 + Math.random() * 0.5); el.style.setProperty('--o', near ? 0.5 : 0.22 + Math.random() * 0.18);
   el.style.animationName = ltr ? 'spookL' : 'spookR'; el.style.animationDuration = (near ? 5 : 9 + Math.random() * 6) + 's';
   document.body.appendChild(el); el.addEventListener('animationend', () => el.remove()); if (near) try { SND.ui.wind(); } catch (e) {} } catch (e) {} }
 function bats() { try { const n = 3 + Math.floor(Math.random() * 4), y = 10 + Math.random() * 40, ltr = Math.random() < 0.5;
-  for (let i = 0; i < n; i++) { const b = document.createElement('div'); b.className = 'bat'; b.textContent = '🦇';
-    b.style.top = (y + (Math.random() - 0.5) * 12) + '%'; b.style.fontSize = (18 + Math.random() * 18) + 'px'; b.style.animationName = ltr ? 'batL' : 'batR';
+  for (let i = 0; i < n; i++) { const b = document.createElement('div'); b.className = 'bat'; b.innerHTML = BAT_SVG;
+    b.style.top = (y + (Math.random() - 0.5) * 12) + '%'; b.style.width = (34 + Math.random() * 30) + 'px'; b.style.animationName = ltr ? 'batL' : 'batR';
     b.style.animationDuration = (4 + Math.random() * 2.5) + 's'; b.style.animationDelay = (i * 0.18) + 's'; document.body.appendChild(b); b.addEventListener('animationend', () => b.remove()); } } catch (e) {} }
 // ⏳ the 30 minutes before it comes out: a big countdown for everyone
 function ghCount() { try { let el = document.getElementById('ghCount'); const n = nowMin(), left = NOCHE.s - n;
