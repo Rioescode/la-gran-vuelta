@@ -915,7 +915,13 @@ function stormEls() { if (STORM.cv) return;
   const cv = document.createElement('canvas'); cv.id = 'stormRain'; document.body.appendChild(cv); STORM.cv = cv; STORM.x = cv.getContext('2d');
   const fl = document.createElement('div'); fl.id = 'stormFlash'; document.body.appendChild(fl);
   for (let i = 0; i < 220; i++) STORM.drops.push({ x: Math.random(), y: Math.random(), v: 0.7 + Math.random() * 0.6, l: 0.6 + Math.random() * 0.8 }); }
+function boltPath(W, H) { const pts = [[W * (0.15 + Math.random() * 0.7), -10]], end = H * (0.45 + Math.random() * 0.35);
+  while (pts[pts.length - 1][1] < end) { const [px, py] = pts[pts.length - 1]; pts.push([px + (Math.random() - 0.5) * W * 0.09, py + 18 + Math.random() * 34]); }
+  const br = []; for (let i = 3; i < pts.length - 2; i += 3 + Math.floor(Math.random() * 3)) { const b = [pts[i]]; for (let j = 0; j < 5; j++) { const [px, py] = b[b.length - 1]; b.push([px + (Math.random() - 0.3) * 40, py + 14 + Math.random() * 22]); } br.push(b); }
+  return [pts, ...br]; }
 function stormBolt() { const fl = document.getElementById('stormFlash'); if (!fl) return;
+  STORM.bolt = { at: performance.now(), paths: boltPath(innerWidth, innerHeight) };
+  setTimeout(() => { const c = renderer.domElement; c.classList.remove('thshake'); void c.offsetWidth; c.classList.add('thshake'); }, 160);
   const seq = [[0, 0.85], [70, 0.1], [140, 1], [260, 0.35], [420, 0]]; seq.forEach(([d, o]) => setTimeout(() => { fl.style.opacity = o; }, d));
   setTimeout(() => { ambient.intensity = 3.4; }, 140);                                                        // the whole planet lights up for a moment
   const far = 300 + Math.random() * 1400; setTimeout(() => { try { SND.ui.thunder(far); } catch (e) {} }, far); }
@@ -930,11 +936,26 @@ function stormTick(ts) { requestAnimationFrame(stormTick); if (document.hidden) 
   for (let i = 0; i < n; i++) { const d = STORM.drops[i]; d.y += d.v * dt * 1.6; d.x += wind * d.v * dt * 1.6; if (d.y > 1.05) { d.y = -0.05; d.x = Math.random() * 1.2 - 0.1; } if (d.x > 1.05) d.x -= 1.1;
     const L = (near ? 26 : 14) * d.l, px = d.x * W, py = d.y * H; x.moveTo(px, py); x.lineTo(px - wind * L, py - L); }
   x.stroke();
+  if (STORM.bolt) { const age = performance.now() - STORM.bolt.at; if (age > 420) STORM.bolt = null;   // ⚡ the bolt itself, flickering
+    else if (age < 90 || (age > 140 && age < 330)) { x.save(); x.shadowColor = '#BFD4FF'; x.shadowBlur = 22; x.lineCap = 'round'; x.lineJoin = 'round';
+      STORM.bolt.paths.forEach((pts, i) => { x.lineWidth = i ? 2 : 5; x.strokeStyle = i ? 'rgba(220,230,255,.75)' : '#FFFFFF'; x.beginPath(); pts.forEach(([a, b], j) => (j ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); });
+      x.restore(); } }
   if (!on) return; const now = performance.now();
+  // 👻 ghosts drifting through the fog and 🦇 bats, now and then
+  if (!STORM.spook) STORM.spook = now + 6000; if (now > STORM.spook) { STORM.spook = now + 11000 + Math.random() * 14000; spook(); }
+  if (!STORM.bats) STORM.bats = now + 15000; if (now > STORM.bats) { STORM.bats = now + 24000 + Math.random() * 20000; bats(); }
   if (!STORM.next) STORM.next = now + 4000 + Math.random() * 5000;
   if (now > STORM.next) { STORM.next = now + 9000 + Math.random() * 14000; stormBolt(); }
   if (now - STORM.gustAt > 28000 + Math.random() * 20000) { STORM.gustAt = now; try { SND.ui.gust(); } catch (e) {} } }
 requestAnimationFrame(stormTick);
+function spook() { try { const el = document.createElement('img'); el.src = 'fantasma.png'; el.className = 'spook'; const ltr = Math.random() < 0.5, near = Math.random() < 0.3;
+  el.style.top = (18 + Math.random() * 50) + '%'; el.style.setProperty('--s', near ? 1.6 : 0.6 + Math.random() * 0.5); el.style.setProperty('--o', near ? 0.5 : 0.22 + Math.random() * 0.18);
+  el.style.animationName = ltr ? 'spookL' : 'spookR'; el.style.animationDuration = (near ? 5 : 9 + Math.random() * 6) + 's';
+  document.body.appendChild(el); el.addEventListener('animationend', () => el.remove()); if (near) try { SND.ui.wind(); } catch (e) {} } catch (e) {} }
+function bats() { try { const n = 3 + Math.floor(Math.random() * 4), y = 10 + Math.random() * 40, ltr = Math.random() < 0.5;
+  for (let i = 0; i < n; i++) { const b = document.createElement('div'); b.className = 'bat'; b.textContent = '🦇';
+    b.style.top = (y + (Math.random() - 0.5) * 12) + '%'; b.style.fontSize = (18 + Math.random() * 18) + 'px'; b.style.animationName = ltr ? 'batL' : 'batR';
+    b.style.animationDuration = (4 + Math.random() * 2.5) + 's'; b.style.animationDelay = (i * 0.18) + 's'; document.body.appendChild(b); b.addEventListener('animationend', () => b.remove()); } } catch (e) {} }
 // ⏳ the 30 minutes before it comes out: a big countdown for everyone
 function ghCount() { try { let el = document.getElementById('ghCount'); const n = nowMin(), left = NOCHE.s - n;
   if (!(left > 0 && left <= 30)) { if (el) el.classList.remove('in'); return; }
@@ -950,6 +971,8 @@ function ghWarn(mr, n) { try { let el = document.getElementById('ghWarn');
   if (mr && nocheOn(n) && NTRACK.length && !CAUGHT.has(mr.user) && !frozenAt(mr, n)) { const d = kmAt(mr, n) - nocheKm(n);
     if (d > 0 && d < 30) { const gv = nocheKm(n + 1) - nocheKm(n), mv = kmAt(mr, n + 1) - kmAt(mr, n), eta = gv > mv ? d / (gv - mv) : 0;
       msg = eta > 0 ? `👻 ¡TE ALCANZA EN ${eta < 1 ? 'MENOS DE 1' : Math.ceil(eta)} MIN!` : '👻 ¡El Fantasma está a ' + d.toFixed(1) + ' km!'; } }
+  document.body.classList.toggle('ghnear', !!msg);
+  if (msg && Date.now() - (GHFX.beatAt || 0) > 20000) { GHFX.beatAt = Date.now(); try { for (let i = 0; i < 4; i++) setTimeout(() => SND.ui.beat(), i * 900); } catch (e) {} }
   el.classList.toggle('in', !!msg); if (msg) { el.innerHTML = `<b>${msg}</b><span>toca para ver tus poderes de escape</span>`;
     if (Date.now() - (GHFX.windAt || 0) > 60000) { GHFX.windAt = Date.now(); try { SND.ui.wind(); } catch (e) {} } } } catch (e) {} }
 // 🧊 HUD: the speed counter that ticks up (+8 with a pop and a shake on every catch) and the "ATRAPÓ a @…" banner
@@ -2904,6 +2927,7 @@ const SND = (() => {
     whoosh() { sweep(0.7, 300, 1900, 0.05); },
     gold() { (arc() ? [784, 988, 1175, 1568] : [659, 784, 988, 1319]).forEach((f, i) => tone(f, f * 1.01, 0.3, arc() ? 'square' : 'triangle', arc() ? 0.04 : 0.08, i * 0.09)); },
     thunder(far = 800) { const k = Math.max(0.35, 1 - far / 2000); noise(2.6, 90, 0.6, 0.32 * k, 0, 0.02, 'lowpass'); noise(1.8, 160, 0.8, 0.22 * k, 0.12, 0.05, 'lowpass'); noise(0.35, 900, 0.7, 0.12 * k, 0, 0.003); tone(55, 32, 2.2, 'sine', 0.16 * k, 0.05); },
+    beat() { tone(70, 45, 0.16, 'sine', 0.3); tone(62, 40, 0.18, 'sine', 0.24, 0.22); },
     gust() { sweep(2.6, 180, 900, 0.08); sweep(2.2, 400, 1600, 0.04, 0.6); },
     wind() { sweep(1.8, 250, 1400, 0.11); sweep(1.4, 500, 2200, 0.06, 0.5); noise(1.6, 3200, 0.7, 0.035, 0.1, 0.4, 'highpass'); tone(660, 330, 1.4, 'sine', 0.03, 0.2); tone(990, 495, 1.4, 'sine', 0.02, 0.35); },
     sting() { sweep(0.9, 260, 2600, 0.12); tone(120, 50, 0.45, 'sine', 0.18, 0.5); const r = pk([0, 2, 5, 7]), f = (x) => 392 * Math.pow(2, (x + r) / 12);
