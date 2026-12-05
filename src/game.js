@@ -455,6 +455,7 @@ const logos = Array.from({ length: LOGOS }, (_, j) => { if (j % 2) { // lane num
   m.rotation.set(-Math.PI / 2, 0, Math.PI); m.scale.setScalar(0.85); const g = new THREE.Group(); g.add(m); ROADSIDE.add(g); return g; });
 let nightNow = false;
 function updateRoadsidePool() {
+  if (allNight()) nightNow = true;                                     // 🌑 the Fantasma's night: night everywhere, also down on the road
   const alt = camera.position.length() - R, near = alt < 1.6;
   postMesh.visible = postTop.visible = lampPole.visible = lampBulb.visible = near && alt < 1.6; logos.forEach((l) => (l.visible = near));
   kmTags.forEach((o) => (o.userData.on = near));
@@ -5060,16 +5061,17 @@ renderer.setAnimationLoop(() => {
   if ((frameN = (frameN + 1) % 2) === 0) { updateCrowds(t);
     for (const m of MONUMENTS) m.g.scale.setScalar(MON_UNIT * THREE.MathUtils.clamp(camera.position.distanceTo(m.pos) * 0.5, 0.3, 4));
     cityPts.visible = camera.position.length() - R > 1.5;
-    const an = allNight(); sun.intensity += ((an ? 0.06 : 1.1) - sun.intensity) * 0.04; ambient.intensity += ((an ? 1.25 : 2.0) - ambient.intensity) * 0.04;
+    const an = allNight(); sun.intensity += ((an ? 0.06 : 1.1) - sun.intensity) * 0.04; ambient.intensity += ((an ? 1.0 : 2.0) - ambient.intensity) * 0.04;
     ambient.color.lerp(an ? AMB_NIGHT : AMB_DAY, 0.04); if (an !== GHFX.wasNight) { GHFX.wasNight = an; updateCityLights(); }
     for (const w of [globalWater, patch && patch.water]) if (w) { if (an) w.material.uniforms.uSun.value.set(0, 0, 0); else w.material.uniforms.uSun.value.copy(SUN); } }
-  if (t - (poolT || 0) > 0.5) { poolT = t; updateRoadsidePool(); document.getElementById('sky').classList.toggle('night', nightNow); }
+  if (t - (poolT || 0) > 0.5) { poolT = t; updateRoadsidePool(); document.getElementById('sky').classList.toggle('night', nightNow);
+    if (allNight() && typeof street !== 'undefined' && street.skyMat) { street.skyMat.uniforms.top.value.set(0x0B1233); street.skyMat.uniforms.hor.value.set(0x5A5F9A); } }
   { // down on the road: blue sky and a soft haze on the horizon instead of black space
     const a = camera.position.length() - R, sk = THREE.MathUtils.smoothstep(1.6 - a, 0, 1.3);
     document.getElementById('sky').style.opacity = sk.toFixed(3);
     if (STARS) STARS.material.opacity = 0.8 * (1 - sk);
     if (sk > 0.01) { scene.fog.near = a * 4 + 0.25; scene.fog.far = a * 14 + 1.1; } else { scene.fog.near = 1e4; scene.fog.far = 2e4; }
-    if (street.grp.visible) { scene.fog.near = 400 * M_U; scene.fog.far = 9000 * M_U; scene.fog.color.copy(street.skyMat.uniforms.hor.value); } else scene.fog.color.set(0xD6EEFF);   // 👟 human scale: a soft haze on the horizon
+    if (street.grp.visible) { scene.fog.near = 400 * M_U; scene.fog.far = 9000 * M_U; scene.fog.color.copy(street.skyMat.uniforms.hor.value); } else scene.fog.color.set(nightNow ? 0x3A3F7A : 0xD6EEFF);   // 👟 human scale: a soft haze on the horizon
     for (const arch of CITY_ARCHES) arch.visible = a < 2.5; }
   // live odometer: card (every frame), labels over heads and the board (every half second)
   if (!replay) {
