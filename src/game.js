@@ -782,7 +782,8 @@ function ghostStyle(g) { try {
   const wisp = new THREE.Mesh(GH_WISP, ghWispMat()); wisp.rotation.x = Math.PI / 2; wisp.position.set(0, 0, -0.575); wisp.renderOrder = 2; cola.add(wisp); U.wisp = wisp;
   const halo = ghSprite(0x8FE0FF, 0.5); halo.scale.set(2.1, 2.1, 1); halo.position.set(0, 1.6 + FEET, -0.4); fg.add(halo); U.halo = halo;
   const tailMat = toon(0xC8F0FF); tailMat.transparent = true; tailMat.opacity = 0.84; tailMat.depthWrite = true; if (tailMat.emissive) tailMat.emissive.setHex(0x3A7A9A);
-  U.smoke = []; for (let i = 0; i < 18; i++) { const m = new THREE.Mesh(GH_BALL, tailMat); cola.add(m); U.smoke.push(m); }
+  U.smoke = []; for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(GH_BALL, tailMat); cola.add(m); U.smoke.push(m); }   // 👻 a soft round tail near the hips…
+  U.wisps = []; for (let i = 0; i < 16; i++) { const s = ghSprite(i % 3 ? 0xD8F2FF : 0xFFFFFF, 0.7); s.renderOrder = 3; cola.add(s); U.wisps.push(s); }   // …that turns into smoke and fades
   U.mist = []; for (let i = 0; i < 4; i++) { const s = ghSprite(0xBFE8FF, 0.4); s.renderOrder = 4; cola.add(s); U.mist.push(s); }
   U.gfly = true; U.streaks = [];
   if (!GHFX.raf) ghLoop();
@@ -806,14 +807,17 @@ function ghTrail() { const U = nocheGr.userData, p = nocheGr.position, now = per
 function ghLoop() { GHFX.raf = 0; if (!nocheGr) return; GHFX.raf = requestAnimationFrame(ghLoop); if (document.hidden) return;
   const t = (performance.now() - GHFX.t0) / 1000, sp = (window.__lgvGhostSp || nocheSpeed()), f = Math.max(0, Math.min(1, (sp - 50) / 650)), U = nocheGr.userData; if (!U.fg) return;
   const lift = 0.55 + Math.sin(t * 2.2) * 0.22; U.fg.position.y = lift;
-  const len = 2.6 + f * 5.2, freq = 2.5 + f * 7.2, amp = 0.06 + 0.4 * f, nS = U.smoke.length, stretch = 1.2 + f * 1.5;
+  const len = 2.4 + f * 3.2, freq = 2.2 + f * 3.5, amp = 0.32 + 0.3 * f, nS = U.smoke.length, stretch = 1;
+  // 👻 one S-shaped tail: wide at the hips, waving side to side more and more toward the tip, which curls up and fades into mist
+  const tailAt = (u) => [Math.sin(t * freq - u * 4.2) * amp * (0.15 + u), -0.25 * u + 0.95 * u * u * u + Math.sin(t * freq * 0.7 - u * 3) * 0.08 * u, 0.15 - u * len];
   if (U.cola) { U.cola.rotation.x = 0.06 + 0.16 * f; U.cola.rotation.z = Math.sin(t * (1.6 + f * 3.2)) * (0.03 + 0.08 * f); }
-  if (U.wisp) { const h = 1.2 + f * 1.9; U.wisp.rotation.x = Math.PI / 2; U.wisp.rotation.z = 0; U.wisp.scale.set(1, h, 1); U.wisp.position.set(0, 0, -0.575 * h); }
-  for (let i = 0; i < nS; i++) { const u = Math.pow(i / Math.max(1, nS - 1), 1.08), s = U.smoke[i], rad = 0.5 * Math.pow(1 - u, 0.72) + 0.055;
-    s.position.set(Math.sin(t * freq - u * 3.1) * amp * u, Math.cos(t * freq * 0.82 - u * 2.4) * amp * 0.4 * u - u * 0.08, 0.2 - u * len);
-    s.scale.set(rad, rad, rad * stretch); s.visible = true; }
+  if (U.wisp) U.wisp.visible = false;                                                                   // (the old cone made it look like a drill)
+  for (let i = 0; i < nS; i++) { const u = (i / (nS - 1)) * 0.32, s = U.smoke[i], rad = 0.52 * (1 - u * 1.6) + 0.06, [x, y, z] = tailAt(u);
+    s.position.set(x, y, z); s.scale.set(rad * 1.05, rad, rad); s.visible = true; }
+  for (let i = 0; i < U.wisps.length; i++) { const u = 0.26 + (i / (U.wisps.length - 1)) * 0.74, s = U.wisps[i], [x, y, z] = tailAt(u), sc = 1.15 * (1 - u) + 0.28 + 0.06 * Math.sin(t * 5 + i);
+    s.position.set(x, y, z); s.scale.set(sc, sc, 1); s.material.opacity = 0.85 * Math.pow(1 - u, 0.8) + 0.05; }
   for (let i = 0; i < U.mist.length; i++) { const s = U.mist[i], late = (i + 1) / (U.mist.length + 1);
-    s.position.set(Math.sin(t * freq - 3.0) * amp * 0.95, Math.cos(t * freq * 0.82 - 2.3) * amp * 0.4 - 0.1, 0.2 - len - late * (0.35 + f * 0.7));
+    { const [x, y, z] = tailAt(1 + late * 0.25); s.position.set(x, y + late * 0.3, z); }
     const sc = (0.35 - late * 0.15) * (1 + f * 0.2); s.scale.set(sc, sc, 1); s.material.opacity = (0.38 - late * 0.22) * (0.5 + 0.45 * f); }
   U.halo.material.opacity = 0.22 + 0.28 * f + Math.sin(t * 4) * 0.06;
   ghTrail();
