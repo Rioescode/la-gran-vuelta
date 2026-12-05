@@ -67,6 +67,7 @@ var NOCHE = Object.assign({ s: 29942070, e: 29942190, kmh: 50, plus: 8, max: 700
 if (location.hash === '#cuentademo') { const n = Math.floor(Date.now() / 60000); Object.assign(NOCHE, { s: n + 2, e: n + 122, g0: null, caught: [] }); }
 if (location.hash === '#nochedemo') { const n = Math.floor(Date.now() / 60000); Object.assign(NOCHE, { s: n - 60, e: n + 60, g0: null, caught: [] }); }
 function nocheOn(t = nowMin()) { return t >= NOCHE.s && t < NOCHE.e; }
+function allNight(t = nowMin()) { return t >= NOCHE.s - 30 && t < NOCHE.e; }   // 🌑 from the countdown to the end the whole planet is night
 function frozenAt(r, t = nowMin()) { return r && r.segs ? r.segs.find((g) => g[2] === 0 && t >= g[0] && t < g[1]) || null : null; }
 function runningAt(r, t) { return !!(r.segs && r.segs.some((g) => g[2] !== 0 && t >= g[0] && t < g[1])); }
 function freezeSegs(segs, f0, f1) {                          // same as freeze() in ig_sync.py: running stretches inside move after f1
@@ -179,7 +180,7 @@ const spinEnd = (e) => { spin.n = Math.max(0, spin.n - 1);
 addEventListener('pointerup', spinEnd); addEventListener('pointercancel', spinEnd);
 controls.addEventListener('start', () => { controls.autoRotate = false; if (flight && flight.upTo) setCamUp(flight.upTo); flight = null; });
 
-const ambient = new THREE.AmbientLight(0xD9CCFF, 2.0); scene.add(ambient);    // night side: just a soft purple tint, still colourful
+const ambient = new THREE.AmbientLight(0xD9CCFF, 2.0); scene.add(ambient); const AMB_DAY = new THREE.Color(0xD9CCFF), AMB_NIGHT = new THREE.Color(0x8F82E6);    // night side: just a soft purple tint, still colourful
 const sun = new THREE.DirectionalLight(0xFFF6E8, 1.1); scene.add(sun);
 // where the sun is right now (real UTC time and date): the lit half of the planet is the real daytime half
 function sunDirNow() {
@@ -479,7 +480,7 @@ function updateRoadsidePool() {
     S.setScalar(U); P.copy(o.pos).addScaledVector(o.up, lh); M.compose(P, o.q, S); lampBulb.setMatrixAt(j, M); }
   lampPole.instanceMatrix.needsUpdate = lampBulb.instanceMatrix.needsUpdate = true;
   const hour = ((new Date().getUTCHours() + new Date().getUTCMinutes() / 60 + lon / 15) % 24 + 24) % 24;
-  nightNow = hour < 6.5 || hour >= 19;
+  nightNow = allNight() || hour < 6.5 || hour >= 19;
   bulbMat.color.set(nightNow ? 0xFFE27A : 0x9AA0AA);
   // painted logo every 100 km
   logos.forEach((g, j) => { const km = Math.round(ckm / 100) * 100 + (j - (LOGOS >> 1)) * 50, ln = lonOf(((km % LAP) + LAP) % LAP);
@@ -831,7 +832,7 @@ function ghLoop() { GHFX.raf = 0; if (!nocheGr) return; GHFX.raf = requestAnimat
     { const [x, y, z] = tailAt(1 + late * 0.25); s.position.set(x, y + late * 0.3, z); }
     const sc = (0.35 - late * 0.15) * (1 + f * 0.2); s.scale.set(sc, sc, 1); s.material.opacity = (0.38 - late * 0.22) * (0.5 + 0.45 * f); }
   // 🌙 night: is the sun behind the planet here?
-  const wp = nocheGr.getWorldPosition(GHV), night = Math.max(0, Math.min(1, 0.5 - wp.normalize().dot(SUN) * 3));
+  const wp = nocheGr.getWorldPosition(GHV), night = allNight() ? 1 : Math.max(0, Math.min(1, 0.5 - wp.normalize().dot(SUN) * 3));
   // 😡 the faster it goes the angrier: cyan eyes turn red above 400 km/h
   const rage = Math.max(0, Math.min(1, (sp - 400) / 150)); GHC.setHex(0x7FFBFF).lerp(GHRED, rage);
   if (U.eyeGlow) { U.eyes.forEach((m, i) => { if (i % 2 === 0) m.material.color.copy(GHC); }); U.eyeGlow.forEach((s) => { s.material.color.copy(GHC); s.material.opacity = 0.6 + 0.35 * night + Math.sin(t * 7) * 0.1; }); }
@@ -1707,7 +1708,7 @@ const cityPts = (() => { const pos = [], col = []; for (const [la, lo] of LIGHT_
   globe.add(m); return m; })();
 function updateCityLights() {
   const c = cityPts.geometry.attributes.color, p = cityPts.geometry.attributes.position, v = new THREE.Vector3();
-  for (let i = 0; i < c.count; i++) { v.fromBufferAttribute(p, i).normalize(); const night = THREE.MathUtils.smoothstep(-v.dot(SUN), 0.02, 0.18);
+  for (let i = 0; i < c.count; i++) { v.fromBufferAttribute(p, i).normalize(); const night = allNight() ? 1 : THREE.MathUtils.smoothstep(-v.dot(SUN), 0.02, 0.18);
     c.setXYZ(i, 1.0 * night, 0.82 * night, 0.45 * night); }
   c.needsUpdate = true;
 }
@@ -5059,7 +5060,9 @@ renderer.setAnimationLoop(() => {
   if ((frameN = (frameN + 1) % 2) === 0) { updateCrowds(t);
     for (const m of MONUMENTS) m.g.scale.setScalar(MON_UNIT * THREE.MathUtils.clamp(camera.position.distanceTo(m.pos) * 0.5, 0.3, 4));
     cityPts.visible = camera.position.length() - R > 1.5;
-    for (const w of [globalWater, patch && patch.water]) if (w) w.material.uniforms.uSun.value.copy(SUN); }
+    const an = allNight(); sun.intensity += ((an ? 0.06 : 1.1) - sun.intensity) * 0.04; ambient.intensity += ((an ? 1.25 : 2.0) - ambient.intensity) * 0.04;
+    ambient.color.lerp(an ? AMB_NIGHT : AMB_DAY, 0.04); if (an !== GHFX.wasNight) { GHFX.wasNight = an; updateCityLights(); }
+    for (const w of [globalWater, patch && patch.water]) if (w) { if (an) w.material.uniforms.uSun.value.set(0, 0, 0); else w.material.uniforms.uSun.value.copy(SUN); } }
   if (t - (poolT || 0) > 0.5) { poolT = t; updateRoadsidePool(); document.getElementById('sky').classList.toggle('night', nightNow); }
   { // down on the road: blue sky and a soft haze on the horizon instead of black space
     const a = camera.position.length() - R, sk = THREE.MathUtils.smoothstep(1.6 - a, 0, 1.3);
