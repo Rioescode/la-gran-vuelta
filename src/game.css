@@ -940,3 +940,12 @@ body.m-run #vNoche, body.m-route #vNoche, body.m-tv #vNoche { display:none !impo
 #ghCount.hot { border-color:#FF6B8A; animation:ghwarn .8s ease-in-out infinite; } #ghCount.hot b { color:#FFD0DA; text-shadow:0 0 16px #FF4A7A; }
 body.ghfollow #ghCount, body.directo #ghCount { top:auto; bottom:240px; }
 @media (max-width: 760px) { #ghCount { top:110px; padding:6px 12px 6px 6px; gap:8px; } #ghCount img { height:46px; } #ghCount b { font-size:34px; } #ghCount span { font-size:9.5px; } }
+
+/* ⛈️ tormenta del Fantasma: lluvia, relámpago, neblina y viñeta */
+#stormRain { position:fixed; inset:0; z-index:4; pointer-events:none; display:none; }
+#stormFlash { position:fixed; inset:0; z-index:5; pointer-events:none; opacity:0; background:radial-gradient(ellipse at 50% 20%, rgba(235,240,255,.95), rgba(190,205,255,.55) 60%, rgba(150,170,255,.3)); transition:opacity .06s; }
+#stormFog { position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0; transition:opacity 3s; overflow:hidden; background:rgba(14,10,52,.32); box-shadow:inset 0 0 220px 90px rgba(6,4,26,.85); }
+#stormFog.in { opacity:1; }
+#stormFog i { position:absolute; left:-50%; width:200%; height:60%; bottom:-10%; background:radial-gradient(ellipse 22% 40% at 15% 70%, rgba(185,195,245,.32), transparent 70%), radial-gradient(ellipse 25% 35% at 45% 80%, rgba(170,180,235,.28), transparent 70%), radial-gradient(ellipse 20% 38% at 75% 75%, rgba(190,200,250,.3), transparent 70%); animation:fogdrift 46s linear infinite; }
+#stormFog i + i { bottom:auto; top:-5%; height:45%; opacity:.6; animation-duration:70s; animation-direction:reverse; }
+@keyframes fogdrift { from { transform:translateX(0); } to { transform:translateX(25%); } }
