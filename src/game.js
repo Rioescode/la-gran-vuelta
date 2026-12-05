@@ -3222,7 +3222,7 @@ document.getElementById('airGo').onclick = () => { stopTour(); if (live && live.
 document.getElementById('qLead').onclick = () => goAerial(RUN[0].user);            // the same chase shot as on foot, from the air
 document.getElementById('qPack').onclick = () => (window.__hubGo && window.__hubGo('race'));   // 🏁 CARRERA DEL DÍA (took the place of «ver donde hay más»)
 document.getElementById('qMe').onclick = () => { if (!me || !RUN.some((r) => r.user === me)) return;
-  if (inSpace()) { PISTA.off = false; PISTA.tourReq = true; return; }                  // on the track (or in space): the run down the track to you
+  if (typeof PISTA !== 'undefined') { PISTA.tour = null; PISTA.tourReq = false; }   // (creator, 2026-12-05: straight to your runner, no trip down the track first)
   select(me); setMode('run'); if (live) live.smooth = false; updateWatch(); };   // (creator, 2026-12-04: straight to your runner, without the trip up to space and down through the clouds)   // (creator, 2026-12-04: straight to your runner, without the trip up to space and down through the clouds)
 setInterval(() => document.body.classList.toggle('has-me', !!(me && RUN.some((r) => r.user === me))), 2000);
 // 🔄 look back / look ahead while watching them run (a quick turn of the camera, staying on the track)
