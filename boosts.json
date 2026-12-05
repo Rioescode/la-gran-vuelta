@@ -18,19 +18,19 @@
   1796335948,
   1796420713
  ],
- "likes": 5408,
- "shares": 1277,
- "likes_new": 2384,
+ "likes": 5411,
+ "shares": 1270,
+ "likes_new": 2387,
  "likes_step": 500,
  "shares_step": 100,
- "shares_new": 587,
+ "shares_new": 580,
  "gifts": [],
  "goals": [
   {
    "ref": "esp10",
    "likes": 1000,
    "hours": 50,
-   "now": 384,
+   "now": 385,
    "done": false
   }
  ]
