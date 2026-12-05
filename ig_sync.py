@@ -87,11 +87,11 @@ def energize(segs, windows):
     return segs
 
 
-# 👻 LA NOCHE DEL FANTASMA (creator, 2026-12-03): Saturday 5 Dec 2026, 8 to 10 pm Mexico City. The Fantasma appears just
+# 👻 LA NOCHE DEL FANTASMA (creator, 2026-12-03): Saturday 5 Dec 2026, countdown at 8 pm, runs 8:30 to 10:30 pm Mexico City. The Fantasma appears just
 # behind the last runner and runs at 50 km/h. Whoever it reaches (walking OR running) is frozen 24 h (0 km/h) and then
 # carries on; the hours they had or earn meanwhile wait until then. The only way out is to stay ahead (sprint, cans, tramo turbo). Runners who
 # joined in the 24 h before it are immune. Every runner it catches makes it 8 km/h faster (up to 700 km/h: about half the race gets caught). Stateless: recomputed from the comments on every run (the page does the same live).
-NOCHE = {"s": 1796522400, "h": 2, "kmh": 50, "plus": 8, "max": 700, "back": 2, "freeze": 24 * HOUR, "immune": 24 * HOUR}
+NOCHE = {"s": 1796524200, "h": 2, "kmh": 50, "plus": 8, "max": 700, "back": 2, "freeze": 24 * HOUR, "immune": 24 * HOUR}
 
 
 NOCHE_X = {"tramo": 2.99, "lata": 2.5}   # 👻 that night: tramo turbo ≈120 km/h, a can 100 km/h (2.99 so it never counts as a sprint)
@@ -720,7 +720,7 @@ def standings(src, since, exclude, store, full=False):
 CORRO = re.compile(r"\bcorr[oó]\b", re.I)   # 💬 "CORRO" in a comment = wants in: welcome DM with their personal link
 ESCAPO = re.compile(r"\bescap[oó]\b", re.I)        # 🎁 "ESCAPO" in a comment before the ghost = +3 h at 8 pm Saturday
 ESCAPO_U = set()
-NOCHE_S = 1796522400                                 # Saturday 5 Dec 2026, 8 pm CDMX
+NOCHE_S = 1796524200                                 # Saturday 5 Dec 2026, 8:30 pm CDMX (8 pm = 30 min countdown)
 CORRO_NEW = {}
 DM_MAX = 25                                    # at most this many DMs per run (the rest go next run)
 

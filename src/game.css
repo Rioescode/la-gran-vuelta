@@ -922,3 +922,21 @@ body.m-run #vNoche, body.m-route #vNoche, body.m-tv #vNoche { display:none !impo
 @media (max-width: 400px) { #top p#sub { gap:4px !important; padding:0 4px !important; } #sub .spill { font-size:9.5px !important; padding:2px 6px !important; } }
 
 .lbl.frz { background:#0B2A4A !important; color:#BFF0FF !important; border:2px solid #7FD6FF; font-weight:900; box-shadow:0 0 10px #7FD6FFaa; }
+
+/* 👻 ¡TE ALCANZA! */
+#ghWarn { position:fixed; left:50%; top:136px; transform:translate(-50%,-20px); z-index:71; padding:9px 18px; text-align:center; color:#fff; background:linear-gradient(180deg,#5A1A6A,#2A0A40); border:3px solid #FF6B8A; border-radius:16px; box-shadow:0 0 24px rgba(255,90,140,.7); opacity:0; pointer-events:none; cursor:pointer; transition:opacity .3s, transform .3s; }
+#ghWarn.in { opacity:1; transform:translate(-50%,0); pointer-events:auto; animation:ghwarn 1.2s ease-in-out infinite; }
+#ghWarn b { display:block; font:900 17px "Arial Black", sans-serif; letter-spacing:.3px; } #ghWarn span { font-size:11px; opacity:.85; }
+@keyframes ghwarn { 0%,100% { box-shadow:0 0 18px rgba(255,90,140,.6); } 50% { box-shadow:0 0 34px rgba(255,90,140,1); } }
+@media (max-width: 760px) { #ghWarn { top:104px; width:86%; padding:7px 10px; } #ghWarn b { font-size:14px; } }
+
+/* ⏳ cuenta atrás antes del Fantasma */
+#ghCount { position:fixed; left:50%; top:150px; transform:translate(-50%,-20px); z-index:71; display:flex; align-items:center; gap:12px; padding:8px 18px 8px 10px; color:#fff; background:linear-gradient(180deg,#2A1A6A,#120838); border:3px solid #8EE0FF; border-radius:20px; box-shadow:0 0 26px rgba(120,220,255,.7); opacity:0; pointer-events:none; cursor:pointer; transition:opacity .4s, transform .4s; }
+#ghCount.in { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
+#ghCount img { height:62px; animation:fhov 2.4s ease-in-out infinite; } #ghCount div { text-align:center; }
+#ghCount small { display:block; font:900 12px "Arial Black", sans-serif; letter-spacing:1px; color:#8EE0FF; }
+#ghCount b { display:block; font:900 44px "Arial Black", sans-serif; line-height:1; text-shadow:0 0 14px #6FD6FF; font-variant-numeric:tabular-nums; }
+#ghCount span { display:block; font-size:10.5px; opacity:.8; margin-top:2px; }
+#ghCount.hot { border-color:#FF6B8A; animation:ghwarn .8s ease-in-out infinite; } #ghCount.hot b { color:#FFD0DA; text-shadow:0 0 16px #FF4A7A; }
+body.ghfollow #ghCount, body.directo #ghCount { top:auto; bottom:240px; }
+@media (max-width: 760px) { #ghCount { top:110px; padding:6px 12px 6px 6px; gap:8px; } #ghCount img { height:46px; } #ghCount b { font-size:34px; } #ghCount span { font-size:9.5px; } }

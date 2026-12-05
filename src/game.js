@@ -59,11 +59,12 @@ function kmAbs(r, t) {
   if (t > at) km += (t - at) / 60 * WALK_KMH;
   return km;
 }
-// 👻 LA NOCHE DEL FANTASMA (creator, 2026-12-03; same rules as NOCHE in ig_sync.py): Saturday 5 Dec, 8 to 10 pm Mexico City.
+// 👻 LA NOCHE DEL FANTASMA (creator, 2026-12-03; same rules as NOCHE in ig_sync.py): Saturday 5 Dec: 8 pm a 30-min countdown, the Fantasma runs 8:30 to 10:30 pm Mexico City.
 // The Fantasma appears 2 km behind the last runner (whoever joined in the 24 h before is immune) and runs at 50 km/h, +8 km/h
 // for every runner it catches (up to 700: about half the race). Whoever it reaches (walking OR running) is frozen 24 h ([t, t+1440, 0] in segs) and then
 // carries on. The bot makes it official every 10 min (LGV.noche + the frozen stretch); in between the page catches live.
-var NOCHE = Object.assign({ s: 29942040, e: 29942160, kmh: 50, plus: 8, max: 700, back: 2, freeze: 1440, immune: 1440, g0: null, caught: [] }, window.LGV.noche || {});
+var NOCHE = Object.assign({ s: 29942070, e: 29942190, kmh: 50, plus: 8, max: 700, back: 2, freeze: 1440, immune: 1440, g0: null, caught: [] }, window.LGV.noche || {});
+if (location.hash === '#cuentademo') { const n = Math.floor(Date.now() / 60000); Object.assign(NOCHE, { s: n + 2, e: n + 122, g0: null, caught: [] }); }
 if (location.hash === '#nochedemo') { const n = Math.floor(Date.now() / 60000); Object.assign(NOCHE, { s: n - 60, e: n + 60, g0: null, caught: [] }); }
 function nocheOn(t = nowMin()) { return t >= NOCHE.s && t < NOCHE.e; }
 function frozenAt(r, t = nowMin()) { return r && r.segs ? r.segs.find((g) => g[2] === 0 && t >= g[0] && t < g[1]) || null : null; }
@@ -746,6 +747,7 @@ function nocheGlobe() { try {
 // ---------------------------------------------------------------- 👻 EL FANTASMA EN MODO FANTASMA (niebla, hielo, contador, seguir, repetición x60)
 // Same character as the runners (makeRunner) but ghost: icy, translucent, floating, wispy tail, glowing eyes, a fog trail that grows with its speed.
 // Everything is built from small shared pieces and only exists while the event is on.
+const GHV = new THREE.Vector3(), GHC = new THREE.Color(), GHRED = new THREE.Color(0xFF3B3B);
 const GHFX = { tex: null, t0: performance.now(), raf: 0, ice: new Map(), frost: [], bursts: [], mist: [], shown: 0, seenLast: 0 };
 function ghTex() { if (GHFX.tex) return GHFX.tex; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(200,238,255,.55)'); g.addColorStop(1, 'rgba(160,220,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
@@ -785,6 +787,15 @@ function ghostStyle(g) { try {
   U.smoke = []; for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(GH_BALL, tailMat); cola.add(m); U.smoke.push(m); }   // 👻 a soft round tail near the hips…
   U.wisps = []; for (let i = 0; i < 16; i++) { const s = ghSprite(i % 3 ? 0xD8F2FF : 0xFFFFFF, 0.7); s.renderOrder = 3; cola.add(s); U.wisps.push(s); }   // …that turns into smoke and fades
   U.mist = []; for (let i = 0; i < 4; i++) { const s = ghSprite(0xBFE8FF, 0.4); s.renderOrder = 4; cola.add(s); U.mist.push(s); }
+  // 😮 ghost face: big glowing eyes and an "O" mouth
+  U.eyes.forEach((m, i) => { if (i % 2 === 0) { m.scale.set(1.25, 1.7, 0.6); m.material = m.material.clone(); } else m.visible = false; });
+  U.eyeGlow = U.eyes.filter((m, i) => i % 2 === 0).map((e) => { const s = ghSprite(0x7FFBFF, 0.85); s.scale.set(0.55, 0.65, 1); s.position.copy(e.position); s.position.z += 0.08; s.renderOrder = 5; fg.add(s); return s; });
+  const mouth = new THREE.Mesh(GH_BALL, new THREE.MeshBasicMaterial({ color: 0x0A1A3A })); mouth.scale.set(0.12, 0.16, 0.05); mouth.position.set(0, 1.66 + FEET, 0.55); fg.add(mouth); U.mouth = mouth;
+  // 🌙 a glow on the road under it (strong at night) and a beacon you can see from space
+  const pool = new THREE.Mesh(GH_DISC, new THREE.MeshBasicMaterial({ map: ghTex(), color: 0x6FD6FF, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = 0.08; pool.scale.setScalar(2.4); g.add(pool); U.pool = pool;
+  const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: ghTex(), color: 0x8FE8FF, transparent: true, opacity: 0, depthWrite: false, depthTest: false, sizeAttenuation: false, blending: THREE.AdditiveBlending }));
+  beacon.position.y = 1.4 + FEET; beacon.renderOrder = 9; g.add(beacon); U.beacon = beacon;
   U.gfly = true; U.streaks = [];
   if (!GHFX.raf) ghLoop();
 } catch (e) { console.error('ghostStyle', e); } }
@@ -819,7 +830,20 @@ function ghLoop() { GHFX.raf = 0; if (!nocheGr) return; GHFX.raf = requestAnimat
   for (let i = 0; i < U.mist.length; i++) { const s = U.mist[i], late = (i + 1) / (U.mist.length + 1);
     { const [x, y, z] = tailAt(1 + late * 0.25); s.position.set(x, y + late * 0.3, z); }
     const sc = (0.35 - late * 0.15) * (1 + f * 0.2); s.scale.set(sc, sc, 1); s.material.opacity = (0.38 - late * 0.22) * (0.5 + 0.45 * f); }
-  U.halo.material.opacity = 0.22 + 0.28 * f + Math.sin(t * 4) * 0.06;
+  // 🌙 night: is the sun behind the planet here?
+  const wp = nocheGr.getWorldPosition(GHV), night = Math.max(0, Math.min(1, 0.5 - wp.normalize().dot(SUN) * 3));
+  // 😡 the faster it goes the angrier: cyan eyes turn red above 400 km/h
+  const rage = Math.max(0, Math.min(1, (sp - 400) / 150)); GHC.setHex(0x7FFBFF).lerp(GHRED, rage);
+  if (U.eyeGlow) { U.eyes.forEach((m, i) => { if (i % 2 === 0) m.material.color.copy(GHC); }); U.eyeGlow.forEach((s) => { s.material.color.copy(GHC); s.material.opacity = 0.6 + 0.35 * night + Math.sin(t * 7) * 0.1; }); }
+  U.halo.material.color.setHex(0x8FE0FF).lerp(GHRED, rage * 0.5);
+  U.halo.material.opacity = 0.22 + 0.28 * f + 0.35 * night + Math.sin(t * 4) * 0.06; U.halo.scale.setScalar(2.1 + 1.2 * night + 0.8 * f);
+  if (U.pool) { U.pool.material.opacity = (0.15 + 0.6 * night) * (0.85 + 0.15 * Math.sin(t * 3)); U.pool.scale.setScalar(2.4 + 1.4 * night + Math.sin(t * 2.2) * 0.2); }
+  if (U.beacon) { const far = camera.position.distanceTo(GHV.copy(nocheGr.position).applyMatrix4(globe.matrixWorld)) > 0.5 ? 1 : 0;
+    U.beacon.material.opacity = far * (0.55 + 0.35 * night) * (0.75 + 0.25 * Math.sin(t * 5)); U.beacon.scale.setScalar(0.07 + 0.02 * Math.sin(t * 5)); U.beacon.material.color.copy(GHC); }
+  // 🌀 after a catch: a full spin and a wide-open mouth
+  const sk = U.spinAt ? (performance.now() - U.spinAt) / 900 : 1;
+  if (sk < 1) { U.fg.rotation.y = easeIO(sk) * Math.PI * 2; } else U.fg.rotation.y = 0;
+  if (U.mouth) { const o = sk < 1 ? 1.8 : 1 + 0.15 * Math.sin(t * 3) + 0.25 * rage; U.mouth.scale.set(0.12 * (sk < 1 ? 1.4 : 1), 0.16 * o, 0.05); }
   ghTrail();
   ghBurstTick();
 }
@@ -879,7 +903,25 @@ function frostEdge() { try { let el = document.getElementById('frostEdge'); if (
   const n = nowMin(), mr = me && RUN.find((x) => x.user === me); let a = 0, fz = false;
   if (mr) { if (frozenAt(mr, n)) { a = 0.6; fz = true; } else if (nocheOn(n) && NTRACK.length && !CAUGHT.has(me)) { const d = kmAt(mr, n) - nocheKm(n); if (d > 0 && d < 30) a = (1 - d / 30) * 0.85; } }
   if (GHFX.edgePulse && Date.now() < GHFX.edgePulse) { a = 1; fz = true; }
+  ghWarn(mr, n);
   el.classList.toggle('frozen', fz); el.style.opacity = a; } catch (e) {} }
+// ⏳ the 30 minutes before it comes out: a big countdown for everyone
+function ghCount() { try { let el = document.getElementById('ghCount'); const n = nowMin(), left = NOCHE.s - n;
+  if (!(left > 0 && left <= 30)) { if (el) el.classList.remove('in'); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'ghCount'; document.body.appendChild(el); el.onclick = () => { try { openNoche(); } catch (e) {} }; }
+  const sec = Math.ceil(left * 60), mm = Math.floor(sec / 60), ss = sec % 60;
+  el.innerHTML = `<img src="fantasma.png" alt=""><div><small>EL FANTASMA SALE EN</small><b>${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}</b><span>comenta ESCAPO antes y toca para ver cómo escapar</span></div>`;
+  el.classList.add('in'); el.classList.toggle('hot', sec <= 60); } catch (e) {} }
+setInterval(ghCount, 1000);
+// 👻 "¡TE ALCANZA EN X MIN!": when the ghost is under 30 km behind you, with a cold wind sound (once a minute at most)
+function ghWarn(mr, n) { try { let el = document.getElementById('ghWarn');
+  if (!el) { el = document.createElement('div'); el.id = 'ghWarn'; document.body.appendChild(el); el.onclick = () => { try { openNoche(); } catch (e) {} }; }
+  let msg = '';
+  if (mr && nocheOn(n) && NTRACK.length && !CAUGHT.has(mr.user) && !frozenAt(mr, n)) { const d = kmAt(mr, n) - nocheKm(n);
+    if (d > 0 && d < 30) { const gv = nocheKm(n + 1) - nocheKm(n), mv = kmAt(mr, n + 1) - kmAt(mr, n), eta = gv > mv ? d / (gv - mv) : 0;
+      msg = eta > 0 ? `👻 ¡TE ALCANZA EN ${eta < 1 ? 'MENOS DE 1' : Math.ceil(eta)} MIN!` : '👻 ¡El Fantasma está a ' + d.toFixed(1) + ' km!'; } }
+  el.classList.toggle('in', !!msg); if (msg) { el.innerHTML = `<b>${msg}</b><span>toca para ver tus poderes de escape</span>`;
+    if (Date.now() - (GHFX.windAt || 0) > 60000) { GHFX.windAt = Date.now(); try { SND.ui.wind(); } catch (e) {} } } } catch (e) {} }
 // 🧊 HUD: the speed counter that ticks up (+8 with a pop and a shake on every catch) and the "ATRAPÓ a @…" banner
 function ghHud() { let el = document.getElementById('ghHud'); if (el) return el;
   el = document.createElement('div'); el.id = 'ghHud';
@@ -898,7 +940,7 @@ function ghHudPop(user, sp) { try { const el = ghHud(), pl = document.getElement
   const cb = document.getElementById('ghCatch'); cb.textContent = `🧊 ¡ATRAPÓ a @${user}!`; cb.classList.add('in'); clearTimeout(ghHudPop.h); ghHudPop.h = setTimeout(() => cb.classList.remove('in'), 3600);
   try { SND.ui.sting(); } catch (e) {} } catch (e) {} }
 function ghCatchFx(r, t) { try {
-  const g = runners.find((x) => x.userData.r === r); if (g) ghBurst(g); iceSync(); ghHudPop(r.user, nocheSpeed());
+  const g = runners.find((x) => x.userData.r === r); if (g) { ghBurst(g); ghBurst(g); } iceSync(); ghHudPop(r.user, nocheSpeed()); if (nocheGr) nocheGr.userData.spinAt = performance.now();
   if (r.user === me) GHFX.edgePulse = Date.now() + 2500;
   if (typeof DIR !== 'undefined' && DIR.on) { DIR.q.unshift(`🧊 ¡ATRAPÓ a @${r.user}! El Fantasma ahora va a ${nocheSpeed()} km/h`); DIR.t = 0; DIR.gcatch = { user: r.user, at: Date.now() }; }
 } catch (e) { console.error('ghCatchFx', e); } }
@@ -2831,6 +2873,7 @@ const SND = (() => {
     react() { const n = performance.now(); if (n - lastReact < 400) return; lastReact = n; const k = rv(); tone(500 * k, 950 * k, 0.12, arc() ? 'square' : 'sine', arc() ? 0.025 : 0.05); },
     whoosh() { sweep(0.7, 300, 1900, 0.05); },
     gold() { (arc() ? [784, 988, 1175, 1568] : [659, 784, 988, 1319]).forEach((f, i) => tone(f, f * 1.01, 0.3, arc() ? 'square' : 'triangle', arc() ? 0.04 : 0.08, i * 0.09)); },
+    wind() { sweep(1.8, 250, 1400, 0.11); sweep(1.4, 500, 2200, 0.06, 0.5); noise(1.6, 3200, 0.7, 0.035, 0.1, 0.4, 'highpass'); tone(660, 330, 1.4, 'sine', 0.03, 0.2); tone(990, 495, 1.4, 'sine', 0.02, 0.35); },
     sting() { sweep(0.9, 260, 2600, 0.12); tone(120, 50, 0.45, 'sine', 0.18, 0.5); const r = pk([0, 2, 5, 7]), f = (x) => 392 * Math.pow(2, (x + r) / 12);
       [0, 4, 7, 12].forEach((x, i) => tone(f(x), f(x) * 1.003, 0.5, arc() ? 'square' : 'triangle', arc() ? 0.03 : 0.06, 0.5 + i * 0.05)); },
   };
