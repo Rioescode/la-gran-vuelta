@@ -778,7 +778,7 @@ function ghostStyle(g) { try {
   g.traverse((m) => { if (m.isMesh && m.material && m.material.side === THREE.BackSide) { m.material = m.material.clone(); m.material.color.setHex(0x8FDCFF); } });   // icy outline instead of black ink
   const fg = new THREE.Group(); g.add(fg); U.fg = fg;                                                  // everything that floats up and down
   for (const c of [...g.children]) { if (c === fg || c.isCSS2DObject || c.geometry === SHADOW_GEO || (U.puffs && U.puffs.includes(c))) continue; fg.add(c); }
-  const cola = new THREE.Group(); cola.position.set(0, -0.5, 0.15); U.body.add(cola); U.cola = cola;   // 👻 one tail, born at the hips, stays on the body
+  const cola = new THREE.Group(); cola.position.set(0, -0.7, 0); U.body.add(cola); U.cola = cola;   // 👻 one tail, born at the hips, stays on the body
   const wisp = new THREE.Mesh(GH_WISP, ghWispMat()); wisp.rotation.x = Math.PI / 2; wisp.position.set(0, 0, -0.575); wisp.renderOrder = 2; cola.add(wisp); U.wisp = wisp;
   const halo = ghSprite(0x8FE0FF, 0.5); halo.scale.set(2.1, 2.1, 1); halo.position.set(0, 1.6 + FEET, -0.4); fg.add(halo); U.halo = halo;
   const tailMat = toon(0xC8F0FF); tailMat.transparent = true; tailMat.opacity = 0.84; tailMat.depthWrite = true; if (tailMat.emissive) tailMat.emissive.setHex(0x3A7A9A);
@@ -809,8 +809,8 @@ function ghLoop() { GHFX.raf = 0; if (!nocheGr) return; GHFX.raf = requestAnimat
   const lift = 0.55 + Math.sin(t * 2.2) * 0.22; U.fg.position.y = lift;
   const len = 2.4 + f * 3.2, freq = 2.2 + f * 3.5, amp = 0.32 + 0.3 * f, nS = U.smoke.length, stretch = 1;
   // 👻 one S-shaped tail: wide at the hips, waving side to side more and more toward the tip, which curls up and fades into mist
-  const tailAt = (u) => [Math.sin(t * freq - u * 4.2) * amp * (0.15 + u), -0.25 * u + 0.95 * u * u * u + Math.sin(t * freq * 0.7 - u * 3) * 0.08 * u, 0.15 - u * len];
-  if (U.cola) { U.cola.rotation.x = 0.06 + 0.16 * f; U.cola.rotation.z = Math.sin(t * (1.6 + f * 3.2)) * (0.03 + 0.08 * f); }
+  const tailAt = (u) => [Math.sin(t * freq - u * 4.2) * amp * (0.15 + u), -0.55 * u + 0.25 * u * u * u + Math.sin(t * freq * 0.7 - u * 3) * 0.06 * u, 0.15 - u * len];   // -z = behind (toward the ice it leaves on the road)
+  if (U.cola) { U.cola.rotation.x = 0; U.cola.rotation.z = Math.sin(t * (1.6 + f * 3.2)) * (0.03 + 0.08 * f); }
   if (U.wisp) U.wisp.visible = false;                                                                   // (the old cone made it look like a drill)
   for (let i = 0; i < nS; i++) { const u = (i / (nS - 1)) * 0.32, s = U.smoke[i], rad = 0.52 * (1 - u * 1.6) + 0.06, [x, y, z] = tailAt(u);
     s.position.set(x, y, z); s.scale.set(rad * 1.05, rad, rad); s.visible = true; }
