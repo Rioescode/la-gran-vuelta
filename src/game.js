@@ -727,7 +727,7 @@ function nocheTick() { try {
 function nocheCatch(r, t) {
   CAUGHT.set(r.user, t); r.segs = freezeSegs(r.segs, t, t + NOCHE.freeze); r.km = kmNow(r);
   const g = runners.find((x) => x.userData.r === r); if (g) g.userData.running = false;
-  if (t < NOCHE_LOAD - 2) return;                             // catches found while loading the page: no noise
+  if (t < NOCHE_LOAD - 2) return; ghCatchFx(r, t);                             // catches found while loading the page: no noise
   if (r.user === me) aviso(1, 'card', () => openNoche(), { ttl: 600000 });
   else avisoToast(4, `👻 ¡El Fantasma atrapó a @${r.user}! Ahora va a ${nocheSpeed()} km/h`, 3500);
 }
@@ -735,14 +735,259 @@ function nocheGlobe() { try {
   const on = nocheOn() && NTRACK.length > 0;
   if (on && !nocheGr) { nocheGr = makeRunner(NOCHE_R); nocheGr.userData.running = true;
     nocheGr.traverse((m) => { if (m.isMesh && m.material && m.material.color && m.material.side !== THREE.BackSide && !nocheGr.userData.eyes.includes(m)) {
-      m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0xE6E2FF), 0.8); m.material.transparent = true; m.material.opacity = 0.82; } });
+      m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0xCFEFFF), 0.8); m.material.transparent = true; m.material.opacity = 0.82; } });
     nocheGr.userData.base *= 1.8; nocheGr.scale.setScalar(nocheGr.userData.base);
     const d = document.createElement('div'); d.className = 'lbl noche'; const o = new CSS2DObject(d); o.position.set(0, 3.2, 0); nocheGr.add(o); nocheGr.userData.nlabel = o;
-    runners.push(nocheGr); }
-  if (!on && nocheGr) { globe.remove(nocheGr); runners.splice(runners.indexOf(nocheGr), 1); nocheGr = null; }
+    runners.push(nocheGr); ghostStyle(nocheGr); }
+  if (!on && nocheGr) { ghCleanup(); globe.remove(nocheGr); runners.splice(runners.indexOf(nocheGr), 1); nocheGr = null; }
   if (fantG) fantG.visible = !on;
   if (nocheGr) { NOCHE_R.km = nocheKm(); nocheGr.userData.nlabel.element.textContent = `👻 EL FANTASMA · ${nocheSpeed()} km/h`; }
 } catch (e) { console.error('noche globe', e); } }
+// ---------------------------------------------------------------- 👻 EL FANTASMA EN MODO FANTASMA (niebla, hielo, contador, seguir, repetición x60)
+// Same character as the runners (makeRunner) but ghost: icy, translucent, floating, wispy tail, glowing eyes, a fog trail that grows with its speed.
+// Everything is built from small shared pieces and only exists while the event is on.
+const GHFX = { tex: null, t0: performance.now(), raf: 0, ice: new Map(), frost: [], bursts: [], mist: [], shown: 0, seenLast: 0 };
+function ghTex() { if (GHFX.tex) return GHFX.tex; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(200,238,255,.55)'); g.addColorStop(1, 'rgba(160,220,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return (GHFX.tex = new THREE.CanvasTexture(c)); }
+const ghSprite = (col, op) => new THREE.Sprite(new THREE.SpriteMaterial({ map: ghTex(), color: col, transparent: true, opacity: op, depthWrite: false }));
+const GH_RING = new THREE.RingGeometry(1.1, 1.9, 24), GH_OCT = new THREE.OctahedronGeometry(0.22), GH_ICE = new THREE.IcosahedronGeometry(1.45, 0);
+const GH_ICE_MAT = new THREE.MeshBasicMaterial({ color: 0xA8E6FF, transparent: true, opacity: 0.42, depthWrite: false });
+const GH_BALL = new THREE.SphereGeometry(1, 12, 10);
+const GH_WISP = new THREE.CylinderGeometry(0.47, 0.06, 1.15, 18, 1, true);
+let GH_WISP_MAT = null; function ghWispMat() { if (!GH_WISP_MAT) { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 64);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, '#a0a0a0'); gr.addColorStop(1, '#000'); x.fillStyle = gr; x.fillRect(0, 0, 4, 64);
+  GH_WISP_MAT = new THREE.MeshBasicMaterial({ color: 0xCFE9FF, alphaMap: new THREE.CanvasTexture(c), transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }); } return GH_WISP_MAT; }
+const GH_DISC = new THREE.CircleGeometry(1.4, 9), GH_CRY = new THREE.ConeGeometry(0.2, 1, 5);
+function ghTint(root, U) { root.traverse((m) => { if (m.isMesh && m.material && m.material.color && m.material.side !== THREE.BackSide && !U.eyes.includes(m) && !m.userData.gt && m.geometry !== SHADOW_GEO && !(U.puffs && U.puffs.includes(m))) {
+  m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0xCFEFFF), 0.92); m.material.transparent = false; m.material.opacity = 1; m.material.depthWrite = true; if (m.material.emissive) m.material.emissive.setHex(0x4F8FBF); m.userData.gt = 1; } }); }
+function ghPose(u, t) { const sp = nocheSpeed(), f = Math.max(0, Math.min(1, (sp - 50) / 650));       // 👻 no walk cycle: it glides, moderate lean, arms relaxed back and a little out
+  u.body.rotation.x = 0.28 + 0.14 * f; u.body.position.y = 0.75 + FEET + Math.sin(t * 2.2) * 0.05;
+  const fl = Math.sin(t * 5) * 0.08 * (0.4 + f);
+  u.arms[0].rotation.x = u.arms[1].rotation.x = 0.85 + 0.25 * f + fl; u.arms[0].rotation.z = -0.32; u.arms[1].rotation.z = 0.32;
+  u.arms[0].children[0].rotation.x = u.arms[1].children[0].rotation.x = 0; u.legs[0].rotation.x = u.legs[1].rotation.x = 0;
+  if (u.tail) { u.tail.rotation.x = 0.9 + 0.3 * f; u.tail.rotation.z = Math.sin(t * 6) * 0.15; } }
+function ghostStyle(g) { try {
+  const U = g.userData; try { dressUp(g); } catch (e) {}                                                 // the same full body as the runners: head, torso, arms, hair
+  U.body.traverse((m) => { if (m.geometry === SHORTS_GEO || m.geometry === BIB_GEO) m.visible = false; });   // no shorts, no race bib
+  (U.shoes || []).forEach((s) => (s.visible = false)); U.legs.forEach((l) => (l.visible = false));        // from the hips down: smoke instead of legs
+  ghTint(g, U);
+  U.eyes.forEach((m, i) => { if (m.material && i % 2 === 0) m.material.color.setHex(0x7FFBFF); });     // glowing eyes
+  try { U.hair.material.color.setHex(0xEAF8FF); } catch (e) {}
+  if (U.mini) U.mini.element.classList.add('gh-nomini');
+  g.traverse((m) => { if (m.isMesh && m.material && m.material.side === THREE.BackSide) { m.material = m.material.clone(); m.material.color.setHex(0x8FDCFF); } });   // icy outline instead of black ink
+  const fg = new THREE.Group(); g.add(fg); U.fg = fg;                                                  // everything that floats up and down
+  for (const c of [...g.children]) { if (c === fg || c.isCSS2DObject || c.geometry === SHADOW_GEO || (U.puffs && U.puffs.includes(c))) continue; fg.add(c); }
+  const cola = new THREE.Group(); cola.position.set(0, -0.5, 0.15); U.body.add(cola); U.cola = cola;   // 👻 one tail, born at the hips, stays on the body
+  const wisp = new THREE.Mesh(GH_WISP, ghWispMat()); wisp.rotation.x = Math.PI / 2; wisp.position.set(0, 0, -0.575); wisp.renderOrder = 2; cola.add(wisp); U.wisp = wisp;
+  const halo = ghSprite(0x8FE0FF, 0.5); halo.scale.set(2.1, 2.1, 1); halo.position.set(0, 1.6 + FEET, -0.4); fg.add(halo); U.halo = halo;
+  const tailMat = toon(0xC8F0FF); tailMat.transparent = true; tailMat.opacity = 0.84; tailMat.depthWrite = true; if (tailMat.emissive) tailMat.emissive.setHex(0x3A7A9A);
+  U.smoke = []; for (let i = 0; i < 18; i++) { const m = new THREE.Mesh(GH_BALL, tailMat); cola.add(m); U.smoke.push(m); }
+  U.mist = []; for (let i = 0; i < 4; i++) { const s = ghSprite(0xBFE8FF, 0.4); s.renderOrder = 4; cola.add(s); U.mist.push(s); }
+  U.gfly = true; U.streaks = [];
+  if (!GHFX.raf) ghLoop();
+} catch (e) { console.error('ghostStyle', e); } }
+function ghCleanup() { try { GHFX.bursts.forEach((b) => b.g.parent && b.g.parent.remove(b.g)); GHFX.bursts.length = 0; for (const f of GHFX.frost) f.m.parent && f.m.parent.remove(f.m); GHFX.frost.length = 0;
+  for (const p of GHFX.trail || []) { p.g.parent && p.g.parent.remove(p.g); p.mat.dispose(); } GHFX.trail = [];
+  if (typeof live !== 'undefined' && live && live.director) live.director.next = 0; if (live && live.g === nocheGr) live.free = true; } catch (e) {} }
+// ❄️ the route freezes where the ghost passes: icy patches with crystals that stay and fade slowly
+function ghTrail() { const U = nocheGr.userData, p = nocheGr.position, now = performance.now(); GHFX.trail = GHFX.trail || [];
+  if (!U.lp) U.lp = p.clone();
+  else if (p.distanceTo(U.lp) > 5 * nocheGr.scale.x) { U.lp.copy(p);
+    const grp = new THREE.Group(); grp.position.copy(p); grp.quaternion.copy(nocheGr.quaternion); grp.scale.copy(nocheGr.scale);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xBFEBFF, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const disc = new THREE.Mesh(GH_DISC, mat); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.07; disc.scale.set(1.8 + Math.random() * 1.2, 1.1 + Math.random() * 0.8, 1); grp.add(disc);
+    for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(GH_CRY, mat); const h = 0.5 + Math.random() * 0.9; c.scale.set(1, h, 1); c.position.set((Math.random() - 0.5) * 3.4, h * 0.5, (Math.random() - 0.5) * 2.2); c.rotation.set((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5); grp.add(c); }
+    globe.add(grp); GHFX.trail.push({ g: grp, mat, t0: now });
+    if (GHFX.trail.length > 70) { const o = GHFX.trail.shift(); o.g.parent && o.g.parent.remove(o.g); o.mat.dispose(); } }
+  for (let i = GHFX.trail.length - 1; i >= 0; i--) { const q = GHFX.trail[i], k = (now - q.t0) / 80000;
+    if (k >= 1) { q.g.parent && q.g.parent.remove(q.g); q.mat.dispose(); GHFX.trail.splice(i, 1); continue; }
+    q.mat.opacity = 0.7 * Math.pow(1 - k, 1.2); } }
+function ghLoop() { GHFX.raf = 0; if (!nocheGr) return; GHFX.raf = requestAnimationFrame(ghLoop); if (document.hidden) return;
+  const t = (performance.now() - GHFX.t0) / 1000, sp = (window.__lgvGhostSp || nocheSpeed()), f = Math.max(0, Math.min(1, (sp - 50) / 650)), U = nocheGr.userData; if (!U.fg) return;
+  const lift = 0.55 + Math.sin(t * 2.2) * 0.22; U.fg.position.y = lift;
+  const len = 2.6 + f * 5.2, freq = 2.5 + f * 7.2, amp = 0.06 + 0.4 * f, nS = U.smoke.length, stretch = 1.2 + f * 1.5;
+  if (U.cola) { U.cola.rotation.x = 0.06 + 0.16 * f; U.cola.rotation.z = Math.sin(t * (1.6 + f * 3.2)) * (0.03 + 0.08 * f); }
+  if (U.wisp) { const h = 1.2 + f * 1.9; U.wisp.rotation.x = Math.PI / 2; U.wisp.rotation.z = 0; U.wisp.scale.set(1, h, 1); U.wisp.position.set(0, 0, -0.575 * h); }
+  for (let i = 0; i < nS; i++) { const u = Math.pow(i / Math.max(1, nS - 1), 1.08), s = U.smoke[i], rad = 0.5 * Math.pow(1 - u, 0.72) + 0.055;
+    s.position.set(Math.sin(t * freq - u * 3.1) * amp * u, Math.cos(t * freq * 0.82 - u * 2.4) * amp * 0.4 * u - u * 0.08, 0.2 - u * len);
+    s.scale.set(rad, rad, rad * stretch); s.visible = true; }
+  for (let i = 0; i < U.mist.length; i++) { const s = U.mist[i], late = (i + 1) / (U.mist.length + 1);
+    s.position.set(Math.sin(t * freq - 3.0) * amp * 0.95, Math.cos(t * freq * 0.82 - 2.3) * amp * 0.4 - 0.1, 0.2 - len - late * (0.35 + f * 0.7));
+    const sc = (0.35 - late * 0.15) * (1 + f * 0.2); s.scale.set(sc, sc, 1); s.material.opacity = (0.38 - late * 0.22) * (0.5 + 0.45 * f); }
+  U.halo.material.opacity = 0.22 + 0.28 * f + Math.sin(t * 4) * 0.06;
+  ghTrail();
+  ghBurstTick();
+}
+function ghBurst(g) { const grp = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xDFF6FF, transparent: true, opacity: 1 }), sh = [];
+  for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(GH_OCT, mat); m.scale.setScalar(1 + Math.random() * 1.4); const a = Math.random() * 6.28, r = 2 + Math.random() * 3.5;
+    m.userData = { vx: Math.cos(a) * r, vz: Math.sin(a) * r, vy: 1.5 + Math.random() * 3 }; grp.add(m); sh.push(m); }
+  const flash = ghSprite(0xDFF6FF, 0.9); flash.position.y = 1.4 + FEET; grp.add(flash); g.add(grp); GHFX.bursts.push({ g: grp, mat, sh, flash, t0: performance.now() }); if (GHFX.bursts.length > 6) { const o = GHFX.bursts.shift(); o.g.parent && o.g.parent.remove(o.g); } }
+function ghBurstTick() {
+  for (let i = GHFX.bursts.length - 1; i >= 0; i--) { const b = GHFX.bursts[i], k = (performance.now() - b.t0) / 1300;
+    if (k >= 1) { b.g.parent && b.g.parent.remove(b.g); b.mat.dispose(); GHFX.bursts.splice(i, 1); continue; }
+    b.mat.opacity = 1 - k; b.flash.material.opacity = Math.max(0, 0.9 - k * 2.2); b.flash.scale.setScalar(2 + k * 7);
+    b.sh.forEach((m) => { m.position.x = m.userData.vx * k; m.position.z = m.userData.vz * k; m.position.y = 1.4 + FEET + m.userData.vy * k - 3.5 * k * k; m.rotation.x += 0.2; m.rotation.y += 0.17; }); }
+}
+function frzText(r) { const f = frozenAt(r), m = Math.max(0, Math.ceil(f ? f[1] - nowMin() : 0)); return `🧊 @${r.user} · Congelado · quedan ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
+function frzPose(u) { u.legs[0].rotation.x = 0.55; u.legs[1].rotation.x = -0.55;                        // 🧊 frozen: a fixed pose, nothing moves for 24 h
+  if (u.arms) { u.arms[0].rotation.x = -0.5; u.arms[1].rotation.x = 0.5; u.arms[0].rotation.z = u.arms[1].rotation.z = 0; u.arms[0].children[0].rotation.x = u.arms[1].children[0].rotation.x = -0.4; }
+  u.body.position.y = 0.75 + FEET; u.body.rotation.x = 0.28; if (u.tail) { u.tail.rotation.z = 0; u.tail.rotation.x = 0.75; }
+  if (u.pet) u.pet.position.y = FEET; }
+function iceSync() { try {
+  const now = nowMin(), want = new Set(); for (const r of RUN) if (r.segs && frozenAt(r, now)) want.add(r);
+  for (const [r, en] of GHFX.ice) if (!want.has(r)) { const g = en.g; g.userData.frz = false;                   // the 24 h are over: the ice cracks and shatters
+    if (en.m.parent) { ghBurst(g); en.m.parent.remove(en.m); } if (en.lbl) { g.remove(en.lbl); en.lbl.element.remove(); } en.sp.forEach((q) => { q.parent && q.parent.remove(q); q.material.dispose(); }); GHFX.ice.delete(r); }
+  for (const r of want) { let en = GHFX.ice.get(r);
+    if (!en) { const g = runners.find((x) => x.userData.r === r); if (!g) continue;
+      const m = new THREE.Mesh(GH_ICE, GH_ICE_MAT); m.scale.set(1, 1.55, 1); m.position.y = 1.3 + FEET; g.add(m);
+      const d = document.createElement('div'); d.className = 'lbl frz'; const lbl = new CSS2DObject(d); lbl.position.set(0, 3.5, 0); lbl.userData.frz = true; g.add(lbl);
+      const sp = []; for (let i = 0; i < 4; i++) { const q = ghSprite(0xDFF6FF, 0.8); g.add(q); sp.push(q); }
+      en = { g, m, lbl, sp, left: 1e9 }; GHFX.ice.set(r, en); g.userData.frz = true; }
+    en.left = frozenAt(r, now)[1] - now; en.lbl.element.textContent = frzText(r); }
+  if (GHFX.ice.size && !GHFX.frz) frzLoop();
+} catch (e) { console.error('iceSync', e); } }
+function frzLoop() { GHFX.frz = 0; if (!GHFX.ice.size) return; GHFX.frz = requestAnimationFrame(frzLoop); if (document.hidden) return;
+  const t = performance.now() / 1000; if (!GHFX.raf) ghBurstTick();
+  for (const en of GHFX.ice.values()) { const u = en.g.userData, on = !u.far && en.g.visible; en.sp.forEach((q) => (q.visible = on)); if (!on) continue;
+    en.sp.forEach((q, i) => { const a = t * 0.8 + i * 1.57, ph = (t * 0.45 + i / 4) % 1; q.position.set(Math.cos(a) * 1.25, 0.4 + FEET + ph * 2.6, Math.sin(a) * 1.25); q.scale.setScalar(0.4 + 0.25 * Math.sin(t * 6 + i * 2)); q.material.opacity = (1 - ph) * 0.9; });
+    en.m.scale.set(1 + (en.left < 1 ? Math.sin(t * 45) * 0.04 : 0), 1.55, 1 + (en.left < 1 ? Math.cos(t * 41) * 0.04 : 0)); } }
+function frostMesh() { const grp = new THREE.Group(), ring = new THREE.Mesh(GH_RING, new THREE.MeshBasicMaterial({ color: 0x9FE3FF, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; grp.add(ring); const glow = ghSprite(0x7FD6FF, 0.4); glow.scale.set(5, 5, 1); glow.position.y = 1.4 + FEET; grp.add(glow);
+  const sh = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(GH_OCT, new THREE.MeshBasicMaterial({ color: 0xDFF6FF, transparent: true, opacity: 0.8 })); sh.push(m); grp.add(m); }
+  grp.userData.set = (k) => { ring.material.opacity = 0.15 + 0.6 * k; ring.scale.setScalar(0.6 + 0.6 * k); glow.material.opacity = 0.1 + 0.55 * k;
+    sh.forEach((m, i) => { const a = i * 1.57 + k * 3; m.position.set(Math.cos(a) * (1.3 - 0.4 * k), 0.5 + i * 0.35 + FEET, Math.sin(a) * (1.3 - 0.4 * k)); m.material.opacity = 0.3 + 0.6 * k; }); };
+  grp.userData.dispose = () => { ring.material.dispose(); glow.material.dispose(); sh.forEach((m) => m.material.dispose()); };
+  return grp; }
+function frostSync() { try {
+  const rm = (f) => { f.m.parent && f.m.parent.remove(f.m); f.m.userData.dispose(); };
+  if (!nocheOn() || !NTRACK.length || !nocheLeft) { GHFX.frost.forEach(rm); GHFX.frost.length = 0; return; }
+  const n = nowMin(), gk = nocheKm(n), C = [];
+  for (const r of nocheLeft) { if (CAUGHT.has(r.user) || frozenAt(r, n)) continue; const d = kmAt(r, n) - gk; if (d > -0.3 && d < 14) C.push([d, r]); }
+  C.sort((a, b) => a[0] - b[0]); C.length = Math.min(C.length, 8);
+  const want = new Map(C.map(([d, r]) => [r, d]));
+  GHFX.frost = GHFX.frost.filter((f) => { if (want.has(f.r)) return true; rm(f); return false; });
+  for (const [r, d] of want) { let f = GHFX.frost.find((x) => x.r === r);
+    if (!f) { const g = runners.find((x) => x.userData.r === r); if (!g) continue; f = { r, m: frostMesh() }; g.add(f.m); GHFX.frost.push(f); }
+    f.m.userData.set(Math.max(0, Math.min(1, 1 - d / 14))); }
+} catch (e) { console.error('frost', e); } }
+function frostEdge() { try { let el = document.getElementById('frostEdge'); if (!el) { el = document.createElement('div'); el.id = 'frostEdge'; document.body.appendChild(el); }
+  const n = nowMin(), mr = me && RUN.find((x) => x.user === me); let a = 0, fz = false;
+  if (mr) { if (frozenAt(mr, n)) { a = 0.6; fz = true; } else if (nocheOn(n) && NTRACK.length && !CAUGHT.has(me)) { const d = kmAt(mr, n) - nocheKm(n); if (d > 0 && d < 30) a = (1 - d / 30) * 0.85; } }
+  if (GHFX.edgePulse && Date.now() < GHFX.edgePulse) { a = 1; fz = true; }
+  el.classList.toggle('frozen', fz); el.style.opacity = a; } catch (e) {} }
+// 🧊 HUD: the speed counter that ticks up (+8 with a pop and a shake on every catch) and the "ATRAPÓ a @…" banner
+function ghHud() { let el = document.getElementById('ghHud'); if (el) return el;
+  el = document.createElement('div'); el.id = 'ghHud';
+  el.innerHTML = '<div class="gh1">👻 EL FANTASMA</div><div class="gh2"><b id="ghSp">0</b><small>km/h</small><i id="ghPlus"></i></div><div class="gh3">🧊 <b id="ghN">0</b> atrapados</div><div class="ghb"><button id="ghFollow">👁 SEGUIR AL FANTASMA</button><button id="ghRep">⏩ Ver persecución x60</button></div>';
+  document.body.appendChild(el); const cb = document.createElement('div'); cb.id = 'ghCatch'; document.body.appendChild(cb);
+  el.querySelector('#ghFollow').onclick = () => ghFollow(); el.querySelector('#ghRep').onclick = () => ghReplayStart(false); return el; }
+function ghHudTick() { try { document.body.classList.toggle('ghfollow', !!(nocheGr && live && live.g === nocheGr)); const el = ghHud(), show = nocheOn() && NTRACK.length > 0 && !!nocheGr && !GHR.on;
+  el.style.display = show ? 'block' : 'none'; if (!show) return;
+  const sp = nocheSpeed(); if (!GHFX.shown) GHFX.shown = sp; GHFX.shown += (sp - GHFX.shown) * 0.35; if (Math.abs(sp - GHFX.shown) < 1) GHFX.shown = sp;
+  document.getElementById('ghSp').textContent = Math.round(GHFX.shown); document.getElementById('ghN').textContent = CAUGHT.size;
+  const fb = document.getElementById('ghFollow'); fb.textContent = live && live.g === nocheGr ? '⏹ DEJAR DE SEGUIR' : '👁 SEGUIR AL FANTASMA';
+  frostEdge(); } catch (e) {} }
+setInterval(ghHudTick, 300); setInterval(() => { iceSync(); }, 2500); setInterval(frostSync, 1500);
+function ghHudPop(user, sp) { try { const el = ghHud(), pl = document.getElementById('ghPlus'); pl.textContent = '+' + NOCHE.plus;
+  el.classList.remove('pop', 'shake'); void el.offsetWidth; el.classList.add('pop', 'shake');
+  const cb = document.getElementById('ghCatch'); cb.textContent = `🧊 ¡ATRAPÓ a @${user}!`; cb.classList.add('in'); clearTimeout(ghHudPop.h); ghHudPop.h = setTimeout(() => cb.classList.remove('in'), 3600);
+  try { SND.ui.sting(); } catch (e) {} } catch (e) {} }
+function ghCatchFx(r, t) { try {
+  const g = runners.find((x) => x.userData.r === r); if (g) ghBurst(g); iceSync(); ghHudPop(r.user, nocheSpeed());
+  if (r.user === me) GHFX.edgePulse = Date.now() + 2500;
+  if (typeof DIR !== 'undefined' && DIR.on) { DIR.q.unshift(`🧊 ¡ATRAPÓ a @${r.user}! El Fantasma ahora va a ${nocheSpeed()} km/h`); DIR.t = 0; DIR.gcatch = { user: r.user, at: Date.now() }; }
+} catch (e) { console.error('ghCatchFx', e); } }
+// 👁 follow camera: "SEGUIR AL FANTASMA" (the same live camera the game already has, locked on the ghost)
+function ghFollow() { try { if (!nocheGr) return; if (live && live.g === nocheGr) { stopLive(); return; }
+  try { stopTour(); } catch (e) {} if (!live) startLive(false, true); if (!live) return;
+  live.g = nocheGr; live.cut = true; live.angle = DIR_ANG.ghost; live.smooth = true; live.tSim = nowMin() - 20; live.nearAt = 0;
+  document.getElementById('noche').style.display = 'none'; } catch (e) { console.error('ghFollow', e); } }
+// ⏩ replay of the chase so far (only the real catches from the list), drawn in 2D so it is light on phones
+const GHR = { on: false };
+function ghReplayStart(auto, secs) { try {
+  const end = Math.min(nowMin(), NOCHE.e), span = end - NOCHE.s;
+  if (!NTRACK.length || span < 2) { try { toast('👻 Todavía no hay persecución para repetir'); } catch (e) {} return; }
+  const rate = auto ? Math.max(60, Math.round(span * 60 / (secs || 22))) : 60;
+  let box = document.getElementById('ghRepBox');
+  if (!box) { box = document.createElement('div'); box.id = 'ghRepBox'; box.innerHTML = '<canvas></canvas><button class="ghx">✕</button>'; document.body.appendChild(box);
+    box.querySelector('.ghx').onclick = () => ghReplayStop(); box.onclick = (e) => { if (e.target.tagName === 'CANVAS') GHR.pause = !GHR.pause; }; }
+  box.style.display = 'block'; document.getElementById('noche').style.display = 'none';
+  Object.assign(GHR, { on: true, auto: !!auto, rate, t: NOCHE.s, end, cv: box.querySelector('canvas'), last: 0, seen: new Set(), shards: [], mist: [], banner: null, cand: [], candAt: -1e9, pause: false, hold: 0, spShow: NOCHE.kmh, popAt: -1e9, plusAt: -1e9 });
+  box.querySelector('.ghx').style.display = auto ? 'none' : ''; requestAnimationFrame(ghRepLoop);
+} catch (e) { console.error('replay', e); } }
+function ghReplayStop() { GHR.on = false; const b = document.getElementById('ghRepBox'); if (b) b.style.display = 'none'; }
+function ghRepLoop(ts) {
+  if (!GHR.on) return; requestAnimationFrame(ghRepLoop);
+  const cv = GHR.cv, dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const x = cv.getContext('2d'), dt = GHR.last ? Math.min(0.1, (ts - GHR.last) / 1000) : 0; GHR.last = ts;
+  if (!GHR.pause) { if (GHR.t < GHR.end) GHR.t = Math.min(GHR.end, GHR.t + dt * GHR.rate / 60);
+    else { GHR.hold += dt; if (GHR.hold > 2.5) { if (GHR.auto) return ghReplayStop(); Object.assign(GHR, { t: NOCHE.s, hold: 0, spShow: NOCHE.kmh }); GHR.seen.clear(); GHR.shards.length = 0; } } }
+  const t = GHR.t, gk = nocheKm(t) || 0, sp = nocheV(nocheBefore(Math.floor(t) + 1)), f = Math.max(0, Math.min(1, (sp - 50) / 650)), ppk = W / 70, gx = W * 0.27, gy = H * 0.5 + Math.sin(ts / 420) * 6 * dpr, ground = H * 0.66, sc = Math.max(12 * dpr, W / 38);
+  GHR.spShow += (sp - GHR.spShow) * 0.2;
+  if (ts - GHR.candAt > 500) { GHR.candAt = ts; GHR.cand = []; for (const r of RUN) { if (!r.segs) continue; const k = kmAt(r, t); if (k > gk - 25 && k < gk + 60) GHR.cand.push(r); } GHR.cand.length = Math.min(GHR.cand.length, 160); }
+  // sky, stars, far ice hills, road
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0A1030'); bg.addColorStop(0.6, '#1B3A6E'); bg.addColorStop(1, '#2A5C94'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 40; i++) { const sx = ((i * 97.3 - gk * ppk * 0.05) % W + W) % W, sy = (i * 53.7) % (H * 0.5); x.fillRect(sx, sy, 2 * dpr, 2 * dpr); }
+  x.fillStyle = 'rgba(160,210,255,.16)'; x.beginPath(); x.moveTo(0, ground); for (let i = 0; i <= 12; i++) { const hx = i * W / 12, hy = ground - (30 + ((i * 37) % 5) * 22) * dpr; x.lineTo(hx - ((gk * ppk * 0.3) % (W / 6)), hy); } x.lineTo(W, ground); x.fill();
+  x.fillStyle = '#16305A'; x.fillRect(0, ground, W, H - ground); x.fillStyle = 'rgba(255,255,255,.35)'; const off = ((-gk * ppk) % (60 * dpr) + 60 * dpr) % (60 * dpr); for (let px = off - 60 * dpr; px < W; px += 60 * dpr) x.fillRect(px, ground + 28 * dpr, 30 * dpr, 4 * dpr);
+  // runners
+  x.textAlign = 'center'; x.lineJoin = 'round'; const names = [];
+  for (const r of GHR.cand) { const k = kmAt(r, t), px = gx + (k - gk) * ppk; if (px < -sc || px > W + sc) continue;
+    const fz = frozenAt(r, t), run = !fz && r.segs.some((q) => q[2] !== 0 && t >= q[0] && t < q[1]), y = ground + ((r.user.length * 7) % 5) * 5 * dpr;
+    x.strokeStyle = '#1A0A10'; x.lineWidth = 2 * dpr; x.fillStyle = fz ? '#CFEFFF' : run ? '#7CFF6A' : '#D8DBE6';
+    x.beginPath(); x.arc(px, y - sc * 1.55, sc * 0.3, 0, 7); x.fill(); x.stroke(); x.fillRect(px - sc * 0.22, y - sc * 1.25, sc * 0.44, sc * 0.75); x.strokeRect(px - sc * 0.22, y - sc * 1.25, sc * 0.44, sc * 0.75);
+    x.fillRect(px - sc * 0.22, y - sc * 0.5, sc * 0.16, sc * 0.5); x.fillRect(px + sc * 0.06, y - sc * 0.5, sc * 0.16, sc * 0.5);
+    if (fz) { x.fillStyle = 'rgba(150,225,255,.55)'; x.strokeStyle = '#fff'; x.lineWidth = 2.5 * dpr; x.beginPath(); x.roundRect(px - sc * 0.6, y - sc * 2.05, sc * 1.2, sc * 2.15, sc * 0.2); x.fill(); x.stroke(); x.font = `${sc * 0.6}px sans-serif`; x.fillStyle = '#fff'; x.fillText('❄', px, y - sc * 1.0); }
+    else if (px > gx && names.length < 3 && !CAUGHT.has(r.user)) names.push([px, y, r.user]); }
+  x.font = `900 ${11 * dpr}px Verdana, sans-serif`; x.lineWidth = 4 * dpr; for (const [px, y, u] of names) { x.strokeStyle = '#0A1030'; x.fillStyle = '#fff'; x.strokeText('@' + u, px, y - sc * 2.3); x.fillText('@' + u, px, y - sc * 2.3); }
+  // catches from the real list
+  for (const [u, tc] of [...CAUGHT].sort((a, b) => a[1] - b[1])) { if (tc > t || GHR.seen.has(u)) continue; GHR.seen.add(u);
+    const r = RUN.find((q) => q.user === u), px = r ? gx + (kmAt(r, t) - gk) * ppk : gx + 40 * ppk;
+    for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, v = (60 + Math.random() * 200) * dpr; GHR.shards.push({ x: px, y: ground - sc, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90 * dpr, life: 1, s: (3 + Math.random() * 4) * dpr }); }
+    GHR.banner = { text: `🧊 ¡ATRAPÓ a @${u}!`, at: ts }; GHR.popAt = ts; try { SND.ui.sting(); } catch (e) {} }
+  for (let i = GHR.shards.length - 1; i >= 0; i--) { const s = GHR.shards[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 400 * dpr * dt; s.life -= dt * 1.1; if (s.life <= 0) { GHR.shards.splice(i, 1); continue; }
+    x.globalAlpha = s.life; x.fillStyle = '#DFF6FF'; x.beginPath(); x.moveTo(s.x, s.y - s.s); x.lineTo(s.x + s.s * 0.6, s.y); x.lineTo(s.x, s.y + s.s); x.lineTo(s.x - s.s * 0.6, s.y); x.fill(); } x.globalAlpha = 1;
+  // fog trail behind the ghost (more and longer the faster it goes)
+  for (let i = 0, n = 1 + Math.floor(f * 4); i < n; i++) GHR.mist.push({ x: gx - 8 * dpr, y: gy + (Math.random() - 0.3) * 40 * dpr, vx: -(80 + sp * 1.1) * dpr, life: 1, r: (14 + Math.random() * 16) * dpr * (1 + f) });
+  if (GHR.mist.length > 90) GHR.mist.splice(0, GHR.mist.length - 90);
+  for (let i = GHR.mist.length - 1; i >= 0; i--) { const m = GHR.mist[i]; m.x += m.vx * dt; m.r += 18 * dpr * dt; m.life -= dt * (1.5 - f * 0.6); if (m.life <= 0) { GHR.mist.splice(i, 1); continue; } x.globalAlpha = m.life * (0.12 + 0.2 * f); x.fillStyle = '#CFF0FF'; x.beginPath(); x.arc(m.x, m.y, m.r, 0, 7); x.fill(); } x.globalAlpha = 1;
+  // the ghost (same chibi proportions as the runners: big round head, glowing eyes, wispy tail)
+  const gs = sc * 1.8; x.save(); x.translate(gx, gy); x.shadowColor = 'rgba(140,225,255,.9)'; x.shadowBlur = 24 * dpr;
+  x.fillStyle = 'rgba(215,240,255,.88)'; x.beginPath(); x.arc(0, -gs * 0.55, gs * 0.62, Math.PI, 0); x.lineTo(gs * 0.62, gs * 0.45);
+  for (let i = 3; i >= 0; i--) { const wx = -gs * 0.62 + i * gs * 0.31, w = Math.sin(ts / 160 + i) * gs * 0.08; x.quadraticCurveTo(wx + gs * 0.15, gs * 0.7 + w, wx, gs * 0.45); }
+  x.closePath(); x.fill(); x.shadowBlur = 0; x.fillStyle = '#7FFBFF'; x.shadowColor = '#7FFBFF'; x.shadowBlur = 14 * dpr;
+  for (const ex of [-0.24, 0.24]) { x.beginPath(); x.ellipse(gs * ex + gs * 0.08, -gs * 0.58, gs * 0.1, gs * 0.15, 0, 0, 7); x.fill(); } x.restore();
+  // numbers
+  const since = (ts - GHR.popAt) / 1000, pop = since < 0.55 ? 1 + 0.55 * (1 - since / 0.55) : 1, shake = since < 0.45 ? (Math.random() - 0.5) * 12 * dpr * (1 - since / 0.45) : 0;
+  x.textAlign = 'center'; x.fillStyle = '#8EE0FF'; x.font = `900 ${14 * dpr}px "Arial Black", sans-serif`; x.fillText('👻 EL FANTASMA · EN LA PERSECUCIÓN', W / 2, 40 * dpr);
+  x.save(); x.translate(W / 2 + shake, 108 * dpr + shake); x.scale(pop, pop); x.font = `900 ${Math.min(96 * dpr, W / 6)}px "Arial Black", sans-serif`; x.lineWidth = 8 * dpr; x.strokeStyle = '#0A1030';
+  x.fillStyle = since < 0.4 ? '#FF6A7A' : '#fff'; const txt = Math.round(GHR.spShow) + ' km/h'; x.strokeText(txt, 0, 0); x.fillText(txt, 0, 0);
+  if (since < 1.1) { x.font = `900 ${28 * dpr}px "Arial Black", sans-serif`; x.fillStyle = `rgba(255,210,63,${1 - since / 1.1})`; x.fillText('+' + NOCHE.plus, W * 0.2, -since * 30 * dpr); } x.restore();
+  const nC = [...CAUGHT.values()].filter((q) => q <= t).length; x.font = `900 ${16 * dpr}px "Arial Black", sans-serif`; x.fillStyle = '#fff';
+  x.fillText(`🧊 ${nC} atrapados · ${hmIn(t)} (tu hora) · ⏩ x${GHR.rate}`, W / 2, 140 * dpr + Math.min(96 * dpr, W / 6) * 0.2);
+  if (GHR.banner && ts - GHR.banner.at < 2600) { const a = Math.min(1, (2600 - (ts - GHR.banner.at)) / 500); x.globalAlpha = a; x.font = `900 ${22 * dpr}px "Arial Black", sans-serif`; const bw = x.measureText(GHR.banner.text).width + 40 * dpr, by = H * 0.82;
+    x.fillStyle = '#165088'; x.strokeStyle = '#fff'; x.lineWidth = 3 * dpr; x.beginPath(); x.roundRect(W / 2 - bw / 2, by - 26 * dpr, bw, 44 * dpr, 22 * dpr); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.fillText(GHR.banner.text, W / 2, by + 6 * dpr); x.globalAlpha = 1; }
+  const pr = (t - NOCHE.s) / Math.max(1, GHR.end - NOCHE.s); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(W * 0.08, H - 26 * dpr, W * 0.84, 8 * dpr); x.fillStyle = '#8EE0FF'; x.fillRect(W * 0.08, H - 26 * dpr, W * 0.84 * pr, 8 * dpr);
+  x.fillStyle = '#fff'; for (const tc of CAUGHT.values()) if (tc <= GHR.end) x.fillRect(W * 0.08 + W * 0.84 * (tc - NOCHE.s) / Math.max(1, GHR.end - NOCHE.s) - dpr, H - 30 * dpr, 2 * dpr, 16 * dpr);
+}
+// 📺 modo directo: the director's ghost shots and the replay segment
+function ghDirBeat() {
+  if (!nocheOn() || !nocheGr || !NTRACK.length) return null;
+  const fresh = DIR.gcatch && Date.now() - DIR.gcatch.at < 30000; DIR.gk = (DIR.gk || 0) + 1;
+  if (!fresh && DIR.beat % 2) return null;
+  const B = [];
+  if (!fresh && CAUGHT.size > 1 && DIR.gk % 5 === 0) { B.push({ sting: '⏩ LA PERSECUCIÓN' }); B.push({ kind: 'replay', user: 'EL FANTASMA', dur: 25000, mood: 'tension' }); return B; }
+  if (!DIR.gseen) { DIR.gseen = 1; B.push({ sting: '👻 ¡EL FANTASMA SUELTO!' }); }
+  B.push({ kind: 'ghost', user: 'EL FANTASMA', a: 'ghost', dur: 7000, tag: fresh ? `🧊 ¡ATRAPÓ A @${DIR.gcatch.user.toUpperCase()}!` : '👻 EL FANTASMA VA POR TODOS', mood: 'tension' });
+  return B; }
+function ghLowerHtml(s) { const n = nowMin(), sp = nocheSpeed(); let nx = null, nd = 1e9;
+  for (const r of nocheLeft || []) { if (CAUGHT.has(r.user) || frozenAt(r, n)) continue; const d = kmAt(r, n) - nocheKm(n); if (d > 0 && d < nd) { nd = d; nx = r; } }
+  return `<span class="tag">${s.tag}</span><div class="main"><div class="nm"><span class="ps">👻</span><span class="u">EL FANTASMA</span></div>
+    <div class="chips"><span class="fire">⚡ ${sp} km/h</span><span>🧊 ${CAUGHT.size} atrapados</span><span>⏱ quedan ${fmtLeft(Math.max(0, NOCHE.e - n))}</span></div>
+    <div class="say">Cada atrapado lo acelera +${NOCHE.plus} km/h</div><div class="gaps">${nx ? `🎯 Siguiente: @${escH(nx.user)} · a ${kmTxt(nd)}` : ''}</div></div>`; }
+
 function nocheLine(r) {
   const n = nowMin(), f = frozenAt(r, n), near = n >= NOCHE.s - 3 * 1440 && n < NOCHE.e + 2 * 1440;
   if (f) return `👻 <b>ATRAPADO</b> por el Fantasma · se suelta en ${fmtLeft(f[1] - n)}`;
@@ -751,38 +996,58 @@ function nocheLine(r) {
   if (!r.segs || r.segs[0][0] > NOCHE.s - NOCHE.immune) return n < NOCHE.e ? '👻 Es nuevo: el Fantasma no lo puede atrapar esta vez' : '';
   if (nocheOn(n) && NTRACK.length) { const d = kmAt(r, n) - nocheKm(n);
     return d > 0 ? `👻 El Fantasma viene <b>${kmTxt(d)}</b> atrás a ${nocheSpeed()} km/h · <b>¡escapa: sprint, latas, tramo turbo!</b>` : '👻 El Fantasma ya lo pasó'; }
-  if (n < NOCHE.s) return '👻 Sábado 8 pm sale el Fantasma: junta latas y horas para escapar';
+  if (n < NOCHE.s) return `👻 ${capF(whenIn(NOCHE.s))} ${hmIn(NOCHE.s)} (tu hora) sale el Fantasma: junta latas y horas para escapar`;
   return n < NOCHE.e + 1440 ? '👻 Se salvó del Fantasma' : '';
 }
-const nocheClock = (t) => new Date(t * 60000 - 6 * 3600000).toISOString().slice(11, 16);
+// 🕘 HORA DE CADA PAÍS: the event's fixed start/end (NOCHE.s / NOCHE.e) shown in the viewer's own time zone (Intl, DST-safe), plus a list of countries
+const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch (e) { return undefined; } })();
+const hmIn = (min, tz = TZ) => { try { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(min * 60000));
+  const h = +p.find((q) => q.type === 'hour').value % 24, m = p.find((q) => q.type === 'minute').value; return `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}`; } catch (e) { return ''; } };
+const ymdIn = (min, tz = TZ) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(min * 60000)); } catch (e) { return ''; } };
+const dayIn = (min, tz = TZ) => { try { return new Intl.DateTimeFormat('es', { timeZone: tz, weekday: 'long', day: 'numeric' }).format(new Date(min * 60000)); } catch (e) { return ''; } };
+const whenIn = (min, tz = TZ) => { const d = ymdIn(min, tz), n = nowMin(); return d === ymdIn(n, tz) ? 'hoy' : d === ymdIn(n + 1440, tz) ? 'mañana' : d === ymdIn(n - 1440, tz) ? 'ayer' : dayIn(min, tz); };
+const capF = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const tzLong = (min, tz = TZ) => { try { const p = new Intl.DateTimeFormat('es', { timeZone: tz, timeZoneName: 'long' }).formatToParts(new Date(min * 60000)).find((q) => q.type === 'timeZoneName'); return (p ? p.value : '') + (tz ? ' · ' + tz.split('/').pop().replace(/_/g, ' ') : ''); } catch (e) { return ''; } };
+const nocheRange = (tz = TZ) => `${hmIn(NOCHE.s, tz)} a ${hmIn(NOCHE.e, tz)}`;
+const nocheLocal = () => `${whenIn(NOCHE.s)} ${nocheRange()}${ymdIn(NOCHE.e) !== ymdIn(NOCHE.s) ? ' (' + dayIn(NOCHE.e) + ')' : ''}`;
+const NOCHE_PAISES = [['🇲🇽 México (CDMX)', 'America/Mexico_City'], ['🇺🇸 EE.UU. · Este (ET)', 'America/New_York'], ['🇺🇸 EE.UU. · Centro (CT)', 'America/Chicago'], ['🇺🇸 EE.UU. · Pacífico (PT)', 'America/Los_Angeles'],
+  ['🇨🇴 Colombia', 'America/Bogota'], ['🇵🇪 Perú', 'America/Lima'], ['🇪🇨 Ecuador', 'America/Guayaquil'], ['🇻🇪 Venezuela', 'America/Caracas'], ['🇨🇱 Chile', 'America/Santiago'], ['🇦🇷 Argentina', 'America/Argentina/Buenos_Aires'],
+  ['🇬🇹 Guatemala / C. América', 'America/Guatemala'], ['🇩🇴 Rep. Dominicana · 🇵🇷 P. Rico', 'America/Santo_Domingo'], ['🇪🇸 España', 'Europe/Madrid']];
+const nochePaises = () => NOCHE_PAISES.map(([name, tz]) => { const ds = ymdIn(NOCHE.s, tz) !== ymdIn(NOCHE.s), de = ymdIn(NOCHE.e, tz) !== ymdIn(NOCHE.s, tz);
+  return `<li><span>${name}</span><b>${ds ? '<em>' + capF(dayIn(NOCHE.s, tz)) + ' · </em>' : ''}${hmIn(NOCHE.s, tz)} a ${hmIn(NOCHE.e, tz)}${de ? ' <em>(' + dayIn(NOCHE.e, tz) + ')</em>' : ''}</b></li>`; }).join('');
+const nocheClock = (t) => hmIn(t);
 function openNoche() {
   const n = nowMin(), on = nocheOn(n), mr = me && RUN.find((x) => x.user === me), list = [...CAUGHT].sort((a, b) => a[1] - b[1]);
   const st = on ? `🔴 SUELTO · km ${fmt(nocheKm() || 0)} · ${nocheSpeed()} km/h · quedan ${fmtLeft(NOCHE.e - n)}`
-    : n < NOCHE.s ? `⏳ Sábado 5 a las 8 pm (hora de CDMX) · faltan ${fmtLeft(NOCHE.s - n)}` : `✅ Terminó · atrapó a ${list.length}`;
+    : n < NOCHE.s ? `⏳ ${capF(whenIn(NOCHE.s))} a las ${hmIn(NOCHE.s)} (tu hora) · faltan ${fmtLeft(NOCHE.s - n)}` : `✅ Terminó · atrapó a ${list.length}`;
   const mine = mr ? nocheLine(mr) : '';
   document.getElementById('noBody').innerHTML = `<div class="fhero"><i class="st s1">✦</i><i class="st s2">✦</i><i class="st s3">✦</i><img src="fantasma.png" alt="El Fantasma">
-      <div class="ft"><small>SÁBADO 5 · 8 A 10 PM (CDMX)</small><h2>LA NOCHE DEL FANTASMA</h2></div></div>
-    <div class="fst">${st}${mine ? `<br><span>Tú: ${mine}</span>` : ''}</div>
+      <div class="ft"><small>${nocheLocal().toUpperCase()} · TU HORA</small><h2>LA NOCHE DEL FANTASMA</h2></div></div>
+    <div class="fst">${st}<br><span>🕘 Tu hora: ${nocheLocal()} · ${tzLong(NOCHE.s)}</span>${mine ? `<br><span>Tú: ${mine}</span>` : ''}</div>
     <div class="fsec"><b>👻 ¿QUÉ PASA?</b>
       <p>Sale <b>justo detrás del último lugar</b> y corre <b>2 horas</b>. Empieza a <b>50 km/h</b>, pero <b>cada corredor que atrapa lo acelera 8 km/h</b> (hasta 700). Al principio va lento… al final es imparable.</p></div>
     <div class="fsec"><b>🧊 SI TE ALCANZA</b>
       <p>Corriendo o caminando, te <b>congela 24 horas</b>. Luego sigues tu camino y <b>no pierdes tus horas</b>.<br>🏃 Para salvarte, <b>ve más rápido que él</b>.<br>🆕 Si entraste en las últimas 24 h, estás a salvo.</p></div>
-    <div class="fsec pw"><b>⚡ PODERES DE ESCAPE · SOLO DE 8 A 10 PM</b>
-      <p>🎮 <b>Tramo turbo a 120 km/h</b> y <b>6 partidas</b> en vez de 3<br>🥫 <b>Latas sin límite</b> a 100 km/h<br>🚀 <b>2 sprints que cuestan la mitad de horas</b> (25 h en vez de 50)<br>🔥 De 8 a 9 pm, comentarios y tramos valen <b>doble</b></p></div>
-    ${n < NOCHE.s ? '<div class="fsec gift"><b>🎁 COMENTA «ESCAPO»</b><p>En el video del Fantasma, antes del sábado a las 8 pm, y recibes <b>+3 horas</b> en tu tanque para escapar.</p></div>' : ''}
+    <div class="fsec pw"><b>⚡ PODERES DE ESCAPE · SOLO DE ${nocheRange().toUpperCase()}</b>
+      <p>🎮 <b>Tramo turbo a 120 km/h</b> y <b>6 partidas</b> en vez de 3<br>🥫 <b>Latas sin límite</b> a 100 km/h<br>🚀 <b>2 sprints que cuestan la mitad de horas</b> (25 h en vez de 50)<br>🔥 De ${hmIn(NOCHE.s)} a ${hmIn(NOCHE.s + 60)}, comentarios y tramos valen <b>doble</b></p></div>
+    ${n < NOCHE.s ? `<div class="fsec gift"><b>🎁 COMENTA «ESCAPO»</b><p>En el video del Fantasma, antes de las ${hmIn(NOCHE.s)} (${whenIn(NOCHE.s)}, tu hora), y recibes <b>+3 horas</b> en tu tanque para escapar.</p></div>` : ''}
+    <details class="fsec fhp"><summary>🌎 HORA EN OTROS PAÍSES</summary><ul>${nochePaises()}</ul><p class="small">Se calcula con la hora fija del evento; tu hora sale de tu dispositivo (${TZ || 'zona desconocida'}).</p></details>
     ${on && me ? '<button class="ebtn" id="noPlay">🎮 ¡ESCAPA! JUGAR TRAMO TURBO</button>' : ''}
-    ${on && nocheGr ? '<button class="ebtn" id="noGo">👻 VER AL FANTASMA</button>' : ''}
+    ${on && nocheGr ? '<button class="ebtn" id="noGo">👻 VER AL FANTASMA</button><button class="ebtn" id="noFollow">👁 SEGUIR AL FANTASMA</button>' : ''}
+    ${NTRACK.length > 1 && n >= NOCHE.s ? '<button class="ebtn" id="noRep">⏩ Ver persecución x60</button>' : ''}
     ${list.length ? `<div class="esec"><b>👻 Atrapados (${list.length})</b><ol class="lst">${list.map(([u, t]) => `<li data-go="${escH(u)}" class="${u === me ? 'me' : ''}"><span>@${escH(u)}</span><b>${nocheClock(t)}</b></li>`).join('')}</ol></div>` : ''}`;
   const close = () => (document.getElementById('noche').style.display = 'none');
   const pl = document.getElementById('noPlay'); if (pl) pl.onclick = () => { close(); $('playBtn').click(); };
   const go = document.getElementById('noGo'); if (go) go.onclick = () => { close(); try { stopTour(); stopLive(); } catch (e) {} if (nocheGr) flyTo(nocheGr.position); };
+  const nf = document.getElementById('noFollow'); if (nf) nf.onclick = () => { close(); ghFollow(); };
+  const nr = document.getElementById('noRep'); if (nr) nr.onclick = () => { close(); ghReplayStart(false); };
   document.querySelectorAll('#noBody [data-go]').forEach((li) => (li.onclick = () => { close(); select(li.dataset.go); setMode('run'); }));
   document.getElementById('noche').style.display = 'grid';
 }
 function updNocheChip() { try {
   const el = document.getElementById('vNoche'), n = nowMin(), show = n >= NOCHE.s - 3 * 1440 && n < NOCHE.e + 2 * 1440;
   el.style.display = show ? '' : 'none'; if (!show) return; const on = nocheOn(n); el.classList.toggle('live', on);
-  el.innerHTML = '<img src="fantasma.png" alt="">' + (on ? `<span>🔴 ¡FANTASMA SUELTO!<small>atrapados: ${CAUGHT.size} · toca para escapar</small></span>` : n < NOCHE.s ? `<span>LA NOCHE DEL FANTASMA<small>sale en ${fmtLeft(NOCHE.s - n)} · toca para ver</small></span>` : `<span>👻 ATRAPADOS · ${CAUGHT.size}<small>toca para ver la lista</small></span>`);
+  el.innerHTML = '<img src="fantasma.png" alt="">' + (on ? `<span>🔴 ¡FANTASMA SUELTO!<small>atrapados: ${CAUGHT.size} · toca para escapar</small></span>` : n < NOCHE.s ? `<span>LA NOCHE DEL FANTASMA<small>${whenIn(NOCHE.s)} ${hmIn(NOCHE.s)} (tu hora) · sale en ${fmtLeft(NOCHE.s - n)}</small></span>` : `<span>👻 ATRAPADOS · ${CAUGHT.size}<small>toca para ver la lista</small></span>`);
 } catch (e) {} }
 document.getElementById('vNoche').onclick = () => { window.__nocheAuto = 0; openNoche(); };
 document.getElementById('noX').onclick = () => (document.getElementById('noche').style.display = 'none');
@@ -820,7 +1085,7 @@ setTimeout(() => { try { const n = nowMin(), k = 'lgv_noche_' + cdmxDay(n);
   if (!inSpace()) return;
   if (nocheOn(n)) aviso(2, 'card', () => { if (inSpace()) { openNoche(); window.__nocheAuto = 1; } }, { ttl: 600000 });
   else if (n >= NOCHE.s - 3 * 1440 && n < NOCHE.s && !localStorage.getItem(k)) { localStorage.setItem(k, 1);
-    avisoToast(3, '👻 Sábado 8 pm: LA NOCHE DEL FANTASMA. Si te alcanza, te congela 24 h. Toca 👻 arriba', 6500); } } catch (e) {} }, 4000);
+    avisoToast(3, `👻 ${capF(whenIn(NOCHE.s))} ${hmIn(NOCHE.s)} (tu hora): LA NOCHE DEL FANTASMA. Si te alcanza, te congela 24 h. Toca 👻 arriba`, 6500); } } catch (e) {} }, 4000);
 function fantLine(r) { const nl = nocheLine(r); if (nl) return nl; const d = kmNow(r) - fantKm(); return d >= 0 ? `👻 Le gana al Fantasma por ${kmTxt(d)}` : `👻 <b>ATRAPADO</b>: el Fantasma le lleva ${kmTxt(-d)}`; }
 function beatFant(r) {                                       // was ahead of the fantasma at some moment (checked at every change of pace)
   if (!r.segs) return false; const now = nowMin();
@@ -1039,7 +1304,7 @@ const cdmxHM = () => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'A
 const HT_H = 20;
 function horaTurbo() { const [h, m] = cdmxHM(), mins = h * 60 + m, a = HT_H * 60;
   return { on: h === HT_H, left: a + 60 - mins, until: mins < a ? a - mins : a + 24 * 60 - mins }; }
-setTimeout(() => { const ht = horaTurbo(); if (!ht.on && ht.until <= 180) avisoToast(5, `🔥 Hoy a las 8 pm: HORA TURBO. Cada comentario vale 2 horas (faltan ${Math.floor(ht.until / 60) ? Math.floor(ht.until / 60) + ' h ' : ''}${ht.until % 60} min)`, 6500); }, 12000);
+setTimeout(() => { const ht = horaTurbo(); if (!ht.on && ht.until <= 180) avisoToast(5, `🔥 A las ${hmIn(nowMin() + ht.until)} (tu hora): HORA TURBO. Cada comentario vale 2 horas (faltan ${Math.floor(ht.until / 60) ? Math.floor(ht.until / 60) + ' h ' : ''}${ht.until % 60} min)`, 6500); }, 12000);
 // 🔥 community boosts chip: the TURBO while it lasts, otherwise how many likes (and shares) are missing for the next one
 function updateBoost() {
   const el = document.getElementById('boost'); if (BOOSTS.likes == null) return; el.classList.remove('fire');
@@ -2045,7 +2310,7 @@ function tour() {
   try { if (!me && !localStorage.getItem('lgv_seen')) return; } catch (e) { return; }
   try { if (localStorage.getItem('lgv_tour') || new URLSearchParams(location.search).get('reto')) return; } catch (e) { return; }
   const S = [['🌍', 'Esta es la carrera', 'Cada monito es una persona real que comentó en <b>@lagranvuelta_</b>. Van dando la vuelta al mundo, en vivo.'],
-    ['💬', 'Así ganas energía', 'Cada comentario = <b>1 hora corriendo</b>. Con latas, el ⚡ tramo turbo, los retos y la 🔥 hora turbo (8 pm) vas más rápido.'],
+    ['💬', 'Así ganas energía', 'Cada comentario = <b>1 hora corriendo</b>. Con latas, el ⚡ tramo turbo, los retos y la 🔥 hora turbo (cada día a las ' + hmIn(nowMin() + horaTurbo().until) + ', tu hora) vas más rápido.'],
     ['⚔️', 'Así retas a alguien', 'Juega el <b>⚡ TRAMO TURBO</b>, saca tu mejor marca y reta al que va delante de ti o a un amigo: si te gana, se lleva +10 min.'],
     ['🏁', 'Rebasar tiene premio', 'Cada vez que pasas a alguien en la tabla ganas <b>10 min a +5 km/h</b>. Y te avisamos 🔔 cuando alguien te pase a ti.']];
   let i = 0; const box = document.createElement('div'); box.id = 'tour'; box.className = 'chip'; document.body.appendChild(box);
@@ -4037,8 +4302,8 @@ setInterval(() => {
   if (!DIR.on) return;
   rerank();
   const top = RUN.slice(0, 5); document.getElementById('dBoard').innerHTML = top.map((r) => `<li class="${r.pos === 1 ? 'f1' : ''}"><span class="p">#${r.pos}</span><span class="u">@${escH(r.user)}</span><span class="k">${fmt(r.km)} km</span></li>`).join('');
-  document.getElementById('dClock').textContent = new Date().toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit' }) + ' CDMX';
-  const g = watched(); if (g) document.getElementById('dWatch').textContent = `👀 #${g.userData.r.pos} @${g.userData.r.user}${sprintNow(g.userData.r) ? ' 🚀' : isRunning(g.userData.r) ? ' 🏃' : ''}`;
+  document.getElementById('dClock').textContent = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) + ' ' + ((new Intl.DateTimeFormat('es', { timeZoneName: 'short' }).formatToParts(new Date()).find((q) => q.type === 'timeZoneName')) || { value: '' }).value;
+  const g = watched(); if (g && g.userData.r.noche) document.getElementById('dWatch').textContent = '👀 👻 EL FANTASMA · ' + nocheSpeed() + ' km/h'; else if (g) document.getElementById('dWatch').textContent = `👀 #${g.userData.r.pos} @${g.userData.r.user}${sprintNow(g.userData.r) ? ' 🚀' : isRunning(g.userData.r) ? ' 🏃' : ''}`;
   for (const r of RUN.slice(0, 100)) { const was = DIR.prev.get(r.user);                // who passed whom in the top 100: news, and the director goes there
     if (was && r.pos < was) { const b = RUN[r.pos]; if (b && DIR.prev.get(b.user) && DIR.prev.get(b.user) < was) { DIR.q.push(`🏁 ¡@${r.user} rebasa a @${b.user}! Ahora va #${r.pos}`);
       if (!DIR.ev.some((e) => e.a === r)) DIR.ev.push({ a: r, b }); if (DIR.ev.length > 3) DIR.ev.shift(); } } }
@@ -4059,6 +4324,7 @@ function dirDuel() {                                                       // th
 // 📺 camera angles of the directo: all down on the track, where they really run (never from the sky)
 const DIR_ANG = { chase: ANGLES[5], front: ANGLES[6], side: { u: 0.22, n: -0.97, e: 0.06, d: 2.6e-5, ahead: 1e-6, street: true },
   high: { u: 0.62, n: -0.35, e: -0.7, d: 6.5e-5, ahead: 1.6e-5, street: true }, low: { u: 0.12, n: 0.55, e: 0.83, d: 2.2e-5, ahead: -3e-6, street: true } };
+DIR_ANG.ghost = { u: 0.2, n: -0.9, e: 0.3, d: 1.5e-5, ahead: 3e-6, street: true };   // 👻 close, from the side, the fog trail to the left of the ghost
 // 🎬 THE STORY: every beat looks for the most interesting thing happening right now (an overtake, someone who just commented and
 // started running, someone walking, someone running out of hours, a duel, a sprint…), with music that matches. Every 3rd beat, the map.
 function dirCur(r, now) { return r.segs ? r.segs.find((g) => g[2] !== 0 && now >= g[0] && now < g[1]) : null; }
@@ -4070,6 +4336,7 @@ function dirBeat() {
   const mood = (m) => (TURBO_ON && m === 'run' ? 'epic' : m);
   const shot = (r, a, dur, tag, md, say, kind = 'card', extra = {}) => B.push({ user: r.user, a, dur, tag, mood: mood(md), say, kind, ...extra });
   DIR.beat++;
+  { const gb = ghDirBeat(); if (gb) return gb; }
   if (DIR.beat % 3 === 0 && DIR.last) return [{ kind: 'map', user: DIR.last.user, a: 'chase', dur: 8500, tag: '🗺️ ASÍ VA LA CARRERA', mood: null }];
   if (DIR.beat % 8 === 0) return [{ sting: '📊 ANÁLISIS' }, { kind: 'panel', user: RUN[0].user, a: 'high', dur: 12000, mood: mood('run') }];
   const ev = DIR.ev.shift();
@@ -4163,9 +4430,10 @@ function dirShot() {
   if (s.sting) { try { SND.ui.sting(); } catch (e) {} const el = document.getElementById('dSting'); el.querySelector('b').textContent = s.sting; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
     clearTimeout(dirShot.h); dirShot.h = setTimeout(() => el.classList.remove('go'), 1500);
     d.next = performance.now() + 620; DIR.cur = null; setTimeout(() => { if (!DIR.cur) dirLower(null); }, 450); return; }   // the cut happens behind the band
+  if (s.kind === 'replay') { d.next = performance.now() + s.dur; DIR.cur = null; dirLower(null); ghReplayStart(true, 22); return; }
   live.angle = DIR_ANG[s.a] || DIR_ANG.chase; live.smooth = false; live.tSim = nowMin() - 20; live.nearAt = 0;   // ✂️ a hard cut, no flying through space
   const same = DIR.cur && DIR.cur.user === s.user && DIR.cur.kind === s.kind && DIR.cur.tag === s.tag;
-  select(s.user); live.cut = true; d.next = performance.now() + s.dur; DIR.cur = s; dirLower(s, same);
+  if (s.kind === 'ghost' && nocheGr) { live.g = nocheGr; } else select(s.user); live.cut = true; d.next = performance.now() + s.dur; DIR.cur = s; dirLower(s, same);
   if (s.mood) try { SND.drone(true, s.mood); } catch (e) {}                 // 🎶 the music follows the story
   if (s.kind === 'map') dirMap(s);
   const f = document.getElementById('dFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
@@ -4187,6 +4455,7 @@ function dirLower(s, refresh) {
     const pa = Math.max(8, Math.min(92, 50 + Math.max(-1, Math.min(1, ga / 2)) * 42));
     html = `<span class="tag">⚔️ DUELO POR EL LUGAR #${a.pos}</span><div class="main"><div class="vs"><span class="side">${flagOf(ccOf(a.user)) || ''} @${escH(a.user)}</span><i>VS</i><span class="side">@${escH(b.user)} ${flagOf(ccOf(b.user)) || ''}</span></div>
       <div class="tug"><b style="width:${pa}%"></b></div><div class="chips"><span class="fire">📏 SEPARADOS POR ${kmTxt(Math.max(0, ga))}</span><span class="${dirStatus(a)[0]}">#${a.pos} ${dirStatus(a)[1]}</span><span class="${dirStatus(b)[0]}">#${b.pos} ${dirStatus(b)[1]}</span></div><div class="gaps">${say}</div></div>`; }
+  else if (s.kind === 'ghost') { html = ghLowerHtml(s); }
   else { const r = RUN.find((x) => x.user === s.user); if (!r) return; const i = RUN.indexOf(r), up = RUN[i - 1], dn = RUN[i + 1], k = kmNow(r), st = dirStatus(r), tk = tankLeft(r), md = medalsOf(r.user).length;
     html = `<span class="tag">${s.tag || '📺 EN VIVO'}</span><div class="main"><div class="nm"><span class="ps">#${r.pos}</span><span class="u">${flagOf(ccOf(r.user)) || ''} @${escH(r.user)}</span></div>
       <div class="chips"><span>📍 ${fmt(k)} km</span><span class="${st[0]}">${st[1]}</span>${tk > 0 ? `<span>⛽ ${tk >= 2880 ? Math.floor(tk / 1440) + ' días' : tk >= 60 ? Math.floor(tk / 60) + ' h' : Math.round(tk) + ' min'} en el tanque</span>` : ''}${md ? `<span>🏅 ${md} medalla${md > 1 ? 's' : ''}</span>` : ''}<span>🌍 ${((k % LAP) / LAP * 100).toFixed(1)}% de la vuelta</span><span>📍 ${escH(placeAt(k))}</span></div>
@@ -4711,20 +4980,20 @@ renderer.setAnimationLoop(() => {
     if (u.tail) { u.tail.rotation.z = Math.sin(t * sp * 0.5 + u.phase) * (u.running ? 0.35 : 0.1); u.tail.rotation.x = u.running ? 0.75 : 0.2; }   // the ponytail swings and flies back
     if (!u.dream) u.body.position.y = .75 + FEET + Math.abs(a) * (u.running ? .22 : .05);
     u.body.rotation.x = u.running ? 0.28 : 0;                     // leaning forward when running
-    if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay && !u.far; m.material = u.sprint ? FIRE_MAT : u.energy ? ENERGY_MAT : PUFF_MAT;
+    if (u.gfly) ghPose(u, performance.now() / 1000 - GHFX.t0 / 1000 + u.phase); else if (u.frz) frzPose(u); if (u.puffs) u.puffs.forEach((m, j) => { m.visible = u.running && !replay && !u.far; m.material = u.sprint ? FIRE_MAT : u.energy ? ENERGY_MAT : PUFF_MAT;
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); });
     if (u.trail) lookTrail(u, t);
     if (u.pet) { u.pet.visible = !u.far; if (!u.far) { u.pet.position.y = FEET + Math.abs(Math.sin(t * sp * 0.6 + u.phase + 1)) * (u.running ? 0.3 : 0.08); const pd = u.pet.userData;
       if (pd.tail) pd.tail.rotation.y = Math.sin(t * 9) * 0.6; if (pd['w-1']) { pd['w-1'].rotation.z = 1.2 + Math.sin(t * 8) * 0.4; pd.w1.rotation.z = -1.2 - Math.sin(t * 8) * 0.4; } } }
-    const imp = !!u.far && !u.ghost && !u.dream && g.visible && g.parent === globe && Number.isFinite(g.position.x + g.position.y + g.position.z + g.scale.x);   // 🚀 far: into the shared batches (a runner with no valid spot stays out: in a batch it would smear across the screen)
+    const imp = !!u.far && !u.ghost && !u.dream && g !== nocheGr && g.visible && g.parent === globe && Number.isFinite(g.position.x + g.position.y + g.position.z + g.scale.x);   // 🚀 far: into the shared batches (a runner with no valid spot stays out: in a batch it would smear across the screen)
     if (imp !== !!u.imp) { u.imp = imp; if (!IMPF) IMP.dirty = true; u.body.visible = u.legs[0].visible = u.legs[1].visible = !imp; u.head.visible = !imp && u.headOn !== false; u.hair.visible = !imp && u.hairOn !== false; }
     if (imp) { g.updateMatrix(); const put = (im, i, p) => { p.updateMatrix(); im.setMatrixAt(i, IMP.M.multiplyMatrices(g.matrix, p.matrix)); im.setColorAt(i, p.material.color); };
       put(IMP.body, nB++, u.body); if (u.headOn !== false) put(IMP.head, nH++, u.head); if (u.hairOn !== false) put(IMP.hair, nR++, u.hair);
       put(IMP.leg, nL++, u.legs[0]); put(IMP.leg, nL++, u.legs[1]); } }
   for (const [im, n] of [[IMP.body, nB], [IMP.head, nH], [IMP.hair, nR], [IMP.leg, nL]]) { im.count = n; if (n && IMPF) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } }
   try { const wg = (live || selected) && watched();                    // 👟 the footsteps of the runner you watch, when the camera is close
-    if (wg && wg.visible && camT < 0.12 && !replay && !document.hidden) { const u = wg.userData, sp = u.running ? (u.sprint ? 30 : TURBO_ON ? 22 : u.energy ? 18 : 12) : 5;
+    if (wg && wg.visible && !wg.userData.gfly && !wg.userData.frz && camT < 0.12 && !replay && !document.hidden) { const u = wg.userData, sp = u.running ? (u.sprint ? 30 : TURBO_ON ? 22 : u.energy ? 18 : 12) : 5;
       const ph = Math.floor((t * sp + u.phase) / Math.PI); if (ph !== u.stepPh) { u.stepPh = ph; SND.foot(u.running, TURBO_ON); } } } catch (e) {}
   { const on = !!turboNow();                                           // 🔥 TURBO in action
     if (on !== TURBO_ON) { TURBO_ON = on; PUFF_MAT.color.setHex(on ? 0xFF8A2A : 0xF6EAD0); PUFF_MAT.opacity = on ? 0.95 : 0.8;
@@ -4782,8 +5051,9 @@ renderer.setAnimationLoop(() => {
     for (const o of NEAR.list) {
       const front = o.getWorldPosition(WP).normalize().dot(cam) > lim; let show;
       if (o.userData.kmTag) show = front && o.userData.on;
+      else if (o.userData.frz) show = front && !!o.parent && o.parent.visible && NEAR.set.has(o.parent);
       else if (o === packSign) show = front && alt > 4;
-      else { const g = o.parent; show = !!g && front && g.visible && (!o.userData.mini || (NEAR.set.has(g) && !g.userData.label)); }
+      else { const g = o.parent; show = !!g && front && g.visible && (!o.userData.mini || (NEAR.set.has(g) && !g.userData.label && !g.userData.frz)); }
       if (o.visible !== show) { o.visible = show; o.element.style.visibility = show ? 'visible' : 'hidden'; } } }
   controls.update();
   { // never below the ground: neither the camera nor the point it looks at can sink under the road / land / sea
