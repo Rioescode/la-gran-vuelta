@@ -762,10 +762,39 @@ function ghJumpFx(j) { try { if (j === NS.focus && nocheGr) { ghBurst(nocheGr); 
 function nocheCatch(r, t, tc = t, j = NS.focus) {
   CAUGHT.set(r.user, t); r.segs = freezeSegs(r.segs, tc, tc + NOCHE.freeze); r.km = kmNow(r);
   const g = runners.find((x) => x.userData.r === r); if (g) g.userData.running = false;
-  if (t < NOCHE_LOAD - 2) return; ghCatchFx(r, t);                             // catches found while loading the page: no noise
+  if (t < NOCHE_LOAD - 2) return; ghCatchFx(r, t); pipShow(r, nocheV(NS.n[j] || 0));                             // catches found while loading the page: no noise
   if (r.user === me) aviso(1, 'card', () => openNoche(), { ttl: 600000 });
   else ghFeed(`👻 atrapó a <b>@${String(r.user).replace(/[&<>"']/g, '')}</b> · ${nocheV(NS.n[j] || 0)} km/h`);
 }
+// 📺 DIRECTO: a small live window in the corner that jumps to every catch (⤢ makes it big, 📍 takes you there, ✕ hides it)
+const PIP = { on: false, r: null, t0: 0, big: false, off: false, cam: new THREE.PerspectiveCamera(42, 1.4, 0.0005, 500) };
+function pipUI() { let d = document.getElementById('pip'); if (d) return d;
+  d = document.createElement('div'); d.id = 'pip';
+  d.innerHTML = '<div class="piph"><span class="pipdot">●</span> DIRECTO <span id="pipWho"></span><button id="pipGo" type="button" title="Ir">📍</button><button id="pipBig" type="button" title="Hacer grande">⤢</button><button id="pipX" type="button" title="Cerrar">✕</button></div><div id="pipView"></div>';
+  document.body.appendChild(d);
+  d.querySelector('#pipBig').onclick = () => { PIP.big = !PIP.big; d.classList.toggle('big', PIP.big); PIP.t0 = Date.now(); };
+  d.querySelector('#pipX').onclick = () => { PIP.on = false; PIP.big = false; d.classList.remove('big'); d.style.display = 'none'; };
+  d.querySelector('#pipGo').onclick = () => { if (!PIP.r) return; const q = document.getElementById('q'); q.value = PIP.r.user; document.getElementById('go').click(); };
+  return d; }
+function pipShow(r, v) { try { if (!runners.some((x) => x.userData.r === r)) return;
+  const d = pipUI(); PIP.r = r; PIP.t0 = Date.now(); PIP.on = true; d.style.display = 'block';
+  d.querySelector('#pipWho').innerHTML = `· 👻 atrapó a <b>@${String(r.user).replace(/[&<>"']/g, '')}</b> · ${v} km/h`;
+  d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); } catch (e) { console.error('pipShow', e); } }
+function pipRender() { if (!PIP.on) return;
+  const d = document.getElementById('pip');
+  if (!PIP.big && Date.now() - PIP.t0 > 14000) { PIP.on = false; d.style.display = 'none'; return; }   // small: gone 14 s after the catch
+  const g = runners.find((x) => x.userData.r === PIP.r); if (!g) return;
+  const rc = document.getElementById('pipView').getBoundingClientRect(); if (rc.width < 10) return;
+  const p = g.getWorldPosition(new THREE.Vector3()), up = p.clone().normalize(), S = Math.max(g.scale.x, 1e-7);
+  let side = new THREE.Vector3(0, 1, 0).cross(up); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();
+  const fw = up.clone().cross(side).normalize(), a = (Date.now() - PIP.t0) * 0.00025;               // slow turn around the runner
+  const dir = fw.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a));
+  const c = PIP.cam; c.position.copy(p).addScaledVector(dir, -10 * S).addScaledVector(up, 4.5 * S); c.up.copy(up);
+  c.lookAt(p.clone().addScaledVector(up, 1.2 * S)); c.near = S * 0.2; c.far = 60; c.aspect = rc.width / rc.height; c.updateProjectionMatrix();
+  const H = renderer.domElement.clientHeight, y = H - rc.bottom;
+  renderer.setScissorTest(true); renderer.setScissor(rc.left, y, rc.width, rc.height); renderer.setViewport(rc.left, y, rc.width, rc.height);
+  renderer.render(scene, c);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, renderer.domElement.clientWidth, H); }
 // 👻 small catch feed in the corner for everybody: max 3 lines, gone after 4.5 s, never blocks the view or the taps
 function ghFeed(html) { let f = document.getElementById('ghFeed'); if (!f) { f = document.createElement('div'); f.id = 'ghFeed'; document.body.appendChild(f); }
   const d = document.createElement('div'); d.className = 'ghf'; d.innerHTML = html; f.prepend(d);
@@ -5362,7 +5391,7 @@ renderer.setAnimationLoop(() => {
       street.grp.updateMatrixWorld(); const lc = street.grp.worldToLocal(camera.position.clone()), m = 1 / M_U;
       const x = THREE.MathUtils.clamp(lc.x * m, -11.5, 11.5), y = Math.max(lc.y * m, 1.5);
       if (x !== lc.x * m || y !== lc.y * m) { lc.x = x * M_U; lc.y = y * M_U; camera.position.copy(street.grp.localToWorld(lc)); camera.lookAt(controls.target); } } }
-  renderer.render(scene, camera); drawLabels(t);
+  renderer.render(scene, camera); try { pipRender(); } catch (e) { console.error('pip', e); PIP.on = false; } drawLabels(t);
 });
 // 🚀 lighter than CSS2DRenderer.render (which walked the whole world every frame and rewrote every label): only the labels in
 // NEAR.list (refreshed twice a second), only the ones still in the scene, and a label's style is touched only when it changes
