@@ -1050,3 +1050,6 @@ body.ghfollow #ghCount, body.directo #ghCount { top:64px; bottom:auto; }
 /* 👻 the Fantasmas on the radar + the HUD button */
 #rdots .d.gh { width:auto; height:auto; background:none; border:0; box-shadow:none; font-size:15px; line-height:1; transform:translate(-50%, -30%); z-index:3; cursor:pointer; filter:drop-shadow(0 0 4px #8EE0FF); }
 #ghHud #ghAllBtn { background:#8EE0FF; color:#0A1430; }
+
+/* 🗼 the Faro's sign */
+.lbl.faro { background:#FFE36B; border-color:#1A0A10; color:#1A0A10; font:900 12px "Arial Black", sans-serif; }

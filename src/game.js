@@ -6108,22 +6108,44 @@ const hitos = (() => { let t = 0, v = null;
     return v; }; })();
 const helpers = (H) => RUN.filter((r) => !r.fant && !r.noche).map((r) => { let d = 0; try { d = kmAbs(r, H.done || nowMin()) - kmAbs(r, H.a); } catch (e) {} return [r.user, d]; })
   .filter((x) => x[1] > 0.5).sort((p, q) => q[1] - p[1]);
+// 🎨 teams by km given to a goal (only members' km inside the goal's window): [[code, crew, km], ...] best first
+function crewBoard(H) { const a = H.a, b = H.done || nowMin();
+  return Object.entries(CREWS).map(([code, cc]) => [code, cc, (cc.members || []).reduce((acc, u) => { const x = RUN.find((q) => q.user.toLowerCase() === u); if (!x) return acc; try { return acc + Math.max(0, kmAbs(x, b) - kmAbs(x, a)); } catch (e) { return acc; } }, 0)])
+    .filter((x) => x[2] > 0).sort((p, q) => q[2] - p[2]); }
 // the monuments on the globe, next to the road
 const MONU = {};
-function buildMonument(id) {
+function buildMonument(id, paint) {
+  const PC = paint && /^#[0-9a-f]{6}$/i.test(paint) ? parseInt(paint.slice(1), 16) : 0xE8743C;
   const g = new THREE.Group(), M = (geo, col, x, y, z) => { const m = outline(new THREE.Mesh(geo, toon(col)), 1.04); m.position.set(x, y, z); g.add(m); return m; };
-  if (id === 'faro') { for (let i = 0; i < 6; i++) M(new THREE.CylinderGeometry(1.25 - i * .12, 1.37 - i * .12, 1.1, 18), i % 2 ? 0xE8243C : 0xFFFFFF, 0, .55 + i * 1.1, 0);
+  if (id === 'faro') { M(new THREE.CylinderGeometry(2.6, 3.1, .7, 22), 0xE9C98E, 0, -.2, 0); M(new THREE.CylinderGeometry(1.7, 1.9, .5, 18), 0x8E8478, 0, .25, 0);
+    for (const [a, r] of [[0.4, .5], [2.2, .4], [4.1, .55]]) M(new THREE.DodecahedronGeometry(r), 0x9A8F82, Math.cos(a) * 2.3, .15, Math.sin(a) * 2.3);
+    for (let i = 0; i < 6; i++) M(new THREE.CylinderGeometry(1.25 - i * .12, 1.37 - i * .12, 1.1, 18), i % 2 ? 0xE8243C : 0xFFFFFF, 0, .55 + i * 1.1, 0);
     M(new THREE.CylinderGeometry(.75, .75, .9, 14), 0xFFE36B, 0, 7.1, 0); M(new THREE.ConeGeometry(.95, 1.1, 14), 0xE8243C, 0, 8.1, 0);
-    const lt = new THREE.Mesh(new THREE.SphereGeometry(.6, 12, 8), new THREE.MeshBasicMaterial({ color: 0xFFF6A0 })); lt.position.y = 7.1; g.add(lt); }
-  if (id === 'puente') { for (const sx of [-4, 4]) { M(new THREE.BoxGeometry(.7, 7, .7), 0xE8743C, sx, 3.5, -1.4); M(new THREE.BoxGeometry(.7, 7, .7), 0xE8743C, sx, 3.5, 1.4); M(new THREE.BoxGeometry(.8, .6, 3.6), 0xE8743C, sx, 6.6, 0); }
-    M(new THREE.BoxGeometry(12, .5, 3), 0x8A8F99, 0, 2.2, 0); for (const sz of [-1.4, 1.4]) { const c = M(new THREE.TorusGeometry(4, .12, 6, 24, Math.PI), 0xE8743C, 0, 2.6, sz); c.scale.y = .9; } }
+    M(new THREE.TorusGeometry(.95, .09, 6, 20), 0x2A2A3A, 0, 6.6, 0).rotation.x = Math.PI / 2;
+    const lt = new THREE.Mesh(new THREE.SphereGeometry(.6, 12, 8), new THREE.MeshBasicMaterial({ color: 0xFFF6A0 })); lt.position.y = 7.1; g.add(lt);
+    const rot = new THREE.Group(); rot.position.y = 7.1; g.add(rot); g.userData.rot = rot;
+    const bm = new THREE.MeshBasicMaterial({ color: 0xFFE680, transparent: true, opacity: .4, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    for (const sd of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 16, 1, true), bm); c.rotation.z = sd * Math.PI / 2; c.position.x = sd * 4.5; rot.add(c); }
+    const d = document.createElement('div'); d.className = 'lbl faro'; d.textContent = '🗼 EL FARO'; const o = new CSS2DObject(d); o.position.set(0, 10.5, 0); g.add(o); g.userData.label = o; }
+  if (id === 'puente') { for (const sx of [-4, 4]) { M(new THREE.BoxGeometry(.7, 7, .7), PC, sx, 3.5, -1.4); M(new THREE.BoxGeometry(.7, 7, .7), PC, sx, 3.5, 1.4); M(new THREE.BoxGeometry(.8, .6, 3.6), PC, sx, 6.6, 0); }
+    M(new THREE.BoxGeometry(12, .5, 3), 0x8A8F99, 0, 2.2, 0); for (const sz of [-1.4, 1.4]) { const c = M(new THREE.TorusGeometry(4, .12, 6, 24, Math.PI), PC, 0, 2.6, sz); c.scale.y = .9; } }
   if (id === 'arco') { for (const sx of [-2.6, 2.6]) M(new THREE.BoxGeometry(1.4, 6, 1.4), 0xF2D8A0, sx, 3, 0); M(new THREE.BoxGeometry(7, 1.4, 1.6), 0xF2D8A0, 0, 6.6, 0);
     const a = M(new THREE.TorusGeometry(1.9, .3, 8, 20, Math.PI), 0xE8C070, 0, 4.4, 0); a.scale.z = 2; M(new THREE.BoxGeometry(2.6, .5, .3), 0xFFD23F, 0, 6.6, .85); }
-  g.scale.setScalar(0.07); return g;
+  g.scale.setScalar(id === 'faro' ? 0.09 : 0.07); return g;
 }
-function placeMonuments() { try { for (const H of hitos()) { if (!H.done || MONU[H.id]) continue;
-  const g = buildMonument(H.id), lon = lonOf(H.km), pos = toVec(LAT + 1.3, lon, roadTop(lon)); g.position.copy(pos); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize());
-  globe.add(g); MONU[H.id] = g; } } catch (e) { console.error('monumento', e); } }
+// the Faro's lamp turns; the first time you see it, it rises floor by floor (2.5 s)
+const FARO_FX = { t0: 0, raf: 0 };
+function faroLoop() { const g = MONU.faro; if (!g) { FARO_FX.raf = 0; return; } FARO_FX.raf = requestAnimationFrame(faroLoop); if (document.hidden) return;
+  const t = performance.now() / 1000; if (g.userData.rot) g.userData.rot.rotation.y = t * 0.9;
+  if (FARO_FX.t0) { const u = Math.min(1, (performance.now() - FARO_FX.t0) / 2500), e = 1 - Math.pow(1 - u, 3); g.scale.set(0.09, 0.09 * Math.max(0.02, e), 0.09); if (u >= 1) FARO_FX.t0 = 0; } }
+
+function placeMonuments() { try { for (const H of hitos()) { if (!H.done || MONU[H.id] || (H.id === 'puente' && ONLINE && !Object.keys(CREWS).length)) continue;
+  const g = buildMonument(H.id, H.id === 'puente' ? (crewBoard(H)[0] || [])[1]?.color : null), lon = lonOf(H.km), pos = toVec(LAT + 1.3, lon, roadTop(lon)); g.position.copy(pos); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize());
+  globe.add(g); MONU[H.id] = g;
+  if (H.id === 'faro') { const n = helpers(H).length; if (g.userData.label) g.userData.label.element.textContent = `🗼 EL FARO · ${fmt(n)} constructores`;
+    let seen = false; try { seen = localStorage.getItem('lgvFaroSeen') === '1'; localStorage.setItem('lgvFaroSeen', '1'); } catch (e) {}
+    if (!seen) { FARO_FX.t0 = performance.now() + 1500; g.scale.set(0.09, 0.0018, 0.09); setTimeout(() => toast(`🗼 ¡El Faro está construido! 1.000.000 km entre ${fmt(n)} corredores · tu nombre está ahí · ☰ MENÚ → COMUNIDAD → Meta para verlo`, 8000), 1500); }
+    if (!FARO_FX.raf) FARO_FX.raf = requestAnimationFrame(faroLoop); } } } catch (e) { console.error('monumento', e); } }
 setTimeout(placeMonuments, 4000); setInterval(placeMonuments, 120000);
 // the community panel (reuses the 🎉 MÁS panel box)
 function commPanel(title, html) { const box = document.getElementById('p6'); box.querySelector('h2').innerHTML = title; const b = box.querySelector('.p6b'); b.innerHTML = html; box.style.display = 'grid'; return b; }
@@ -6139,6 +6161,7 @@ async function openComm(tab = 'hito') {
     html = `<p class="p6big">${cur.done ? '✅ ' : ''}${cur.name}</p><p class="small">${cur.lead}: cuando entre todos corramos <b>${fmt(cur.goal)} km</b>, aparece en el mapa (km ${fmt(cur.km)}) con los nombres de todos los que ayudaron. Se queda para siempre.</p>
       <div class="hbar"><i style="width:${pct.toFixed(1)}%"></i><span>${fmt(cur.have)} / ${fmt(cur.goal)} km · ${pct.toFixed(1)}%</span></div>
       <p class="small">👥 Ya ayudaron <b>${hs.length}</b> corredores${mine >= 0 ? ` · tú: <b>${fmt(hs[mine][1])} km</b> (#${mine + 1})` : r ? ' · <b>¡comenta para ayudar!</b>' : ''}</p>
+      ${cur.id === 'puente' ? (() => { const cb = crewBoard(cur), myc = r && crewOf(r.user); return `<p class="p6big">🎨 El equipo que más km aporte pinta el Puente de su color</p>` + (cb.length ? cb.slice(0, 5).map(([code, cc, k], i) => `<div class="p6row ${myc && myc.code === code ? 'me' : ''}"><i>${i ? '#' + (i + 1) : '🎨'}</i><span><b style="color:${escH(cc.color)}">${escH(cc.name)}</b><small>${i ? '' : (cur.done ? 'pintó el Puente' : 'hoy lo pintaría de su color')}</small></span><b>${fmt(k)} km</b></div>`).join('') : '<p class="small">Aún ningún equipo aporta km. ¡Arma el tuyo en 🤝 Equipo!</p>') + (myc ? '' : '<p class="small">👉 Arma un equipo de 5 en la pestaña 🤝 Equipo para pintarlo.</p>'); })() : ''}
       <div class="hnames">${hs.slice(0, 30).map(([u, k], i) => `<span class="${u === me ? 'me' : ''}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : ''}@${escH(u)} <em>${fmt(k)}</em></span>`).join('')}${hs.length > 30 ? `<span>y ${hs.length - 30} más…</span>` : ''}</div>`
       + H.filter((x) => x.done).map((x) => `<button class="p6row" data-monu="${x.id}"><i>${x.name.split(' ')[0]}</i><span>${x.name.slice(x.name.indexOf(' ') + 1)}<small>Construido el ${new Date(x.done * 60000).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' })} por ${helpers(x).length} corredores · toca para verlo</small></span></button>`).join('');
   }
@@ -6184,7 +6207,7 @@ async function openComm(tab = 'hito') {
   const b = tab === 'muro' ? document.querySelector('#p6 .p6b') : commPanel('🤝 COMUNIDAD', head + html);
   b.querySelectorAll('[data-ct]').forEach((x) => (x.onclick = () => openComm(x.dataset.ct)));
   b.querySelectorAll('[data-u]').forEach((x) => (x.onclick = () => { document.getElementById('p6').style.display = 'none'; select(x.dataset.u); setMode('run'); }));
-  b.querySelectorAll('[data-monu]').forEach((x) => (x.onclick = () => { const g = MONU[x.dataset.monu]; if (!g) return; document.getElementById('p6').style.display = 'none'; try { stopTour(); stopLive(); } catch (e) {} flyTo(g.position); }));
+  b.querySelectorAll('[data-monu]').forEach((x) => (x.onclick = () => { const g = MONU[x.dataset.monu]; if (!g) return; document.getElementById('p6').style.display = 'none'; try { stopTour(); stopLive(); } catch (e) {} if (x.dataset.monu === 'faro') FARO_FX.t0 = performance.now() + 1200; flyTo(g.position.clone().addScaledVector(g.position.clone().normalize(), 0.45), 2.4, 0.3); }));
   b.querySelectorAll('[data-resc]').forEach((x) => (x.onclick = async (ev) => { ev.stopPropagation(); x.disabled = true;
     try { await rpc('lgv_rescue', { p_token: token, p_target: x.dataset.resc }); toast(`🛟 ¡Rescataste a @${x.dataset.resc}! Recibe 1 hora en unos minutos`, 5000); openComm('resc'); }
     catch (e) { x.disabled = false; toast('🛟 ' + soon(e, 'El rescate'), 4500); } }));
@@ -6213,7 +6236,7 @@ setTimeout(async () => { if (!ONLINE || !token) return; try { RESC = await rpc('
 document.getElementById('commBtn').onclick = (e) => { e.stopPropagation(); openComm('hito'); };
 window.__more = [['comm', '🤝', 'Comunidad', 'Meta de todos, equipos, pelotones, muro y rescates'], ...(window.__more || [])];
 { const prev = window.__hubGo; window.__hubGo = (id) => (id === 'comm' ? openComm('hito') : prev && prev(id)); }
-if (location.hash === '#commdemo') window.__comm = { open: openComm, hitos, convoys, crews: (c) => (CREWS = c) };
+if (location.hash === '#commdemo') window.__comm = { open: openComm, hitos, convoys, crews: (c) => (CREWS = c), monu: MONU, fly: flyTo, cam: () => camera, THREE, draw: () => { renderer.render(scene, camera); labels.render(scene, camera); }, ctl: () => controls, setUp: (v) => setCamUp(v) };
 
 // 🆕 NOVEDADES (creator, 2026-12-04): every update gets a red dot with a number on ☰, and the updated options are marked in the
 // menu until you open them. To announce a new one, add a line at the top of NEWS with a new k (id = the menu option it opens).
