@@ -135,7 +135,7 @@ def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None
         out["season"] = {"n": SEASON.get("n", 1), "t0": int(SEASON["t0"] // 60) if SEASON.get("t0") else None}
         out["hall"] = [{"n": h["n"], "end": int(h["end"] // 60), "top": h["top"]} for h in SEASON.get("hall", [])]
     if NOCHE:  # 👻 la noche del fantasma: dónde salió y a quién atrapó (en minutos, como los segs)
-        out["noche"] = {"s": NOCHE["s"] // 60, "e": NOCHE["e"] // 60, "kmh": NOCHE["kmh"], "plus": NOCHE["plus"], "max": NOCHE["max"], "g0": NOCHE["g0"],
+        out["noche"] = {"s": NOCHE["s"] // 60, "e": NOCHE["e"] // 60, "kmh": NOCHE["kmh"], "plus": NOCHE["plus"], "max": NOCHE["max"], "g0": NOCHE["g0"], "g0s": NOCHE.get("g0s"), "spread": NOCHE.get("spread"), "jump": NOCHE.get("jump"),
                         "freeze": NOCHE["freeze"] // 60, "caught": [[u, t // 60] for u, t in NOCHE["caught"]]}
     if latest:  # link al video más reciente (ahí se comenta el código para verificarse)
         out["latest"] = latest

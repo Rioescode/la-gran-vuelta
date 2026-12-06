@@ -39,7 +39,7 @@ const turboNow = () => { const t = nowMin(); return TURBOS.find(([s, e]) => t >=
 var SEASON = window.LGV.season || { n: 1, t0: null }, HALL = window.LGV.hall || [];
 function kmAt(r, t) {                                        // km of THIS season (the whole race if there is no season start yet)
   if (r.fant) return fantKm(t);
-  if (r.noche) return nocheKm(t) || 0;
+  if (r.noche) return nocheKm(t, r.gi != null ? r.gi : NS.focus) || 0;
   if (!r.segs && !r.since) return r.km;
   const k = kmAbs(r, t); if (!SEASON.t0) return k;
   if (r.k0s !== r.segs || r.k0 == null) { r.k0 = kmAbs(r, SEASON.t0); r.k0s = r.segs; }
@@ -704,52 +704,82 @@ try { FANT.km = fantKm(); fantG = makeRunner(FANT, true);
   setTimeout(upd, 0); setInterval(upd, 2000); } catch (e) { console.error('fantasma', e); }
 // ---------------------------------------------------------------- 👻 LA NOCHE DEL FANTASMA: the ghost on the globe, live catches, chip and card
 var CAUGHT = new Map(NOCHE.caught.map(([u, t]) => [u, t]));
+// 👻👻 LA NOCHE DE LOS FANTASMAS (creator, 2026-12-05): one every NOCHE.spread km along the race; each goes faster with every
+// runner IT catches; with nobody within NOCHE.jump km ahead it teleports 2 km behind the next free runner nobody is chasing.
+// The very same minute-by-minute simulation as noche_fantasma() in ig_sync.py. NTRACK[i] = every ghost's km at minute s+i.
 const NTRACK = [], NOCHE_LOAD = nowMin(), NOCHE_R = { user: 'EL FANTASMA', pos: 999, comments: 0, km: 0, last: 0, segs: null, noche: true };
+const NS = { n: [], sp: [], free: null, kp: null, focus: 0, extra: [] };
+const N_SPREAD = NOCHE.spread || 500, N_JUMP = NOCHE.jump || 5, N_MAX_G = 14;
 let nocheLeft = null, nocheGr = null;
 const nocheV = (n) => Math.min(NOCHE.max, NOCHE.kmh + NOCHE.plus * n);
 const nocheBefore = (t) => { let n = 0; for (const x of CAUGHT.values()) if (x < t) n++; return n; };
-const nocheSpeed = (t = nowMin()) => nocheV(nocheBefore(Math.floor(Math.min(t, NOCHE.e))));
-function nocheG0() {
-  if (NOCHE.g0 != null) return NOCHE.g0;
-  let m = Infinity; for (const r of RUN) if (r.segs && r.segs[0][0] <= NOCHE.s - NOCHE.immune) m = Math.min(m, kmAt(r, NOCHE.s));
-  return m < Infinity ? (NOCHE.g0 = Math.max(0, m - NOCHE.back)) : null;
-}
-function nocheKm(t = nowMin()) {                             // NTRACK[i] = its km at minute s+i; in between at its current speed
+const nocheSpeed = (t = nowMin(), j = NS.focus) => nocheV(NS.n[j] || 0);
+function nocheKm(t = nowMin(), j = NS.focus) {
   if (!NTRACK.length) return null; const x = Math.min(t, NOCHE.e) - NOCHE.s, i = Math.max(0, Math.min(NTRACK.length - 1, Math.floor(x)));
-  return NTRACK[i] + nocheV(nocheBefore(NOCHE.s + i + 1)) * Math.max(0, Math.min(1, x - i)) / 60;
+  const v = NS.sp[i] ? NS.sp[i][j] : nocheV(NS.n[j] || 0);
+  return NTRACK[i][j] + v * Math.max(0, Math.min(1, x - i)) / 60;
+}
+function nocheInit() {
+  const S = NOCHE.s, el = RUN.filter((r) => r.segs && r.segs[0][0] <= S - NOCHE.immune); if (!el.length) return false;
+  const at = new Map(el.map((r) => [r, kmAt(r, S)])); let G = [];
+  if (NOCHE.g0s && NOCHE.g0s.length) G = NOCHE.g0s.slice();
+  else { const ord = el.slice().sort((a, b) => at.get(a) - at.get(b) || (a.user < b.user ? -1 : 1)); let mark = null;
+    for (const r of ord) { if (mark == null || at.get(r) >= mark) { G.push(Math.max(0, at.get(r) - NOCHE.back)); mark = at.get(r) + N_SPREAD; if (G.length >= N_MAX_G) break; } } }
+  NS.n = G.map(() => 0); NS.free = new Set(el); NS.kp = at; NTRACK.push(G); nocheLeft = el; return true;
 }
 function nocheTick() { try {
   const now = Math.min(nowMin(), NOCHE.e); if (now < NOCHE.s) return;
-  if (!NTRACK.length) { const g0 = nocheG0(); if (g0 == null) return; NTRACK.push(g0); }
+  if (!NTRACK.length && !nocheInit()) return;
   const bot = window.LGV.noche && nowMin() > NOCHE.e + 15;    // well after the end, only the bot's list counts
-  if (!nocheLeft) { const reach = NTRACK[0] + NOCHE.max * (NOCHE.e - NOCHE.s) / 60;
-    nocheLeft = RUN.filter((r) => r.segs && r.segs[0][0] <= NOCHE.s - NOCHE.immune && !CAUGHT.has(r.user) && kmAt(r, NOCHE.s) <= reach); }
   while (NOCHE.s + NTRACK.length <= now) {                   // minute by minute, exactly like the bot
-    const t = NOCHE.s + NTRACK.length, gp = NTRACK[NTRACK.length - 1], g = gp + nocheV(nocheBefore(t)) / 60; NTRACK.push(g);
-    nocheLeft = nocheLeft.filter((r) => { if (CAUGHT.has(r.user)) return false; if (g < kmAt(r, t)) return true;
-      // 🧊 the exact moment inside that minute when it reached them (like the bot): the ice stays right under the Fantasma
-      const kp = kmAt(r, t - 1), d = (g - gp) - (kmAt(r, t) - kp), tc = d > 0 ? t - 1 + Math.min(1, Math.max(0, (kp - gp) / d)) : t;
-      if (!bot) nocheCatch(r, t, tc); return false; });
+    const t = NOCHE.s + NTRACK.length, G = NTRACK[NTRACK.length - 1].slice(), kn = new Map(), sp = [], got = new Set();
+    for (const r of NS.free) kn.set(r, kmAt(r, t));
+    for (let j = 0; j < G.length; j++) {
+      const gp = G[j], v = nocheV(NS.n[j]); sp.push(v); G[j] = gp + v / 60;
+      for (const r of NS.free) { if (got.has(r)) continue; const kp = NS.kp.get(r), k = kn.get(r); if (kp <= gp || G[j] < k) continue;
+        got.add(r); NS.n[j]++;
+        // 🧊 the exact moment inside that minute when it reached them (like the bot): the ice stays right under the Fantasma
+        const d = (G[j] - gp) - (k - kp), tc = d > 0 ? t - 1 + Math.min(1, Math.max(0, (kp - gp) / d)) : t;
+        if (!bot && !CAUGHT.has(r.user)) nocheCatch(r, t, tc, j); }
+      for (const r of got) NS.free.delete(r);
+      let mn = Infinity; const ahead = []; for (const r of NS.free) { const k = kn.get(r); if (k > G[j]) { ahead.push(k); if (k < mn) mn = k; } }
+      if (ahead.length && mn - G[j] > N_JUMP) { ahead.sort((a, b) => a - b);      // 🌀 nobody near: it teleports behind the next free runner
+        for (const kk of ahead) if (!G.some((o, x) => x !== j && o >= kk - N_JUMP && o < kk)) { G[j] = kk - NOCHE.back; if (t >= NOCHE_LOAD - 2) ghJumpFx(j); break; } }
+    }
+    for (const [r, k] of kn) NS.kp.set(r, k);
+    NS.sp.push(sp); NTRACK.push(G); nocheLeft = [...NS.free];
   }
+  nocheFocus();
 } catch (e) { console.error('noche', e); } }
-function nocheCatch(r, t, tc = t) {
+// which Fantasma the page talks about: the nearest one behind the runner you watch (or yours)
+function nocheFocus() { if (!NTRACK.length) return; if (nocheGr && live && live.g === nocheGr) return;
+  const w = (live && live.g && !live.g.userData.r.noche && live.g.userData.r) || (selected && !selected.userData.r.noche && selected.userData.r) || RUN.find((x) => x.user === me);
+  const G = NTRACK[NTRACK.length - 1]; let j = 0;
+  if (w) { const k = kmAt(w, nowMin()); let best = -Infinity, lo = Infinity, jl = 0; j = -1;
+    G.forEach((g, x) => { const gk = nocheKm(nowMin(), x); if (gk <= k + 0.05 && gk > best) { best = gk; j = x; } if (gk < lo) { lo = gk; jl = x; } }); if (j < 0) j = jl; }
+  NS.focus = j; }
+function ghJumpFx(j) { try { if (j === NS.focus && nocheGr) { ghBurst(nocheGr); } } catch (e) {} }
+function nocheCatch(r, t, tc = t, j = NS.focus) {
   CAUGHT.set(r.user, t); r.segs = freezeSegs(r.segs, tc, tc + NOCHE.freeze); r.km = kmNow(r);
   const g = runners.find((x) => x.userData.r === r); if (g) g.userData.running = false;
   if (t < NOCHE_LOAD - 2) return; ghCatchFx(r, t);                             // catches found while loading the page: no noise
   if (r.user === me) aviso(1, 'card', () => openNoche(), { ttl: 600000 });
-  else avisoToast(4, `👻 ¡El Fantasma atrapó a @${r.user}! Ahora va a ${nocheSpeed()} km/h`, 3500);
+  else avisoToast(4, `👻 ¡Un Fantasma atrapó a @${r.user}! Ahora va a ${nocheV(NS.n[j] || 0)} km/h`, 3500);
 }
+function ghostMat(g) { g.traverse((m) => { if (m.isMesh && m.material && m.material.color && m.material.side !== THREE.BackSide && !g.userData.eyes.includes(m)) {
+  m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0xCFEFFF), 0.8); m.material.transparent = true; m.material.opacity = 0.82; } });
+  g.userData.base *= 1.8; g.scale.setScalar(g.userData.base);
+  const d = document.createElement('div'); d.className = 'lbl noche'; const o = new CSS2DObject(d); o.position.set(0, 3.2, 0); g.add(o); g.userData.nlabel = o; }
 function nocheGlobe() { try {
   const on = nocheOn() && NTRACK.length > 0;
-  if (on && !nocheGr) { nocheGr = makeRunner(NOCHE_R); nocheGr.userData.running = true;
-    nocheGr.traverse((m) => { if (m.isMesh && m.material && m.material.color && m.material.side !== THREE.BackSide && !nocheGr.userData.eyes.includes(m)) {
-      m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0xCFEFFF), 0.8); m.material.transparent = true; m.material.opacity = 0.82; } });
-    nocheGr.userData.base *= 1.8; nocheGr.scale.setScalar(nocheGr.userData.base);
-    const d = document.createElement('div'); d.className = 'lbl noche'; const o = new CSS2DObject(d); o.position.set(0, 3.2, 0); nocheGr.add(o); nocheGr.userData.nlabel = o;
-    runners.push(nocheGr); ghostStyle(nocheGr); }
-  if (!on && nocheGr) { ghCleanup(); globe.remove(nocheGr); runners.splice(runners.indexOf(nocheGr), 1); nocheGr = null; }
+  if (on && !nocheGr) { nocheGr = makeRunner(NOCHE_R); nocheGr.userData.running = true; ghostMat(nocheGr); runners.push(nocheGr); ghostStyle(nocheGr); }
+  if (on && !NS.extra.length) NTRACK[0].forEach((_, j) => { const r = { user: 'FANTASMA ' + (j + 1), pos: 999, comments: 0, km: 0, last: 0, segs: null, noche: true, gi: j };
+    const g = makeRunner(r); g.userData.running = true; ghostMat(g); runners.push(g); NS.extra.push(g); });
+  if (!on && nocheGr) { ghCleanup(); globe.remove(nocheGr); runners.splice(runners.indexOf(nocheGr), 1); nocheGr = null;
+    for (const g of NS.extra) { globe.remove(g); runners.splice(runners.indexOf(g), 1); } NS.extra = []; }
   if (fantG) fantG.visible = !on;
-  if (nocheGr) { NOCHE_R.km = nocheKm(); nocheGr.userData.nlabel.element.textContent = `👻 EL FANTASMA · ${nocheSpeed()} km/h`; }
+  if (nocheGr) { NOCHE_R.km = nocheKm(); nocheGr.userData.nlabel.element.textContent = `👻 EL FANTASMA · ${nocheSpeed()} km/h`;
+    NS.extra.forEach((g, j) => { g.visible = j !== NS.focus; g.userData.r.km = nocheKm(nowMin(), j); g.userData.nlabel.element.textContent = `👻 ${nocheV(NS.n[j] || 0)} km/h · ${NS.n[j] || 0} 🧊`; }); }
 } catch (e) { console.error('noche globe', e); } }
 // ---------------------------------------------------------------- 👻 EL FANTASMA EN MODO FANTASMA (niebla, hielo, contador, seguir, repetición x60)
 // Same character as the runners (makeRunner) but ghost: icy, translucent, floating, wispy tail, glowing eyes, a fog trail that grows with its speed.
@@ -1151,7 +1181,7 @@ function openNoche() {
       <div class="ft"><small>${nocheLocal().toUpperCase()} · TU HORA</small><h2>LA NOCHE DEL FANTASMA</h2></div></div>
     <div class="fst">${st}<br><span>🕘 Tu hora: ${nocheLocal()} · ${tzLong(NOCHE.s)}</span>${mine ? `<br><span>Tú: ${mine}</span>` : ''}</div>
     <div class="fsec"><b>👻 ¿QUÉ PASA?</b>
-      <p>Sale <b>justo detrás del último lugar</b> y corre <b>2 horas</b>. Empieza a <b>50 km/h</b>, pero <b>cada corredor que atrapa lo acelera 3 km/h</b> (hasta 110). Pelea pareja: con tus boosts puedes ir más rápido que él.</p></div>
+      <p>Salen <b>varios Fantasmas, uno cada 500 km</b> de la carrera, y corren <b>2 horas</b>. Cada uno empieza a <b>50 km/h</b> y <b>cada corredor que atrapa lo acelera 3 km/h</b> (hasta 110). Si no tiene a nadie cerca, <b>se teletransporta detrás del siguiente</b>. Nadie está a salvo… pero con tus boosts puedes ir más rápido que ellos.</p></div>
     <div class="fsec"><b>🧊 SI TE ALCANZA</b>
       <p>Corriendo o caminando, te <b>congela 24 horas</b>. Luego sigues tu camino y <b>no pierdes tus horas</b>.<br>🏃 Para salvarte, <b>ve más rápido que él</b>.<br>🆕 Si entraste en las últimas 24 h, estás a salvo.</p></div>
     <div class="fsec pw"><b>⚡ PODERES DE ESCAPE · SOLO DE ${nocheRange().toUpperCase()}</b>

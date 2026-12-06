@@ -91,7 +91,7 @@ def energize(segs, windows):
 # behind the last runner and runs at 50 km/h. Whoever it reaches (walking OR running) is frozen 24 h (0 km/h) and then
 # carries on; the hours they had or earn meanwhile wait until then. The only way out is to stay ahead (sprint, cans, tramo turbo). Runners who
 # joined in the 24 h before it are immune. Every runner it catches makes it 8 km/h faster (up to 110 km/h, balanced 2026-12-05 so a boost streak can escape it). Stateless: recomputed from the comments on every run (the page does the same live).
-NOCHE = {"s": 1796524200, "h": 2, "kmh": 50, "plus": 3, "max": 110, "back": 2, "freeze": 24 * HOUR, "immune": 24 * HOUR}
+NOCHE = {"s": 1796524200, "h": 2, "kmh": 50, "plus": 3, "max": 110, "back": 2, "spread": 500, "ghosts": 14, "jump": 5, "freeze": 24 * HOUR, "immune": 24 * HOUR}
 
 
 NOCHE_X = {"tramo": 2.99, "lata": 2.5, "nb1": 1.75, "nb2": 2.0, "nb3": 2.25, "nb4": 2.5, "nb5": 2.99}   # 👻 that night: tramo turbo ≈120 km/h, a can 100 km/h, the track boosts 70-120 km/h for 20 s (2.99 so it never counts as a sprint)
@@ -174,35 +174,56 @@ def freeze(segs, f0, f1):
 
 
 def noche_fantasma(allsegs, now, t0):
-    """Runs the night minute by minute; freezes whoever the Fantasma reached while walking. Returns what happened."""
+    """👻👻 LA NOCHE DE LOS FANTASMAS (creator, 2026-12-05): one Fantasma every SPREAD km along the race (2 km behind the
+    first runner past each mark). Each one goes faster with every runner IT catches (+plus, up to max). When nobody is within
+    JUMP km ahead of it, it teleports to 2 km behind the next free runner ahead (one nobody else is chasing). Minute by minute,
+    the page runs the very same simulation (nocheSim in src/game.js). Returns what happened."""
     N = NOCHE; S = N["s"]
     if now < S:
         return {}
     k = lambda u, t: km_at(allsegs[u], t) - (km_at(allsegs[u], t0) if t0 else 0.0)
-    elig = [u for u, sg in allsegs.items() if sg and sg[0][0] <= S - N["immune"]]
+    elig = sorted(u for u, sg in allsegs.items() if sg and sg[0][0] <= S - N["immune"])
     if not elig:
         return {}
     at_s = {u: k(u, S) for u in elig}
-    g0 = max(0.0, min(at_s.values()) - N["back"])
-    left = {u for u in elig if at_s[u] <= g0 + N["max"] * N["h"]}   # nobody further ahead can be reached
-    caught, g, at = [], g0, {}
+    order = sorted(elig, key=lambda u: (at_s[u], u))
+    G, mark = [], None
+    for u in order:                       # where each one comes out
+        if mark is None or at_s[u] >= mark:
+            G.append(max(0.0, at_s[u] - N["back"])); mark = at_s[u] + N["spread"]
+            if len(G) >= N["ghosts"]:
+                break
+    n = [0] * len(G)
+    caught, at, free = [], {}, set(elig)
+    kp = dict(at_s)
+    track = [[round(g, 3) for g in G]]
     for i in range(1, N["h"] * 60 + 1):
         t = S + 60 * i
         if t > now:
             break
-        gp = g
-        g += min(N["max"], N["kmh"] + N["plus"] * len(caught)) / 60   # minute by minute: faster with every catch
-        for u in sorted(left):
-            if g >= k(u, t):
-                left.discard(u)
-                caught.append([u, t])
-                # 🧊 frozen right where it reached them (inside that minute), so on the track the ice is under the Fantasma
-                kp, kn = k(u, t - 60), k(u, t)
-                d = (g - gp) - (kn - kp)
-                at[u] = t - 60 + 60 * min(1.0, max(0.0, (kp - gp) / d)) if d > 0 else t
+        kn = {u: k(u, t) for u in free}
+        for j in range(len(G)):
+            gp = G[j]
+            G[j] = gp + min(N["max"], N["kmh"] + N["plus"] * n[j]) / 60   # faster with every runner it caught
+            for u in sorted(free):
+                if u in at or kp[u] <= gp or G[j] < kn[u]:
+                    continue
+                caught.append([u, t]); n[j] += 1
+                d = (G[j] - gp) - (kn[u] - kp[u])   # 🧊 frozen at the second it reached them
+                at[u] = t - 60 + 60 * min(1.0, max(0.0, (kp[u] - gp) / d)) if d > 0 else t
+            free -= set(at)
+            ahead = [kn[u] for u in free if kn[u] > G[j]]
+            if ahead and min(ahead) - G[j] > N["jump"]:   # nobody near: it teleports behind the next free runner
+                others = [G[x] for x in range(len(G)) if x != j]
+                for kk in sorted(ahead):
+                    if not any(kk - N["jump"] <= o < kk for o in others):
+                        G[j] = kk - N["back"]; break
+        kp.update(kn)
+        track.append([round(g, 3) for g in G])
     for u, t in caught:
         allsegs[u] = freeze(allsegs[u], at.get(u, t), at.get(u, t) + N["freeze"])
-    return {"s": S, "e": S + N["h"] * HOUR, "kmh": N["kmh"], "plus": N["plus"], "max": N["max"], "g0": round(g0, 3), "freeze": N["freeze"], "caught": caught}
+    return {"s": S, "e": S + N["h"] * HOUR, "kmh": N["kmh"], "plus": N["plus"], "max": N["max"], "g0": track[0][0], "g0s": track[0],
+            "spread": N["spread"], "jump": N["jump"], "freeze": N["freeze"], "caught": caught}
 
 
 def load_env():
