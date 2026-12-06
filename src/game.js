@@ -764,8 +764,13 @@ function nocheCatch(r, t, tc = t, j = NS.focus) {
   const g = runners.find((x) => x.userData.r === r); if (g) g.userData.running = false;
   if (t < NOCHE_LOAD - 2) return; ghCatchFx(r, t);                             // catches found while loading the page: no noise
   if (r.user === me) aviso(1, 'card', () => openNoche(), { ttl: 600000 });
-  else avisoToast(4, `👻 ¡Un Fantasma atrapó a @${r.user}! Ahora va a ${nocheV(NS.n[j] || 0)} km/h`, 3500);
+  else ghFeed(`👻 atrapó a <b>@${String(r.user).replace(/[&<>"']/g, '')}</b> · ${nocheV(NS.n[j] || 0)} km/h`);
 }
+// 👻 small catch feed in the corner for everybody: max 3 lines, gone after 4.5 s, never blocks the view or the taps
+function ghFeed(html) { let f = document.getElementById('ghFeed'); if (!f) { f = document.createElement('div'); f.id = 'ghFeed'; document.body.appendChild(f); }
+  const d = document.createElement('div'); d.className = 'ghf'; d.innerHTML = html; f.prepend(d);
+  while (f.children.length > 3) f.lastChild.remove();
+  setTimeout(() => d.classList.add('out'), 4000); setTimeout(() => d.remove(), 4600); }
 function ghostMat(g) { g.traverse((m) => { if (m.isMesh && m.material && m.material.color && m.material.side !== THREE.BackSide && !g.userData.eyes.includes(m)) {
   m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0xCFEFFF), 0.8); m.material.transparent = true; m.material.opacity = 0.82; } });
   g.userData.base *= 1.8; g.scale.setScalar(g.userData.base);
@@ -2229,10 +2234,15 @@ const LB_MAT = { b: new THREE.MeshBasicMaterial({ color: 0xFFE81F }), g: new THR
 function lbUI() {
   if (LB.ui) return LB.ui; const u = document.createElement('div'); u.id = 'lbUI';
   u.innerHTML = '<div id="lbBar"><div class="lbt">⚡ RACHA <b id="lbLvl">0</b> <span id="lbKmh"></span></div><div class="lbm"><i id="lbFill"></i></div><div class="lbl2" id="lbLanes"></div><div class="lbgh" id="lbGh"></div>'
-    + `<div class="lbhint">${matchMedia('(pointer: coarse)').matches ? '👆 desliza ↔ carril · toca = saltar 🧊' : '⌨️ ← → carril · espacio = saltar 🧊'}</div></div>`;
+    + `<div class="lbhint">${matchMedia('(pointer: coarse)').matches ? '👆 desliza ↔ carril · toca = saltar 🧊' : '⌨️ ← → carril · espacio = saltar 🧊'}</div></div>`
+;
   document.body.appendChild(u);
+  const z = document.createElement('div'); z.id = 'lbZoom'; z.innerHTML = '<button id="lbZo" type="button" title="Alejar">🔍➖</button><button id="lbZi" type="button" title="Acercar">🔍➕</button>'; document.body.appendChild(z);
+  z.querySelector('#lbZo').onclick = () => lbZoom(1.35); z.querySelector('#lbZi').onclick = () => lbZoom(1 / 1.35);
   return (LB.ui = u);
 }
+// 🔍 zoom of the chase camera: buttons, mouse wheel, two-finger pinch (1 = close, 4 = far)
+function lbZoom(f) { LB.zoom = Math.max(0.7, Math.min(4, (LB.zoom || 1.6) * f)); }
 function lbJump() { if (!LB.on || LB.jy > 0.01) return; LB.vy = 9.2; try { SND.hop ? SND.hop() : SND.ui.pop(); } catch (e) {} }
 function lbMove(d) { if (!LB.on) return; const n = Math.max(0, Math.min(4, LB.lane - d)); if (n === LB.lane) { try { SND.ui.react(); } catch (e) {} return; }
   LB.lane = n; try { SND.ui.tick ? SND.ui.tick() : SND.ui.react(); } catch (e) {} }
@@ -2292,7 +2302,7 @@ function lbTick() { requestAnimationFrame(lbTick); try {
   // 🎥 camera like the tramo turbo: behind and a bit above, looking down the track (it follows the lane change only a little)
   { const Q = street.grp.getWorldQuaternion(new THREE.Quaternion()), fw = new THREE.Vector3(0, 0, 1).applyQuaternion(Q), upv = new THREE.Vector3(0, 1, 0).applyQuaternion(Q),
       side = new THREE.Vector3(1, 0, 0).applyQuaternion(Q), S0 = g.scale.x, tall = innerHeight > innerWidth, C = g.position.clone();
-    const camTo = C.clone().addScaledVector(fw, -(tall ? 11 : 9) * S0).addScaledVector(upv, (tall ? 5.2 : 4.2) * S0), look = C.clone().addScaledVector(fw, 7 * S0).addScaledVector(upv, 1.2 * S0);
+    const camTo = C.clone().addScaledVector(fw, -(tall ? 11 : 9) * S0 * (LB.zoom || 1.6)).addScaledVector(upv, (tall ? 5.2 : 4.2) * S0 * (LB.zoom || 1.6)), look = C.clone().addScaledVector(fw, 7 * S0).addScaledVector(upv, 1.2 * S0);
     const k = LB.camK = Math.min(1, (LB.camK || 0) + 0.04);
     camera.position.lerp(camTo, k < 1 ? 0.12 : 0.5); controls.target.lerp(look, k < 1 ? 0.12 : 0.5); setCamUp(upv); }
   // the items: 70-200 m apart (further when you go faster, so a boost comes every few seconds)
@@ -2329,7 +2339,12 @@ if (LB.demo) window.__lb = () => ({ tSim: live && live.tSim, now: nowMin(), flig
 addEventListener('keydown', (e) => { if (!LB.on || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase();
   if (k === 'arrowleft' || k === 'a') { e.stopImmediatePropagation(); lbMove(-1); } if (k === 'arrowright' || k === 'd') { e.stopImmediatePropagation(); lbMove(1); }
   if (k === ' ' || k === 'arrowup' || k === 'w') { e.preventDefault(); e.stopImmediatePropagation(); lbJump(); } }, true);
-renderer.domElement.addEventListener('pointerdown', (e) => { if (LB.on) LB.p0 = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+renderer.domElement.addEventListener('wheel', (e) => { if (!LB.on) return; e.preventDefault(); e.stopImmediatePropagation(); lbZoom(e.deltaY > 0 ? 1.12 : 1 / 1.12); }, { capture: true, passive: false });
+renderer.domElement.addEventListener('touchstart', (e) => { if (LB.on && e.touches.length === 2) { LB.p0 = null; LB.pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); } }, { capture: true, passive: true });
+renderer.domElement.addEventListener('touchmove', (e) => { if (!LB.on || e.touches.length !== 2 || !LB.pd) return; LB.p0 = null; e.stopImmediatePropagation();
+  const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (d > 0) { lbZoom(LB.pd / d); LB.pd = d; } }, { capture: true, passive: true });
+renderer.domElement.addEventListener('touchend', (e) => { if (e.touches.length < 2) { if (LB.pd) LB.pinchEnd = Date.now(); LB.pd = 0; } }, { capture: true, passive: true });
+renderer.domElement.addEventListener('pointerdown', (e) => { if (LB.on && Date.now() - (LB.pinchEnd || 0) > 300 && !LB.pd) LB.p0 = { x: e.clientX, y: e.clientY, t: Date.now() }; });
 renderer.domElement.addEventListener('pointerup', (e) => { const p = LB.p0; LB.p0 = null; if (!p || !LB.on) return; e.stopImmediatePropagation();
   const dx = e.clientX - p.x, dy = e.clientY - p.y;
   if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) lbMove(dx > 0 ? 1 : -1); else if (Math.hypot(dx, dy) < 12) lbJump(); });
