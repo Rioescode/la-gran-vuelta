@@ -90,6 +90,10 @@ def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None
              "last": r.get("last", r.get("v2", r["comments"]))}
         if r.get("segs"):  # en minutos para que pese menos; el globo los corre en vivo
             x["segs"] = [[int(g[0] // 60), int(g[1] // 60), *g[2:]] for g in r["segs"]]   # [inicio, fin] o [inicio, fin, 3] = 🚀 sprint
+            for i, g in enumerate(r["segs"]):   # 👻 the Fantasma's freeze (and what follows it) to the second, so the ice is exactly where it reached them
+                fz = lambda j: 0 <= j < len(r["segs"]) and len(r["segs"][j]) > 2 and r["segs"][j][2] == 0
+                if fz(i) or fz(i - 1) or fz(i + 1):
+                    x["segs"][i][:2] = [round(g[0] / 60, 3), round(g[1] / 60, 3)]
         if r.get("bonus_h"):  # hours of energy earned on the website
             x["bonus"] = r["bonus_h"]
         runners.append(x)

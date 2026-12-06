@@ -724,13 +724,15 @@ function nocheTick() { try {
   if (!nocheLeft) { const reach = NTRACK[0] + NOCHE.max * (NOCHE.e - NOCHE.s) / 60;
     nocheLeft = RUN.filter((r) => r.segs && r.segs[0][0] <= NOCHE.s - NOCHE.immune && !CAUGHT.has(r.user) && kmAt(r, NOCHE.s) <= reach); }
   while (NOCHE.s + NTRACK.length <= now) {                   // minute by minute, exactly like the bot
-    const t = NOCHE.s + NTRACK.length, g = NTRACK[NTRACK.length - 1] + nocheV(nocheBefore(t)) / 60; NTRACK.push(g);
+    const t = NOCHE.s + NTRACK.length, gp = NTRACK[NTRACK.length - 1], g = gp + nocheV(nocheBefore(t)) / 60; NTRACK.push(g);
     nocheLeft = nocheLeft.filter((r) => { if (CAUGHT.has(r.user)) return false; if (g < kmAt(r, t)) return true;
-      if (!bot) nocheCatch(r, t); return false; });
+      // 🧊 the exact moment inside that minute when it reached them (like the bot): the ice stays right under the Fantasma
+      const kp = kmAt(r, t - 1), d = (g - gp) - (kmAt(r, t) - kp), tc = d > 0 ? t - 1 + Math.min(1, Math.max(0, (kp - gp) / d)) : t;
+      if (!bot) nocheCatch(r, t, tc); return false; });
   }
 } catch (e) { console.error('noche', e); } }
-function nocheCatch(r, t) {
-  CAUGHT.set(r.user, t); r.segs = freezeSegs(r.segs, t, t + NOCHE.freeze); r.km = kmNow(r);
+function nocheCatch(r, t, tc = t) {
+  CAUGHT.set(r.user, t); r.segs = freezeSegs(r.segs, tc, tc + NOCHE.freeze); r.km = kmNow(r);
   const g = runners.find((x) => x.userData.r === r); if (g) g.userData.running = false;
   if (t < NOCHE_LOAD - 2) return; ghCatchFx(r, t);                             // catches found while loading the page: no noise
   if (r.user === me) aviso(1, 'card', () => openNoche(), { ttl: 600000 });
@@ -2233,8 +2235,18 @@ async function lbGrab(it, r) {
 }
 function lbLose(txt) { if (!LB.miss && (LB.lvl > 1 || Date.now() < LB.until)) lbFloat(txt, '#8EE0FF'); LB.miss = true; try { SND.ui.react(); } catch (e) {} }
 function lbFloat(t, c) { const d = document.createElement('div'); d.className = 'lbfloat'; d.textContent = t; d.style.color = c; document.body.appendChild(d); setTimeout(() => d.remove(), 1300); }
+// 👻 on the track the Fantasma goes after the runner just ahead of it: it slides into their lane (anyone's, not only yours)
+function ghChaseLane() {
+  if (!nocheGr || streetBase === null || !street.grp.visible || !live) { if (nocheGr) delete nocheGr.userData.laneM; LB.ghM = null; return; }
+  const t = live.tSim, gk = nocheKm(t); if (gk == null) return; let best = null, bd = 0.25;
+  for (const r of nocheLeft || []) { if (CAUGHT.has(r.user)) continue; const d = kmAt(r, t) - gk; if (d > -0.01 && d < bd) { bd = d; best = r; } }
+  if (LB.ghM == null) LB.ghM = (streetLat(NOCHE_R) - streetBase) * 111195;
+  if (best) { const g = runners.find((x) => x.userData.r === best), want = g && g.userData.laneM != null ? g.userData.laneM : (streetLat(best) - streetBase) * 111195;
+    LB.ghM += Math.max(-0.09, Math.min(0.09, (want - LB.ghM) * 0.035)); }
+  nocheGr.userData.laneM = LB.ghM;
+}
 function lbTick() { requestAnimationFrame(lbTick); try {
-  if (!lbActive()) { if (LB.on) lbOff(); return; }
+  if (!lbActive()) { if (LB.on) lbOff(); ghChaseLane(); return; }
   const g = live.g, r = g.userData.r, t = live.tSim, km = kmAt(r, t);
   if (LB.km != null && Math.abs(km - LB.km) > 0.3) { for (const it of LB.items) street.grp.remove(it.o); LB.items = []; }   // a jump: start the track again
   LB.km = km;

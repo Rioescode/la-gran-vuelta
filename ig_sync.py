@@ -185,18 +185,23 @@ def noche_fantasma(allsegs, now, t0):
     at_s = {u: k(u, S) for u in elig}
     g0 = max(0.0, min(at_s.values()) - N["back"])
     left = {u for u in elig if at_s[u] <= g0 + N["max"] * N["h"]}   # nobody further ahead can be reached
-    caught, g = [], g0
+    caught, g, at = [], g0, {}
     for i in range(1, N["h"] * 60 + 1):
         t = S + 60 * i
         if t > now:
             break
+        gp = g
         g += min(N["max"], N["kmh"] + N["plus"] * len(caught)) / 60   # minute by minute: faster with every catch
         for u in sorted(left):
             if g >= k(u, t):
                 left.discard(u)
                 caught.append([u, t])
+                # 🧊 frozen right where it reached them (inside that minute), so on the track the ice is under the Fantasma
+                kp, kn = k(u, t - 60), k(u, t)
+                d = (g - gp) - (kn - kp)
+                at[u] = t - 60 + 60 * min(1.0, max(0.0, (kp - gp) / d)) if d > 0 else t
     for u, t in caught:
-        allsegs[u] = freeze(allsegs[u], t, t + N["freeze"])
+        allsegs[u] = freeze(allsegs[u], at.get(u, t), at.get(u, t) + N["freeze"])
     return {"s": S, "e": S + N["h"] * HOUR, "kmh": N["kmh"], "plus": N["plus"], "max": N["max"], "g0": round(g0, 3), "freeze": N["freeze"], "caught": caught}
 
 
