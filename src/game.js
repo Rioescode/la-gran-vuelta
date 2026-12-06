@@ -1535,7 +1535,7 @@ function layoutTop() {
       const cam = camera.position, still = layoutTop.cam && cam.distanceTo(layoutTop.cam) < 0.0015; layoutTop.cam = cam.clone();   // the camera has stopped moving
       const moving = flight || (live && live.smooth) || !still || performance.now() - layoutTop.pend.t < 500;
       if (!who) layoutTop.who = who; else if (!moving) { if (mode !== 'run') document.body.classList.add('cardOpen'); layoutTop.who = who; } }   // watching them run: the runner stays in view, 👤 FICHA opens it tab.textContent = document.body.classList.contains('cardOpen') ? '🏆 VAN PRIMERO' : '👤 FICHA';
-    const bb = document.body.classList.contains('cardOpen') ? below - 6 : document.getElementById('board').getBoundingClientRect().bottom;   // card open: the tab takes the board's place
+    const bb = document.body.classList.contains('cardOpen') || getComputedStyle(document.getElementById('board')).display === 'none' ? below - 6 : document.getElementById('board').getBoundingClientRect().bottom;   // card open: the tab takes the board's place
     tab.classList.toggle('has', card.style.display === 'block'); tab.style.top = (bb + 6) + 'px'; card.style.top = (bb + 12 + tab.offsetHeight) + 'px'; card.style.maxHeight = Math.max(160, innerHeight - (bb + 12 + tab.offsetHeight) - (document.getElementById('bottom')?.offsetHeight || 150) - 14) + 'px';
     const cl = document.getElementById('clean'), under = tab.classList.contains('has') ? bb + 12 + tab.offsetHeight : bb + 6;
     cl.style.top = (document.body.classList.contains('cardOpen') && card.style.display === 'block' ? card.getBoundingClientRect().bottom + 6 : under) + 'px';
@@ -2241,7 +2241,7 @@ function lbActive() {
   if (!allNight() || live.tSim < nowMin() - 0.05 || flight) return false;   // (not while the shot catches up from 20 min ago)
   return LB.demo || (!!token && live.g.userData.r.user === me);
 }
-function lbOff() { if (LB.on && LB.rot != null) controls.enableRotate = LB.rot; LB.rot = null; LB.jy = LB.vy = 0; if (LB.g) LB.g.userData.jumpH = 0; LB.on = false; if (LB.ui) LB.ui.style.display = 'none'; document.body.classList.remove('lbon');
+function lbOff() { LB.camK = 0; if (LB.on && LB.rot != null) controls.enableRotate = LB.rot; LB.rot = null; LB.jy = LB.vy = 0; if (LB.g) LB.g.userData.jumpH = 0; LB.on = false; if (LB.ui) LB.ui.style.display = 'none'; document.body.classList.remove('lbon');
   for (const it of LB.items) street.grp.remove(it.o); LB.items = [];
   if (LB.g) delete LB.g.userData.laneM; LB.g = null; if (nocheGr) delete nocheGr.userData.laneM; LB.ghM = null; }
 function lbItem(km, lane, kind) {
@@ -2289,6 +2289,12 @@ function lbTick() { requestAnimationFrame(lbTick); try {
   const want = LB_LANES[LB.lane]; LB.m += (want - LB.m) * 0.2; if (Math.abs(want - LB.m) < 0.05) LB.m = want; g.userData.laneM = LB.m;
   { const dt = Math.min(0.05, (performance.now() - (LB.tf || performance.now())) / 1000); LB.tf = performance.now();   // ⤴️ the jump (like the tramo turbo)
     if (LB.jy > 0 || LB.vy > 0) { LB.vy -= 26 * dt; LB.jy = Math.max(0, LB.jy + LB.vy * dt); if (!LB.jy) LB.vy = 0; } g.userData.jumpH = LB.jy * 0.55 * g.scale.x; }
+  // 🎥 camera like the tramo turbo: behind and a bit above, looking down the track (it follows the lane change only a little)
+  { const Q = street.grp.getWorldQuaternion(new THREE.Quaternion()), fw = new THREE.Vector3(0, 0, 1).applyQuaternion(Q), upv = new THREE.Vector3(0, 1, 0).applyQuaternion(Q),
+      side = new THREE.Vector3(1, 0, 0).applyQuaternion(Q), S0 = g.scale.x, tall = innerHeight > innerWidth, C = g.position.clone();
+    const camTo = C.clone().addScaledVector(fw, -(tall ? 11 : 9) * S0).addScaledVector(upv, (tall ? 5.2 : 4.2) * S0), look = C.clone().addScaledVector(fw, 7 * S0).addScaledVector(upv, 1.2 * S0);
+    const k = LB.camK = Math.min(1, (LB.camK || 0) + 0.04);
+    camera.position.lerp(camTo, k < 1 ? 0.12 : 0.5); controls.target.lerp(look, k < 1 ? 0.12 : 0.5); setCamUp(upv); }
   // the items: 70-200 m apart (further when you go faster, so a boost comes every few seconds)
   const kmh = 40 * ((r.segs || []).find((s) => s[2] && s[2] !== 0 && t >= s[0] && t < s[1]) || [0, 0, 1])[2], v = kmh / 3.6;
   let last = LB.items.length ? LB.items[LB.items.length - 1].km : km + 0.05;
@@ -2319,7 +2325,7 @@ function lbTick() { requestAnimationFrame(lbTick); try {
   $('lbGh').textContent = gk != null ? (km - gk > 0 ? `👻 a ${km - gk < 1 ? Math.round((km - gk) * 1000) + ' m' : (km - gk).toFixed(1) + ' km'} detrás` : '👻 ¡TE ALCANZÓ!') : '';
 } catch (e) { console.error('carriles', e); } }
 requestAnimationFrame(lbTick);
-if (LB.demo) window.__lb = () => ({ tSim: live && live.tSim, now: nowMin(), flight: !!flight, on: LB.on, street: street.grp.visible, mode, items: LB.items.length, lane: LB.lane, m: LB.m, lvl: LB.lvl, jy: LB.jy, rot: controls.enableRotate });
+if (LB.demo) window.__lb = () => ({ tSim: live && live.tSim, now: nowMin(), flight: !!flight, on: LB.on, street: street.grp.visible, mode, items: LB.items.length, lane: LB.lane, m: LB.m, lvl: LB.lvl, jy: LB.jy, rot: controls.enableRotate, view: LB.g ? LB.g.position.clone().applyMatrix4(camera.matrixWorldInverse).toArray().map((v) => +(v / LB.g.scale.x).toFixed(2)) : null, vis: LB.g && LB.g.visible, S: LB.g && LB.g.scale.x });
 addEventListener('keydown', (e) => { if (!LB.on || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase();
   if (k === 'arrowleft' || k === 'a') { e.stopImmediatePropagation(); lbMove(-1); } if (k === 'arrowright' || k === 'd') { e.stopImmediatePropagation(); lbMove(1); }
   if (k === ' ' || k === 'arrowup' || k === 'w') { e.preventDefault(); e.stopImmediatePropagation(); lbJump(); } }, true);

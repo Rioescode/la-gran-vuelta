@@ -978,3 +978,6 @@ body.ghnear #stormFog { animation:ghbeat .9s ease-in-out infinite; } @keyframes 
 .lbfloat { position:fixed; z-index:15; left:50%; top:38%; transform:translateX(-50%); font:900 26px "Arial Black", sans-serif; text-shadow:0 0 12px rgba(0,0,0,.8), 0 3px 0 #0A1A3A; pointer-events:none; white-space:nowrap; animation:lbfl 1.3s ease-out forwards; }
 @keyframes lbfl { 0% { opacity:0; transform:translate(-50%, 20px) scale(.7); } 15% { opacity:1; transform:translate(-50%, 0) scale(1.1); } 100% { opacity:0; transform:translate(-50%, -60px) scale(1); } }
 @media (max-width: 760px) { #lbUI { bottom:236px; } #lbBar { width:200px; padding:5px 6px; } .lbfloat { font-size:20px; } }
+
+/* 👻 Noche del Fantasma: board hidden for tonight so the screen is clear */
+#board { display: none !important; }
