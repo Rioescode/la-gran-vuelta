@@ -982,8 +982,8 @@ body.ghnear #stormFog { animation:ghbeat .9s ease-in-out infinite; } @keyframes 
 /* 👻 Noche del Fantasma: board hidden for tonight so the screen is clear */
 #board { display: none !important; }
 #lbZoom { position:fixed; z-index:14; right:12px; top:50%; transform:translateY(-50%); display:none; flex-direction:column; gap:8px; }
-#lbZoom button { width:54px; height:44px; border-radius:12px; border:2px solid #8EE0FF; background:rgba(10,20,50,.85); color:#fff; font:900 15px "Arial Black", sans-serif; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
-#lbZoom button:active { background:#8EE0FF; transform:scale(.92); }
+#lbZoom button { width:60px; height:50px; border-radius:14px; border:3px solid #fff; background:linear-gradient(#FFF27A, #FFC800); color:#1A1A1A; font:900 17px "Arial Black", sans-serif; box-shadow:0 0 14px rgba(255,220,0,.8), 0 3px 0 #B88A00; text-shadow:none; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+#lbZoom button:active { background:#8EE0FF; transform:scale(.92); box-shadow:0 0 8px rgba(255,220,0,.6); }
 body.lbon #lbZoom { display:flex; }
 #ghFeed { position:fixed; z-index:13; right:12px; top:118px; display:flex; flex-direction:column; align-items:flex-end; gap:4px; pointer-events:none; max-width:min(260px, 62vw); }
 #ghFeed .ghf { padding:4px 9px; border-radius:10px; background:rgba(10,20,50,.78); border:1px solid rgba(160,230,255,.55); color:#DFF6FF; font:800 11.5px/1.25 system-ui, sans-serif; box-shadow:0 0 10px rgba(120,220,255,.35); animation:ghfIn .35s ease-out; transition:opacity .5s, transform .5s; }
