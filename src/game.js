@@ -814,7 +814,13 @@ function pipRender() {
     if (u.imp && u.body) { u.body.visible = u.legs[0].visible = u.legs[1].visible = true; u.head.visible = u.headOn !== false; u.hair.visible = u.hairOn !== false; } }
   const H = renderer.domElement.clientHeight, y = H - rc.bottom;
   renderer.setScissorTest(true); renderer.setScissor(rc.left, y, rc.width, rc.height); renderer.setViewport(rc.left, y, rc.width, rc.height);
-  renderer.render(scene, c);
+  const amb = ambient.intensity; ambient.intensity = amb * 1.7;                                  // a bit brighter: it is night
+  renderer.render(scene, c); ambient.intensity = amb;
+  // 🖼 copied into its own little canvas, ABOVE the storm's dark fog and rain (drawn under them it looked dark and smeared; creator 2026-12-05)
+  try { const pv = document.getElementById('pipView'); let cv = pv.querySelector('canvas'); if (!cv) { cv = document.createElement('canvas'); pv.appendChild(cv); }
+    const dpr = renderer.getPixelRatio(), cr = renderer.domElement.getBoundingClientRect(), w = Math.round(rc.width * dpr), h = Math.round(rc.height * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    cv.getContext('2d').drawImage(renderer.domElement, Math.round((rc.left - cr.left) * dpr), Math.round((rc.top - cr.top) * dpr), w, h, 0, 0, w, h); } catch (e) {}
   renderer.setScissorTest(false); renderer.setViewport(0, 0, renderer.domElement.clientWidth, H);
   for (const [q, sc, v, imp] of saved) { const u = q.userData; q.scale.setScalar(sc); q.visible = v;
     if (imp && u.body) { u.body.visible = u.legs[0].visible = u.legs[1].visible = false; u.head.visible = u.hair.visible = false; } } }
@@ -6257,3 +6263,22 @@ NEWS.unshift({ k: 'heroe1', id: 'H:comm', t: '🦸 Héroe de la semana', d: 'Res
 function pipPista() { const on = nocheOn() && NS.extra.length > 0 && !!nocheGr; if (!on && !document.getElementById('pip')) return;
   pipUI().style.display = 'none'; const po = document.getElementById('pipOpen'), t = '📺 DIRECTO · VER AL FANTASMA CORRER';
   po.style.display = on ? 'block' : 'none'; if (po.textContent !== t) po.textContent = t; po.classList.add('big'); }
+
+// 🔄 AUTO-ACTUALIZAR (creator, 2026-12-05: «haz que todos refresquen para que se vean los cambios»): every 2 minutes the page
+// asks for index.html and compares the app.js?v= fingerprint with its own. New version → a banner counts 8 s and reloads
+// (in the background: right when you come back to the tab). While you play the lanes it waits until you stop.
+{ const mine = ((document.querySelector('script[src*="app.js?v="]') || {}).src || '').match(/v=([a-z0-9]+)/);
+  let newer = false, bar = null, left = 0, tk = null;
+  const busy = () => document.body.classList.contains('lbon') || (typeof GHR !== 'undefined' && GHR.on);
+  const go = () => { try { sessionStorage.setItem('lgv_fresh', '1'); } catch (e) {} location.reload(); };
+  const show = () => { if (!bar) { bar = document.createElement('button'); bar.id = 'freshBar'; bar.type = 'button'; bar.onclick = go; document.body.appendChild(bar); }
+    if (tk) return; left = 8; const step = () => { if (document.hidden) return;
+      if (busy()) { bar.innerHTML = '🆕 <b>¡Hay cambios nuevos!</b> toca para actualizar'; return; }
+      bar.innerHTML = '🆕 <b>¡Hay cambios nuevos!</b> actualizando en ' + left + ' s · toca para ya'; if (left-- <= 0) go(); };
+    step(); tk = setInterval(step, 1000); };
+  const check = async () => { if (!mine || newer) return;
+    try { const h = await (await fetch('index.html?x=' + Date.now(), { cache: 'no-store' })).text(), m = h.match(/app\.js\?v=([a-z0-9]+)/);
+      if (m && m[1] !== mine[1]) { newer = true; if (document.hidden) return; show(); } } catch (e) {} };
+  setTimeout(check, 30000); setInterval(check, 120000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (newer) go(); else check(); });
+  try { if (sessionStorage.getItem('lgv_fresh')) { sessionStorage.removeItem('lgv_fresh'); setTimeout(() => toast('✅ Página actualizada con lo más nuevo', 3500), 2500); } } catch (e) {} }
