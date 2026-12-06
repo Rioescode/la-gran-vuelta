@@ -764,11 +764,11 @@ function nocheCatch(r, t, tc = t, j = NS.focus) {
   const g = runners.find((x) => x.userData.r === r); if (g) g.userData.running = false;
   if (t < NOCHE_LOAD - 2) return; ghCatchFx(r, t); pipShow(r, nocheV(NS.n[j] || 0), j);                             // catches found while loading the page: no noise
   if (r.user === me) aviso(1, 'card', () => openNoche(), { ttl: 600000 });
-  else if (PIP.off) ghFeed(`👻 atrapó a <b>@${String(r.user).replace(/[&<>"']/g, '')}</b> · ${nocheV(NS.n[j] || 0)} km/h`);
+  else if (PIP.off || PIP.removed) ghFeed(`👻 atrapó a <b>@${String(r.user).replace(/[&<>"']/g, '')}</b> · ${nocheV(NS.n[j] || 0)} km/h`);
 }
 // 📺 DIRECTO: a small live window in the corner that follows the Fantasmas while they run, one after another (🔁 auto,
 // ◀ ▶ pick which one, ⤢ big, ✕ hide → 📺 brings it back). When a Fantasma catches someone it jumps to that one for a moment.
-const PIP = { tu: { d: 1.45, h: 2.1, l: 1.0, f: 1, s: 1, st: 1 }, j: 0, auto: true, off: false, big: false, t0: 0, msg: '', msgT: 0, dir: null, prev: null, cam: new THREE.PerspectiveCamera(42, 1.4, 0.0005, 500) };
+const PIP = { removed: true, tu: { d: 1.45, h: 2.1, l: 1.0, f: 1, s: 1, st: 1 }, j: 0, auto: true, off: false, big: false, t0: 0, msg: '', msgT: 0, dir: null, prev: null, cam: new THREE.PerspectiveCamera(42, 1.4, 0.0005, 500) };
 function pipUI() { let d = document.getElementById('pip'); if (d) return d;
   d = document.createElement('div'); d.id = 'pip';
   d.innerHTML = '<div class="piph"><span class="pipdot">●</span> DIRECTO <span id="pipWho"></span></div><div id="pipView"></div>'
@@ -785,10 +785,10 @@ function pipUI() { let d = document.getElementById('pip'); if (d) return d;
   return d; }
 function pipGo(j) { PIP.j = j; PIP.t0 = Date.now(); PIP.dir = null; PIP.prev = null; }
 function pipMesh(j) { return j === NS.focus && nocheGr ? nocheGr : NS.extra[j]; }
-function pipShow(r, v, j) { try { if (j == null || !NS.extra[j]) return; pipGo(j);
+function pipShow(r, v, j) { try { if (PIP.removed) return; if (j == null || !NS.extra[j]) return; pipGo(j);
   PIP.msg = `🧊 atrapó a <b>@${String(r.user).replace(/[&<>"']/g, '')}</b> · ${v} km/h`; PIP.msgT = Date.now();
   const d = pipUI(); d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); } catch (e) { console.error('pipShow', e); } }
-function pipRender() {
+function pipRender() { if (PIP.removed) { for (const id of ['pip', 'pipOpen']) { const e = document.getElementById(id); if (e && e.style.display !== 'none') e.style.display = 'none'; } return; }
   const on = nocheOn() && NS.extra.length > 0, d = on || document.getElementById('pip') ? pipUI() : null; if (!d) return;
   d.style.display = on && !PIP.off ? 'block' : 'none'; const po = document.getElementById('pipOpen'); po.style.display = on && PIP.off ? 'block' : 'none';
   if (po.textContent !== '📺 DIRECTO') po.textContent = '📺 DIRECTO'; po.classList.remove('big');
@@ -1130,7 +1130,9 @@ function ghHud() { let el = document.getElementById('ghHud'); if (el) return el;
   el.querySelector('#ghFollow').onclick = () => ghFollow(); el.querySelector('#ghRep').onclick = () => ghReplayStart(false); return el; }
 function ghHudTick() { try { document.body.classList.toggle('ghfollow', !!(nocheGr && live && live.g === nocheGr)); const el = ghHud(), show = nocheOn() && NTRACK.length > 0 && !!nocheGr && !GHR.on;
   el.style.display = show ? 'block' : 'none'; if (!show) return;
-  const sp = nocheSpeed(); if (!GHFX.shown) GHFX.shown = sp; GHFX.shown += (sp - GHFX.shown) * 0.35; if (Math.abs(sp - GHFX.shown) < 1) GHFX.shown = sp;
+  const nG = Math.max(1, NS.extra.length), sp = nG > 1 ? Math.max(...NS.extra.map((_, j) => nocheV(NS.n[j] || 0))) : nocheSpeed(); if (!GHFX.shown) GHFX.shown = sp;
+  const h1 = el.querySelector('.gh1'), t1 = nG > 1 ? '👻 EL MÁS RÁPIDO' : '👻 EL FANTASMA'; if (h1 && h1.textContent !== t1) h1.textContent = t1;
+  const h3 = el.querySelector('.gh3'), t3 = nG > 1 ? `🧊 <b id="ghN">${CAUGHT.size}</b> atrapados<small style="display:block;opacity:.8">entre los ${nG} Fantasmas</small>` : `🧊 <b id="ghN">${CAUGHT.size}</b> atrapados`; if (h3 && h3.innerHTML !== t3) h3.innerHTML = t3; GHFX.shown += (sp - GHFX.shown) * 0.35; if (Math.abs(sp - GHFX.shown) < 1) GHFX.shown = sp;
   document.getElementById('ghSp').textContent = Math.round(GHFX.shown); document.getElementById('ghN').textContent = CAUGHT.size;
   const fb = document.getElementById('ghFollow'); fb.textContent = live && live.g === nocheGr ? '⏹ DEJAR DE SEGUIR' : '👁 SEGUIR AL FANTASMA';
   frostEdge(); } catch (e) {} }
@@ -6272,7 +6274,7 @@ NEWS.unshift({ k: 'heroe1', id: 'H:comm', t: '🦸 Héroe de la semana', d: 'Res
 
 // 📺 on the pista (the phone's main view) the globe rests, so the small window can't be drawn: instead a big button
 // takes you straight down to the street to watch the Fantasma run at real size (creator, 2026-12-05: «el directo no se ve en mobile»)
-function pipPista() { const on = nocheOn() && NS.extra.length > 0 && !!nocheGr; if (!on && !document.getElementById('pip')) return;
+function pipPista() { if (PIP.removed) return pipRender(); const on = nocheOn() && NS.extra.length > 0 && !!nocheGr; if (!on && !document.getElementById('pip')) return;
   pipUI().style.display = 'none'; const po = document.getElementById('pipOpen'), t = '📺 DIRECTO · VER AL FANTASMA CORRER';
   po.style.display = on ? 'block' : 'none'; if (po.textContent !== t) po.textContent = t; po.classList.add('big'); }
 
