@@ -1046,3 +1046,7 @@ body.ghfollow #ghCount, body.directo #ghCount { top:64px; bottom:auto; }
 #pipView { position:relative; background:#0A1430; } #pipView canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
 #pip .pipb { flex-wrap:nowrap; } #pip .pipb button { flex:1 1 0; min-width:0; padding:0 2px; }
 @media (max-width: 760px) { #pip { width:186px; } #pip .pipb button { height:26px; font-size:12px; } }
+
+/* 👻 the Fantasmas on the radar + the HUD button */
+#rdots .d.gh { width:auto; height:auto; background:none; border:0; box-shadow:none; font-size:15px; line-height:1; transform:translate(-50%, -30%); z-index:3; cursor:pointer; filter:drop-shadow(0 0 4px #8EE0FF); }
+#ghHud #ghAllBtn { background:#8EE0FF; color:#0A1430; }

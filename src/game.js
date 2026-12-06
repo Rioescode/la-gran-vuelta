@@ -1125,16 +1125,16 @@ function ghWarn(mr, n) { try { let el = document.getElementById('ghWarn');
 // 🧊 HUD: the speed counter that ticks up (+8 with a pop and a shake on every catch) and the "ATRAPÓ a @…" banner
 function ghHud() { let el = document.getElementById('ghHud'); if (el) return el;
   el = document.createElement('div'); el.id = 'ghHud';
-  el.innerHTML = '<div class="gh1">👻 EL FANTASMA</div><div class="gh2"><b id="ghSp">0</b><small>km/h</small><i id="ghPlus"></i></div><div class="gh3">🧊 <b id="ghN">0</b> atrapados</div><div class="ghb"><button id="ghFollow">👁 SEGUIR AL FANTASMA</button><button id="ghRep">⏩ Ver persecución x60</button></div>';
+  el.innerHTML = '<div class="gh1">👻 EL FANTASMA</div><div class="gh2"><b id="ghSp">0</b><small>km/h</small><i id="ghPlus"></i></div><div class="gh3">🧊 <b id="ghN">0</b> atrapados</div><div class="ghb"><button id="ghAllBtn">👻 VER CADA FANTASMA</button><button id="ghFollow">👁 SEGUIR AL FANTASMA</button><button id="ghRep">⏩ Ver persecución x60</button></div>';
   document.body.appendChild(el); const cb = document.createElement('div'); cb.id = 'ghCatch'; document.body.appendChild(cb);
-  el.querySelector('#ghFollow').onclick = () => ghFollow(); el.querySelector('#ghRep').onclick = () => ghReplayStart(false); return el; }
-function ghHudTick() { try { document.body.classList.toggle('ghfollow', !!(nocheGr && live && live.g === nocheGr)); const el = ghHud(), show = nocheOn() && NTRACK.length > 0 && !!nocheGr && !GHR.on;
+  el.querySelector('#ghFollow').onclick = () => ghFollow(); el.querySelector('#ghAllBtn').onclick = () => ghAllOpen(); el.querySelector('#ghRep').onclick = () => ghReplayStart(false); return el; }
+function ghHudTick() { try { document.body.classList.toggle('ghfollow', !!(live && live.g && live.g.userData.r && live.g.userData.r.noche)); const el = ghHud(), show = nocheOn() && NTRACK.length > 0 && !!nocheGr && !GHR.on;
   el.style.display = show ? 'block' : 'none'; if (!show) return;
   const nG = Math.max(1, NS.extra.length), sp = nG > 1 ? Math.max(...NS.extra.map((_, j) => nocheV(NS.n[j] || 0))) : nocheSpeed(); if (!GHFX.shown) GHFX.shown = sp;
   const h1 = el.querySelector('.gh1'), t1 = nG > 1 ? '👻 EL MÁS RÁPIDO' : '👻 EL FANTASMA'; if (h1 && h1.textContent !== t1) h1.textContent = t1;
   const h3 = el.querySelector('.gh3'), t3 = nG > 1 ? `🧊 <b id="ghN">${CAUGHT.size}</b> atrapados<small style="display:block;opacity:.8">entre los ${nG} Fantasmas</small>` : `🧊 <b id="ghN">${CAUGHT.size}</b> atrapados`; if (h3 && h3.innerHTML !== t3) h3.innerHTML = t3; GHFX.shown += (sp - GHFX.shown) * 0.35; if (Math.abs(sp - GHFX.shown) < 1) GHFX.shown = sp;
   document.getElementById('ghSp').textContent = Math.round(GHFX.shown); document.getElementById('ghN').textContent = CAUGHT.size;
-  const fb = document.getElementById('ghFollow'); fb.textContent = live && live.g === nocheGr ? '⏹ DEJAR DE SEGUIR' : '👁 SEGUIR AL FANTASMA';
+  const fb = document.getElementById('ghFollow'); fb.textContent = live && live.g && live.g.userData.r && live.g.userData.r.noche ? '⏹ DEJAR DE SEGUIR' : '👁 SEGUIR AL FANTASMA';
   frostEdge(); } catch (e) {} }
 setInterval(ghHudTick, 300); setInterval(() => { iceSync(); }, 2500); setInterval(frostSync, 1500);
 function ghHudPop(user, sp) { try { const el = ghHud(), pl = document.getElementById('ghPlus'); pl.textContent = '+' + NOCHE.plus;
@@ -1147,7 +1147,7 @@ function ghCatchFx(r, t) { try {
   if (typeof DIR !== 'undefined' && DIR.on) { DIR.q.unshift(`🧊 ¡ATRAPÓ a @${r.user}! El Fantasma ahora va a ${nocheSpeed()} km/h`); DIR.t = 0; DIR.gcatch = { user: r.user, at: Date.now() }; }
 } catch (e) { console.error('ghCatchFx', e); } }
 // 👁 follow camera: "SEGUIR AL FANTASMA" (the same live camera the game already has, locked on the ghost)
-function ghFollow() { try { if (!nocheGr) return; if (live && live.g === nocheGr) { stopLive(); return; }
+function ghFollow() { try { if (!nocheGr) return; if (live && live.g && live.g.userData.r && live.g.userData.r.noche) { stopLive(); return; }
   try { stopTour(); if (!mode || mode === 'space' || document.body.classList.contains('pista')) markMode('run'); } catch (e) {} if (!live) startLive(false, true); if (!live) return;   // (from space: down to the street, at real size)
   live.g = nocheGr; live.cut = true; live.angle = DIR_ANG.ghost; live.smooth = true; live.tSim = nowMin() - 20; live.nearAt = 0;
   document.getElementById('noche').style.display = 'none'; } catch (e) { console.error('ghFollow', e); } }
@@ -1675,9 +1675,12 @@ function updateRadar(t) {
     h += `<span class="d ${isRunning(r) ? 'run' : ''}" style="left:${x}px" data-u="${r.user}" title="@${r.user} · ${kmTxt(Math.abs(d))}"></span>`;
     if (near) h += `<span class="t ${d > 0 ? '' : ''}" style="left:${THREE.MathUtils.clamp(x, 60, el.clientWidth - 60)}px">${d > 0 ? '⬆️' : '⬇️'} @${r.user} · ${kmTxt(Math.abs(d))}</span>`; });
   if (!ahead.length) h += `<span class="t" style="left:${el.clientWidth - 70}px">🏆 va primero</span>`;
+  try { if (nocheOn() && NTRACK.length) for (let j = 0; j < (NS.extra.length || 1); j++) { const gk = nocheKm(nowMin(), j); if (gk == null) continue; const d = gk - k0;   // 👻 the Fantasmas on the radar
+    if (Math.abs(d) > maxD * 1.05 || (CAUGHT.has(me0.user) && false)) continue; h += `<span class="d gh" style="left:${X(d)}px" data-gj="${j}" title="👻 Fantasma ${j + 1} · ${nocheV(NS.n[j] || 0)} km/h · ${kmTxt(Math.abs(d))} ${d > 0 ? 'adelante' : 'atrás'}">👻</span>`; } } catch (e) {}
   document.getElementById('rdots').innerHTML = h;
 }
-document.getElementById('rdots').addEventListener('click', (e) => { const u = e.target.dataset && e.target.dataset.u; if (u) { select(u); setMode('run'); updateWatch(); } });
+document.getElementById('rdots').addEventListener('click', (e) => { const gj = e.target.dataset && e.target.dataset.gj; if (gj != null) { ghGo(+gj); return; }
+  const u = e.target.dataset && e.target.dataset.u; if (u) { select(u); setMode('run'); updateWatch(); } });
 // 👟 who is around: the runner just ahead and just behind (and how far), and how many are within 300 m
 let nearT = 0;
 function updateNear(t, on) {
@@ -3883,8 +3886,9 @@ function setLook(back) {
 }
 document.getElementById('lookBtn').onclick = () => setLook(!document.body.classList.contains('lookback'));
 // 👀 who you are watching, with ◀ ▶ to go through the ranking (keeping the same way of watching)
-function updateWatch() { const g = watched(); if (g) $('wName').textContent = `👀 #${g.userData.r.pos} @${g.userData.r.user}`; }
-const hop = (d) => { stopTour(); step(d); setMode('run'); updateWatch(); };   // straight down to the track, watching them run
+function updateWatch() { const g = watched(); if (g && g.userData.r && g.userData.r.noche && typeof ghIdx === 'function') { const j = ghIdx(g); $('wName').textContent = '👀 👻 FANTASMA ' + (j + 1) + ' de ' + (NS.extra.length || 1) + ' · ' + nocheV(NS.n[j] || 0) + ' km/h · 🧊 ' + (NS.n[j] || 0); return; } if (g) $('wName').textContent = `👀 #${g.userData.r.pos} @${g.userData.r.user}`; }
+const hop = (d) => { const gr = live && live.g && live.g.userData.r; if (gr && gr.noche && typeof ghGo === 'function' && NS.extra.length > 1) { ghGo(((ghIdx(live.g) + d) % NS.extra.length + NS.extra.length) % NS.extra.length); return; }
+  stopTour(); step(d); setMode('run'); updateWatch(); };   // straight down to the track, watching them run
 document.getElementById('wPrev').onclick = () => hop(-1);
 document.getElementById('wNext').onclick = () => hop(1);
 setInterval(updateWatch, 500);
@@ -6298,3 +6302,22 @@ function pipPista() { if (PIP.removed) return pipRender(); const on = nocheOn() 
   try { if (sessionStorage.getItem('lgv_fresh')) { sessionStorage.removeItem('lgv_fresh'); setTimeout(() => toast('✅ Página actualizada con lo más nuevo', 3500), 2500); } } catch (e) {} }
 
 
+
+// 👻 CADA FANTASMA (creator, 2026-12-05: «¿cómo puedo ver a cada fantasma?»): a list of all of them (speed, catches, how far from
+// you); tap one to watch it run on foot, and ◀ ▶ go from one Fantasma to the next while you watch them
+const ghMesh = (j) => (j === NS.focus && nocheGr ? nocheGr : NS.extra[j]);
+const ghIdx = (g) => { if (g === nocheGr) return NS.focus; const j = NS.extra.indexOf(g); return j < 0 ? NS.focus : j; };
+function ghGo(j) { try { const g = ghMesh(j); if (!g) return; document.getElementById('p6').style.display = 'none';
+  try { stopTour(); if (!mode || mode === 'space' || document.body.classList.contains('pista')) markMode('run'); } catch (e) {}
+  if (!live) startLive(false, true); if (!live) return;
+  live.g = g; live.cut = true; live.angle = DIR_ANG.ghost; live.smooth = false; live.tSim = nowMin(); live.nearAt = 0; live.free = false; live.hold = false;
+  const n = document.getElementById('noche'); if (n) n.style.display = 'none';
+  $('wName').textContent = '👀 👻 FANTASMA ' + (j + 1) + ' de ' + NS.extra.length + ' · ' + nocheV(NS.n[j] || 0) + ' km/h'; } catch (e) { console.error('ghGo', e); } }
+function ghAllOpen() { try { const t = nowMin(), mr = me && RUN.find((x) => x.user === me), mk = mr ? kmNow(mr) : null, n = NS.extra.length || 1;
+  const rows = []; for (let j = 0; j < n; j++) { const k = nocheKm(t, j); if (k == null) continue; rows.push([j, k, nocheV(NS.n[j] || 0), NS.n[j] || 0]); }
+  rows.sort((a, b) => b[2] - a[2] || b[3] - a[3]);
+  const html = '<p class="small">Hay <b>' + n + ' Fantasmas</b> sueltos. Cada uno acelera +' + NOCHE.plus + ' km/h con cada corredor que atrapa (hasta ' + NOCHE.max + '). Toca uno para verlo correr; con ◀ ▶ pasas al siguiente.</p>'
+    + rows.map(([j, k, v, c], i) => { const d = mk != null ? k - mk : null;
+      const far = d == null ? '' : d < 0 ? ' · <b>' + kmTxt(-d) + ' atrás de ti</b>' : ' · ' + kmTxt(d) + ' adelante de ti';
+      return '<div class="p6row" data-gj="' + j + '" style="cursor:pointer"><i>' + (i === 0 ? '🔥' : '👻') + '</i><span>Fantasma ' + (j + 1) + ' · <b>' + v + ' km/h</b><small>🧊 ' + c + ' atrapado' + (c === 1 ? '' : 's') + ' · km ' + fmt(Math.round(k)) + far + '</small></span><b style="margin-left:auto">👁 VER</b></div>'; }).join('');
+  const b = commPanel('👻 LOS ' + n + ' FANTASMAS', html); b.querySelectorAll('[data-gj]').forEach((x) => (x.onclick = () => ghGo(+x.dataset.gj))); } catch (e) { console.error('ghAll', e); } }
