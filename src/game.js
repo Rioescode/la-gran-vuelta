@@ -849,7 +849,7 @@ function nocheGlobe() { try {
   const on = nocheOn() && NTRACK.length > 0;
   if (on && !nocheGr) { nocheGr = makeRunner(NOCHE_R); nocheGr.userData.running = true; ghostMat(nocheGr); runners.push(nocheGr); ghostStyle(nocheGr); }
   if (on && !NS.extra.length) NTRACK[0].forEach((_, j) => { const r = { user: 'FANTASMA ' + (j + 1), pos: 999, comments: 0, km: 0, last: 0, segs: null, noche: true, gi: j };
-    const g = makeRunner(r); g.userData.running = true; ghostMat(g); runners.push(g); NS.extra.push(g); });
+    const g = makeRunner(r); g.userData.running = true; ghostMat(g); runners.push(g); NS.extra.push(g); ghostStyle(g); });
   if (!on && nocheGr) { ghCleanup(); globe.remove(nocheGr); runners.splice(runners.indexOf(nocheGr), 1); nocheGr = null;
     for (const g of NS.extra) { globe.remove(g); runners.splice(runners.indexOf(g), 1); } NS.extra = []; }
   if (fantG) fantG.visible = !on;
@@ -928,13 +928,22 @@ function ghTrail() { const U = nocheGr.userData, p = nocheGr.position, now = per
     if (k >= 1) { q.g.parent && q.g.parent.remove(q.g); q.mat.dispose(); GHFX.trail.splice(i, 1); continue; }
     q.mat.opacity = 0.7 * Math.pow(1 - k, 1.2); } }
 function ghLoop() { GHFX.raf = 0; if (!nocheGr) return; GHFX.raf = requestAnimationFrame(ghLoop); if (document.hidden) return;
-  const t = (performance.now() - GHFX.t0) / 1000, sp = (window.__lgvGhostSp || nocheSpeed()), f = Math.max(0, Math.min(1, (sp - 50) / 650)), U = nocheGr.userData; if (!U.fg) return;
+  const t = (performance.now() - GHFX.t0) / 1000;
+  for (const G of [nocheGr, ...NS.extra]) { if (!G || !G.visible || !G.userData.fg) continue; const j = G === nocheGr ? NS.focus : NS.extra.indexOf(G);
+    try { ghAnim(G, (G === nocheGr && window.__lgvGhostSp) || nocheV(NS.n[j] || 0), t); } catch (e) {} }
+  ghTrail();
+  ghBurstTick();
+}
+const GHW = new THREE.Vector3();
+function ghAnim(G, sp, t) { const f = Math.max(0, Math.min(1, (sp - 50) / 650)), U = G.userData;
+  const near = camera.position.distanceTo(G.getWorldPosition(GHW)) < 0.004; if (U.cola && U.cola.visible !== near) U.cola.visible = near;   // (the tail only up close: light on phones)
   const lift = 0.55 + Math.sin(t * 2.2) * 0.22; U.fg.position.y = lift;
   const len = 2.4 + f * 3.2, freq = 2.2 + f * 3.5, amp = 0.32 + 0.3 * f, nS = U.smoke.length, stretch = 1;
   // 👻 one S-shaped tail: wide at the hips, waving side to side more and more toward the tip, which curls up and fades into mist
   const tailAt = (u) => [Math.sin(t * freq - u * 4.2) * amp * (0.15 + u), -0.55 * u + 0.25 * u * u * u + Math.sin(t * freq * 0.7 - u * 3) * 0.06 * u, 0.15 - u * len];   // -z = behind (toward the ice it leaves on the road)
   if (U.cola) { U.cola.rotation.x = 0; U.cola.rotation.z = Math.sin(t * (1.6 + f * 3.2)) * (0.03 + 0.08 * f); }
   if (U.wisp) U.wisp.visible = false;                                                                   // (the old cone made it look like a drill)
+  if (near) {
   for (let i = 0; i < nS; i++) { const u = (i / (nS - 1)) * 0.32, s = U.smoke[i], rad = 0.52 * (1 - u * 1.6) + 0.06, [x, y, z] = tailAt(u);
     s.position.set(x, y, z); s.scale.set(rad * 1.05, rad, rad); s.visible = true; }
   for (let i = 0; i < U.wisps.length; i++) { const u = 0.26 + (i / (U.wisps.length - 1)) * 0.74, s = U.wisps[i], [x, y, z] = tailAt(u), sc = 1.15 * (1 - u) + 0.28 + 0.06 * Math.sin(t * 5 + i);
@@ -942,22 +951,21 @@ function ghLoop() { GHFX.raf = 0; if (!nocheGr) return; GHFX.raf = requestAnimat
   for (let i = 0; i < U.mist.length; i++) { const s = U.mist[i], late = (i + 1) / (U.mist.length + 1);
     { const [x, y, z] = tailAt(1 + late * 0.25); s.position.set(x, y + late * 0.3, z); }
     const sc = (0.35 - late * 0.15) * (1 + f * 0.2); s.scale.set(sc, sc, 1); s.material.opacity = (0.38 - late * 0.22) * (0.5 + 0.45 * f); }
+  }
   // 🌙 night: is the sun behind the planet here?
-  const wp = nocheGr.getWorldPosition(GHV), night = allNight() ? 1 : Math.max(0, Math.min(1, 0.5 - wp.normalize().dot(SUN) * 3));
+  const wp = G.getWorldPosition(GHV), night = allNight() ? 1 : Math.max(0, Math.min(1, 0.5 - wp.normalize().dot(SUN) * 3));
   // 😡 the faster it goes the angrier: cyan eyes turn red from 75 km/h (red at 110)
   const rage = Math.max(0, Math.min(1, (sp - 75) / 35)); GHC.setHex(0x7FFBFF).lerp(GHRED, rage);
   if (U.eyeGlow) { U.eyes.forEach((m, i) => { if (i % 2 === 0) m.material.color.copy(GHC); }); U.eyeGlow.forEach((s) => { s.material.color.copy(GHC); s.material.opacity = 0.6 + 0.35 * night + Math.sin(t * 7) * 0.1; }); }
   U.halo.material.color.setHex(0x8FE0FF).lerp(GHRED, rage * 0.5);
   U.halo.material.opacity = 0.22 + 0.28 * f + 0.35 * night + Math.sin(t * 4) * 0.06; U.halo.scale.setScalar(2.1 + 1.2 * night + 0.8 * f);
   if (U.pool) { U.pool.material.opacity = (0.15 + 0.6 * night) * (0.85 + 0.15 * Math.sin(t * 3)); U.pool.scale.setScalar(2.4 + 1.4 * night + Math.sin(t * 2.2) * 0.2); }
-  if (U.beacon) { const far = camera.position.distanceTo(GHV.copy(nocheGr.position).applyMatrix4(globe.matrixWorld)) > 0.5 ? 1 : 0;
+  if (U.beacon) { const far = camera.position.distanceTo(GHV.copy(G.position).applyMatrix4(globe.matrixWorld)) > 0.5 ? 1 : 0;
     U.beacon.material.opacity = far * (0.55 + 0.35 * night) * (0.75 + 0.25 * Math.sin(t * 5)); U.beacon.scale.setScalar(0.07 + 0.02 * Math.sin(t * 5)); U.beacon.material.color.copy(GHC); }
   // 🌀 after a catch: a full spin and a wide-open mouth
   const sk = U.spinAt ? (performance.now() - U.spinAt) / 900 : 1;
   if (sk < 1) { U.fg.rotation.y = easeIO(sk) * Math.PI * 2; } else U.fg.rotation.y = 0;
   if (U.mouth) { const o = sk < 1 ? 1.8 : 1 + 0.15 * Math.sin(t * 3) + 0.25 * rage; U.mouth.scale.set(0.12 * (sk < 1 ? 1.4 : 1), 0.16 * o, 0.05); }
-  ghTrail();
-  ghBurstTick();
 }
 function ghBurst(g) { const grp = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xDFF6FF, transparent: true, opacity: 1 }), sh = [];
   for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(GH_OCT, mat); m.scale.setScalar(1 + Math.random() * 1.4); const a = Math.random() * 6.28, r = 2 + Math.random() * 3.5;
@@ -1149,7 +1157,7 @@ function ghCatchFx(r, t) { try {
 // 👁 follow camera: "SEGUIR AL FANTASMA" (the same live camera the game already has, locked on the ghost)
 function ghFollow() { try { if (!nocheGr) return; if (live && live.g && live.g.userData.r && live.g.userData.r.noche) { stopLive(); return; }
   try { stopTour(); if (!mode || mode === 'space' || document.body.classList.contains('pista')) markMode('run'); } catch (e) {} if (!live) startLive(false, true); if (!live) return;   // (from space: down to the street, at real size)
-  live.g = nocheGr; live.cut = true; live.angle = DIR_ANG.ghost; live.smooth = true; live.tSim = nowMin() - 20; live.nearAt = 0;
+  live.g = nocheGr; live.cut = true; live.angle = ghAng(); live.smooth = true; live.tSim = nowMin() - 20; live.nearAt = 0;
   document.getElementById('noche').style.display = 'none'; } catch (e) { console.error('ghFollow', e); } }
 // ⏩ replay of the chase so far (only the real catches from the list), drawn in 2D so it is light on phones
 const GHR = { on: false };
@@ -4712,7 +4720,9 @@ function dirDuel() {                                                       // th
 // 📺 camera angles of the directo: all down on the track, where they really run (never from the sky)
 const DIR_ANG = { chase: ANGLES[5], front: ANGLES[6], side: { u: 0.22, n: -0.97, e: 0.06, d: 2.6e-5, ahead: 1e-6, street: true },
   high: { u: 0.62, n: -0.35, e: -0.7, d: 6.5e-5, ahead: 1.6e-5, street: true }, low: { u: 0.12, n: 0.55, e: 0.83, d: 2.2e-5, ahead: -3e-6, street: true } };
-DIR_ANG.ghost = { u: 0.2, n: -0.9, e: 0.3, d: 1.5e-5, ahead: 3e-6, street: true };   // 👻 close, from the side, the fog trail to the left of the ghost
+DIR_ANG.ghost = { u: 0.2, n: -0.9, e: 0.3, d: 1.5e-5, ahead: 3e-6, street: true };
+DIR_ANG.ghostP = { u: 0.34, n: -0.6, e: 0.75, d: 2.1e-5, ahead: 0, street: true };   // 📱 on a phone: centred, a little in front so you see its face (the side shot left it cut off)
+const ghAng = () => (innerWidth < 760 ? DIR_ANG.ghostP : DIR_ANG.ghost);   // 👻 close, from the side, the fog trail to the left of the ghost
 // 🎬 THE STORY: every beat looks for the most interesting thing happening right now (an overtake, someone who just commented and
 // started running, someone walking, someone running out of hours, a duel, a sprint…), with music that matches. Every 3rd beat, the map.
 function dirCur(r, now) { return r.segs ? r.segs.find((g) => g[2] !== 0 && now >= g[0] && now < g[1]) : null; }
@@ -6311,7 +6321,7 @@ function ghGo(j) { try { if (nocheGr) { NS.focus = j; NOCHE_R.km = nocheKm(); NS
   const g = ghMesh(j); if (!g) return; document.getElementById('p6').style.display = 'none';
   try { stopTour(); if (!mode || mode === 'space' || document.body.classList.contains('pista')) markMode('run'); } catch (e) {}
   if (!live) startLive(false, true); if (!live) return;
-  live.g = g; live.cut = true; live.angle = DIR_ANG.ghost; live.smooth = false; live.tSim = nowMin(); live.nearAt = 0; live.free = false; live.hold = false;
+  live.g = g; live.cut = true; live.angle = ghAng(); live.smooth = false; live.tSim = nowMin(); live.nearAt = 0; live.free = false; live.hold = false;
   const n = document.getElementById('noche'); if (n) n.style.display = 'none';
   $('wName').textContent = '👀 👻 FANTASMA ' + (j + 1) + ' de ' + NS.extra.length + ' · ' + nocheV(NS.n[j] || 0) + ' km/h'; } catch (e) { console.error('ghGo', e); } }
 function ghAllOpen() { try { const t = nowMin(), mr = me && RUN.find((x) => x.user === me), mk = mr ? kmNow(mr) : null, n = NS.extra.length || 1;
