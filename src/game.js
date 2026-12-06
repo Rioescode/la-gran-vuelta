@@ -634,6 +634,7 @@ function placeRunner(g, km = g.userData.r.km, tMin = nowMin()) {
   if (streetBase !== null && g.userData.laneM != null) lat = streetBase + g.userData.laneM / 111195;   // 🛣️ steered into a lane (Noche del Fantasma)
   const lon = ghost ? START_LON - 1 : lonOf(km);
   const pos = toVec(lat, lon, ghost ? R : roadTop(lon));
+  if (g.userData.jumpH) pos.multiplyScalar(1 + g.userData.jumpH / pos.length());   // ⤴️ jumping (Noche del Fantasma)
   g.position.copy(pos);
   const up = pos.clone().normalize();
   const east = new THREE.Vector3(0, 1, 0).cross(up).normalize();
@@ -1151,7 +1152,7 @@ function openNoche() {
     <div class="fsec"><b>🧊 SI TE ALCANZA</b>
       <p>Corriendo o caminando, te <b>congela 24 horas</b>. Luego sigues tu camino y <b>no pierdes tus horas</b>.<br>🏃 Para salvarte, <b>ve más rápido que él</b>.<br>🆕 Si entraste en las últimas 24 h, estás a salvo.</p></div>
     <div class="fsec pw"><b>⚡ PODERES DE ESCAPE · SOLO DE ${nocheRange().toUpperCase()}</b>
-      <p>🛣️ <b>Corre a pie con tu corredor</b>: cambia de carril (◀ ▶ o desliza) y agarra los ⚡ de la pista. Cada uno dura 20 s; si agarras varios seguidos vas más rápido: 70 → 80 → 90 → 100 → 120 km/h. ⭐ = 120 directo. Esquiva el 🧊 hielo. El Fantasma se mete a tu carril.<br>🎮 <b>Tramo turbo a 120 km/h</b> y <b>6 partidas</b> en vez de 3<br>🥫 <b>Latas sin límite</b> a 100 km/h<br>🚀 <b>2 sprints que cuestan la mitad de horas</b> (25 h en vez de 50)<br>🔥 De ${hmIn(NOCHE.s)} a ${hmIn(NOCHE.s + 60)}, comentarios y tramos valen <b>doble</b></p></div>
+      <p>🛣️ <b>Corre a pie con tu corredor</b>: como en el tramo turbo: desliza para cambiar de carril, toca para saltar, y agarra los ⚡ de la pista. Cada uno dura 20 s; si agarras varios seguidos vas más rápido: 70 → 80 → 90 → 100 → 120 km/h. ⭐ = 120 directo. Salta o esquiva el 🧊 hielo. El Fantasma se mete a tu carril.<br>🎮 <b>Tramo turbo a 120 km/h</b> y <b>6 partidas</b> en vez de 3<br>🥫 <b>Latas sin límite</b> a 100 km/h<br>🚀 <b>2 sprints que cuestan la mitad de horas</b> (25 h en vez de 50)<br>🔥 De ${hmIn(NOCHE.s)} a ${hmIn(NOCHE.s + 60)}, comentarios y tramos valen <b>doble</b></p></div>
     ${n < NOCHE.s ? `<div class="fsec gift"><b>🎁 COMENTA «ESCAPO»</b><p>En el video del Fantasma, antes de las ${hmIn(NOCHE.s)} (${whenIn(NOCHE.s)}, tu hora), y recibes <b>+3 horas</b> en tu tanque para escapar.</p></div>` : ''}
     <details class="fsec fhp"><summary>🌎 HORA EN OTROS PAÍSES</summary><ul>${nochePaises()}</ul><p class="small">Se calcula con la hora fija del evento; tu hora sale de tu dispositivo (${TZ || 'zona desconocida'}).</p></details>
     ${on && me ? '<button class="ebtn" id="noPlay">🎮 ¡ESCAPA! JUGAR TRAMO TURBO</button>' : ''}
@@ -2184,23 +2185,22 @@ document.getElementById('canDrop').onclick = async () => {
   loadEN();
 };
 // 🛣️ CARRILES Y BOOSTS · LA NOCHE DEL FANTASMA: while you watch YOUR runner on foot during the night you steer them across
-// the 5 lanes (◀ ▶ buttons, a swipe, the arrows or A/D) and grab the ⚡ boosts on the track. Each one lasts only 20 s,
+// the 5 lanes like in the tramo turbo (swipe ↔ or the arrows / A D; tap or space = jump over the 🧊 ice) and grab the ⚡ boosts on the track. Each one lasts only 20 s,
 // and grabbing them one after another climbs the streak: 70 → 80 → 90 → 100 → 120 km/h. Miss one (wrong lane) or step on
 // 🧊 ice and the streak starts again. A ⭐ star jumps straight to 120. The Fantasma moves into your lane when it gets close.
 // Official: each grab asks lgv_noche_boost (the server sets the level and a 20 s window; the bot counts it like a can).
 const LB_X = [0, 1.75, 2, 2.25, 2.5, 2.99], LB_S = 20, LB_LANES = [-10, -5, 0, 5, 10];
-const LB = { on: false, lane: 2, m: 0, items: [], lvl: 0, until: 0, miss: false, walkTold: 0, demo: location.hash === '#nochedemo', ui: null, g: null, swipe: null, ghM: null };
+const LB = { on: false, lane: 2, m: 0, items: [], lvl: 0, until: 0, miss: false, walkTold: 0, demo: location.hash === '#nochedemo', ui: null, g: null, p0: null, ghM: null, jy: 0, vy: 0, rot: null };
 const LB_GEO = { b: new THREE.OctahedronGeometry(1), g: new THREE.IcosahedronGeometry(1, 0), ice: new THREE.CylinderGeometry(1, 1, 0.08, 18) };
 const LB_MAT = { b: new THREE.MeshBasicMaterial({ color: 0xFFE81F }), g: new THREE.MeshBasicMaterial({ color: 0xFFB300 }), ice: new THREE.MeshBasicMaterial({ color: 0xA8E6FF, transparent: true, opacity: 0.85 }) };
 function lbUI() {
   if (LB.ui) return LB.ui; const u = document.createElement('div'); u.id = 'lbUI';
-  u.innerHTML = '<div class="lbrow"><button id="lbL" aria-label="Carril a la izquierda">◀</button>'
-    + '<div id="lbBar"><div class="lbt">⚡ RACHA <b id="lbLvl">0</b> <span id="lbKmh"></span></div><div class="lbm"><i id="lbFill"></i></div><div class="lbl2" id="lbLanes"></div><div class="lbgh" id="lbGh"></div></div><button id="lbR" aria-label="Carril a la derecha">▶</button></div>';
+  u.innerHTML = '<div id="lbBar"><div class="lbt">⚡ RACHA <b id="lbLvl">0</b> <span id="lbKmh"></span></div><div class="lbm"><i id="lbFill"></i></div><div class="lbl2" id="lbLanes"></div><div class="lbgh" id="lbGh"></div>'
+    + `<div class="lbhint">${matchMedia('(pointer: coarse)').matches ? '👆 desliza ↔ carril · toca = saltar 🧊' : '⌨️ ← → carril · espacio = saltar 🧊'}</div></div>`;
   document.body.appendChild(u);
-  const go = (d) => (e) => { e.stopPropagation(); e.preventDefault(); lbMove(d); };
-  u.querySelector('#lbL').addEventListener('pointerdown', go(-1)); u.querySelector('#lbR').addEventListener('pointerdown', go(1));
   return (LB.ui = u);
 }
+function lbJump() { if (!LB.on || LB.jy > 0.01) return; LB.vy = 9.2; try { SND.hop ? SND.hop() : SND.ui.pop(); } catch (e) {} }
 function lbMove(d) { if (!LB.on) return; const n = Math.max(0, Math.min(4, LB.lane - d)); if (n === LB.lane) { try { SND.ui.react(); } catch (e) {} return; }
   LB.lane = n; try { SND.ui.tick ? SND.ui.tick() : SND.ui.react(); } catch (e) {} }
 function lbActive() {
@@ -2208,7 +2208,7 @@ function lbActive() {
   if (!nocheOn() || live.tSim < nowMin() - 0.05 || flight) return false;   // (not while the shot catches up from 20 min ago)
   return LB.demo || (!!token && live.g.userData.r.user === me);
 }
-function lbOff() { LB.on = false; if (LB.ui) LB.ui.style.display = 'none'; document.body.classList.remove('lbon');
+function lbOff() { if (LB.on && LB.rot != null) controls.enableRotate = LB.rot; LB.rot = null; LB.jy = LB.vy = 0; if (LB.g) LB.g.userData.jumpH = 0; LB.on = false; if (LB.ui) LB.ui.style.display = 'none'; document.body.classList.remove('lbon');
   for (const it of LB.items) street.grp.remove(it.o); LB.items = [];
   if (LB.g) delete LB.g.userData.laneM; LB.g = null; if (nocheGr) delete nocheGr.userData.laneM; LB.ghM = null; }
 function lbItem(km, lane, kind) {
@@ -2238,10 +2238,14 @@ function lbTick() { requestAnimationFrame(lbTick); try {
   const g = live.g, r = g.userData.r, t = live.tSim, km = kmAt(r, t);
   if (LB.km != null && Math.abs(km - LB.km) > 0.3) { for (const it of LB.items) street.grp.remove(it.o); LB.items = []; }   // a jump: start the track again
   LB.km = km;
-  if (!LB.on || LB.g !== g) { lbOff(); LB.on = true; LB.g = g; lbUI().style.display = 'block'; document.body.classList.add('lbon');
+  if (!LB.on || LB.g !== g) { lbOff(); LB.on = true; LB.g = g; lbUI().style.display = 'block'; LB.rot = controls.enableRotate; controls.enableRotate = false;   // (a drag steers instead of turning the camera)
+    document.body.classList.add('lbon');
     const x = (streetLat(r) - streetBase) * 111195; LB.lane = LB_LANES.reduce((bi, v, i) => (Math.abs(v - x) < Math.abs(LB_LANES[bi] - x) ? i : bi), 2); LB.m = x; }
+  controls.enableRotate = false;                                     // (something else may turn it back on: a drag steers here)
   // steer: glide sideways to the lane (about 0.25 s)
   const want = LB_LANES[LB.lane]; LB.m += (want - LB.m) * 0.2; if (Math.abs(want - LB.m) < 0.05) LB.m = want; g.userData.laneM = LB.m;
+  { const dt = Math.min(0.05, (performance.now() - (LB.tf || performance.now())) / 1000); LB.tf = performance.now();   // ⤴️ the jump (like the tramo turbo)
+    if (LB.jy > 0 || LB.vy > 0) { LB.vy -= 26 * dt; LB.jy = Math.max(0, LB.jy + LB.vy * dt); if (!LB.jy) LB.vy = 0; } g.userData.jumpH = LB.jy * 0.55 * g.scale.x; }
   // the items: 70-200 m apart (further when you go faster, so a boost comes every few seconds)
   const kmh = 40 * ((r.segs || []).find((s) => s[2] && s[2] !== 0 && t >= s[0] && t < s[1]) || [0, 0, 1])[2], v = kmh / 3.6;
   let last = LB.items.length ? LB.items[LB.items.length - 1].km : km + 0.05;
@@ -2252,7 +2256,7 @@ function lbTick() { requestAnimationFrame(lbTick); try {
   const S = g.scale.x, T = performance.now() / 1000;
   LB.items = LB.items.filter((it) => {
     if (!it.done && km >= it.km) { it.done = true; const hit = Math.abs(LB_LANES[it.lane] - LB.m) < 2.6;
-      if (it.kind === 'ice') { if (hit) { lbLose('🧊 ¡RESBALASTE! Racha perdida'); renderer.domElement.classList.remove('thshake'); void renderer.domElement.offsetWidth; renderer.domElement.classList.add('thshake'); } }
+      if (it.kind === 'ice') { if (hit && LB.jy > 0.35) lbFloat('🦘 ¡Saltaste el hielo!', '#CFEFFF'); else if (hit) { lbLose('🧊 ¡RESBALASTE! Racha perdida'); renderer.domElement.classList.remove('thshake'); void renderer.domElement.offsetWidth; renderer.domElement.classList.add('thshake'); } }
       else if (hit) { lbGrab(it, r); street.grp.remove(it.o); return false; }
       else if (it.kind === 'b') lbLose('💨 ¡Se te fue! Racha perdida'); }
     if (km - it.km > 0.04 || it.km - km > 0.5) { street.grp.remove(it.o); return false; }
@@ -2272,12 +2276,15 @@ function lbTick() { requestAnimationFrame(lbTick); try {
   $('lbGh').textContent = gk != null ? (km - gk > 0 ? `👻 a ${km - gk < 1 ? Math.round((km - gk) * 1000) + ' m' : (km - gk).toFixed(1) + ' km'} detrás` : '👻 ¡TE ALCANZÓ!') : '';
 } catch (e) { console.error('carriles', e); } }
 requestAnimationFrame(lbTick);
-if (LB.demo) window.__lb = () => ({ tSim: live && live.tSim, now: nowMin(), flight: !!flight, on: LB.on, street: street.grp.visible, mode, items: LB.items.length, lane: LB.lane, m: LB.m, lvl: LB.lvl });
+if (LB.demo) window.__lb = () => ({ tSim: live && live.tSim, now: nowMin(), flight: !!flight, on: LB.on, street: street.grp.visible, mode, items: LB.items.length, lane: LB.lane, m: LB.m, lvl: LB.lvl, jy: LB.jy, rot: controls.enableRotate });
 addEventListener('keydown', (e) => { if (!LB.on || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase();
-  if (k === 'arrowleft' || k === 'a') { e.stopImmediatePropagation(); lbMove(-1); } if (k === 'arrowright' || k === 'd') { e.stopImmediatePropagation(); lbMove(1); } }, true);
-renderer.domElement.addEventListener('touchstart', (e) => { if (LB.on && e.touches.length === 1) LB.swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }; }, { passive: true });
-renderer.domElement.addEventListener('touchend', (e) => { const s = LB.swipe; LB.swipe = null; if (!s || !LB.on) return; const c = e.changedTouches[0], dx = c.clientX - s.x, dy = c.clientY - s.y;
-  if (Date.now() - s.t < 400 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) lbMove(dx > 0 ? 1 : -1); }, { passive: true });
+  if (k === 'arrowleft' || k === 'a') { e.stopImmediatePropagation(); lbMove(-1); } if (k === 'arrowright' || k === 'd') { e.stopImmediatePropagation(); lbMove(1); }
+  if (k === ' ' || k === 'arrowup' || k === 'w') { e.preventDefault(); e.stopImmediatePropagation(); lbJump(); } }, true);
+renderer.domElement.addEventListener('pointerdown', (e) => { if (LB.on) LB.p0 = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+renderer.domElement.addEventListener('pointerup', (e) => { const p = LB.p0; LB.p0 = null; if (!p || !LB.on) return; e.stopImmediatePropagation();
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) lbMove(dx > 0 ? 1 : -1); else if (Math.hypot(dx, dy) < 12) lbJump(); });
+renderer.domElement.addEventListener('dblclick', (e) => { if (LB.on) e.stopImmediatePropagation(); }, true);
 // the "¡CORRE CON ÉL!" button: on foot, on your own runner (or anyone's while not verified: it asks to verify)
 setInterval(() => document.body.classList.toggle('play-ok', !!selected && !TR.on && (!me || selected.userData.r.user === me)), 700);
 document.getElementById('playBtn').onclick = () => {

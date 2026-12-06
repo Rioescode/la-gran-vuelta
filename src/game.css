@@ -971,9 +971,10 @@ body.ghnear #stormFog { animation:ghbeat .9s ease-in-out infinite; } @keyframes 
 #lbBar .lbt { font:900 12px "Arial Black", sans-serif; letter-spacing:1px; color:#FFE81F; } #lbBar .lbt b { font-size:18px; color:#fff; } #lbBar .lbt span { color:#EAF8FF; font-size:11px; margin-left:4px; }
 #lbBar .lbm { height:8px; margin:4px 0; border-radius:5px; background:rgba(255,255,255,.15); overflow:hidden; } #lbBar .lbm i { display:block; height:100%; width:0; transition:width .2s linear; }
 #lbBar .lbl2 { display:flex; justify-content:center; gap:6px; } #lbBar .lbl2 i { width:16px; height:6px; border-radius:3px; background:rgba(255,255,255,.25); } #lbBar .lbl2 i.on { background:#8EE0FF; box-shadow:0 0 8px #8EE0FF; }
+#lbBar .lbhint { margin-top:3px; font:900 10px "Arial Black", sans-serif; color:#FFE81F; opacity:.85; }
 #lbBar .lbgh { margin-top:3px; font:900 11px "Arial Black", sans-serif; color:#CFEFFF; }
 #lbUI.hit #lbBar { animation:lbhit .5s ease-out; }
 @keyframes lbhit { 0% { transform:scale(1.15); box-shadow:0 0 40px #FFE81F; } 100% { transform:scale(1); } }
 .lbfloat { position:fixed; z-index:15; left:50%; top:38%; transform:translateX(-50%); font:900 26px "Arial Black", sans-serif; text-shadow:0 0 12px rgba(0,0,0,.8), 0 3px 0 #0A1A3A; pointer-events:none; white-space:nowrap; animation:lbfl 1.3s ease-out forwards; }
 @keyframes lbfl { 0% { opacity:0; transform:translate(-50%, 20px) scale(.7); } 15% { opacity:1; transform:translate(-50%, 0) scale(1.1); } 100% { opacity:0; transform:translate(-50%, -60px) scale(1); } }
-@media (max-width: 760px) { #lbUI { bottom:236px; } #lbUI .lbrow { gap:6px; } #lbBar { width:170px; padding:5px 6px; } #lbUI #lbL, #lbUI #lbR { width:56px; height:56px; } .lbfloat { font-size:20px; } }
+@media (max-width: 760px) { #lbUI { bottom:236px; } #lbBar { width:200px; padding:5px 6px; } .lbfloat { font-size:20px; } }
