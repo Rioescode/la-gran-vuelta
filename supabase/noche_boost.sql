@@ -1,7 +1,7 @@
 -- La Gran Vuelta · 👻 LA NOCHE DEL FANTASMA: los ⚡ boosts de la pista (corriendo a pie con tu corredor).
 -- Se pega una vez en Supabase → SQL Editor → Run. Se puede volver a correr sin romper nada.
 -- Cada ⚡ que agarras = 20 segundos más rápido. Seguidos suben de nivel: nb1 70 · nb2 80 · nb3 90 · nb4 100 · nb5 120 km/h
--- (el bot pone la velocidad). Solo de 8:30 a 10:30 pm hora de CDMX del sábado 5 dic 2026, uno cada 3 s como mucho.
+-- (el bot pone la velocidad). Solo de 7:40 a 10 pm hora de CDMX del sábado 5 dic 2026, uno cada 3 s como mucho.
 
 alter table public.energy_boosts drop constraint if exists energy_boosts_kind_check;
 alter table public.energy_boosts add constraint energy_boosts_kind_check
@@ -14,7 +14,7 @@ declare
   last record; lvl int; t0 timestamptz := now(); t1 timestamptz;
 begin
   if u is null then raise exception 'Verifica tu @ primero'; end if;
-  if t0 < timestamptz '2026-12-06 02:30+00' or t0 >= timestamptz '2026-12-06 04:30+00' then
+  if t0 < timestamptz '2026-12-06 01:40+00' or t0 >= timestamptz '2026-12-06 04:00+00' then
     raise exception 'Los boosts solo salen en la Noche del Fantasma';
   end if;
   perform pg_advisory_xact_lock(hashtext('lgv_nb_' || u));
@@ -36,8 +36,8 @@ end $$;
 revoke all on function public.lgv_noche_boost(uuid, boolean, boolean) from public;
 grant execute on function public.lgv_noche_boost(uuid, boolean, boolean) to anon, authenticated;
 
--- 🕣 the escape powers (6 tramos, cans without limit, 2 sprints) last until the Fantasma stops: 8 pm countdown → 10:30 pm CDMX
+-- 🕣 the escape powers (6 tramos, cans without limit, 2 sprints) last until the Fantasma stops: 7:40 pm countdown → 10 pm CDMX
 create or replace function private.lgv_noche() returns boolean language sql stable as $$
-  select now() >= timestamptz '2026-12-06 02:00+00' and now() < timestamptz '2026-12-06 04:30+00'
+  select now() >= timestamptz '2026-12-06 01:40+00' and now() < timestamptz '2026-12-06 04:00+00'
 $$;
 revoke all on function private.lgv_noche() from public, anon, authenticated;

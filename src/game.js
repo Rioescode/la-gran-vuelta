@@ -63,11 +63,12 @@ function kmAbs(r, t) {
 // The Fantasma appears 2 km behind the last runner (whoever joined in the 24 h before is immune) and runs at 50 km/h, +3 km/h
 // for every runner it catches (up to 110, so a runner on a boost streak can still escape). Whoever it reaches (walking OR running) is frozen 24 h ([t, t+1440, 0] in segs) and then
 // carries on. The bot makes it official every 10 min (LGV.noche + the frozen stretch); in between the page catches live.
-var NOCHE = Object.assign({ s: 29942070, e: 29942190, kmh: 50, plus: 3, max: 110, back: 2, freeze: 1440, immune: 1440, g0: null, caught: [] }, window.LGV.noche || {});
+var NOCHE = Object.assign({ s: 29942040, e: 29942160, kmh: 50, plus: 3, max: 110, back: 2, freeze: 1440, immune: 1440, g0: null, caught: [] }, window.LGV.noche || {});
 if (location.hash === '#cuentademo') { const n = Math.floor(Date.now() / 60000); Object.assign(NOCHE, { s: n + 2, e: n + 122, g0: null, caught: [] }); }
 if (location.hash === '#nochedemo') { const n = Math.floor(Date.now() / 60000); Object.assign(NOCHE, { s: n - 60, e: n + 60, g0: null, caught: [] }); }
 function nocheOn(t = nowMin()) { return t >= NOCHE.s && t < NOCHE.e; }
-function allNight(t = nowMin()) { return t >= NOCHE.s - 30 && t < NOCHE.e; }   // 🌑 from the countdown to the end the whole planet is night
+const NOCHE_PRE = 20;   // ⏳ 7:40 pm CDMX: countdown, night, storm and the escape powers; 8 pm the Fantasma comes out
+function allNight(t = nowMin()) { return t >= NOCHE.s - NOCHE_PRE && t < NOCHE.e; }   // 🌑 from the countdown to the end the whole planet is night
 function frozenAt(r, t = nowMin()) { return r && r.segs ? r.segs.find((g) => g[2] === 0 && t >= g[0] && t < g[1]) || null : null; }
 function runningAt(r, t) { return !!(r.segs && r.segs.some((g) => g[2] !== 0 && t >= g[0] && t < g[1])); }
 function freezeSegs(segs, f0, f1) {                          // same as freeze() in ig_sync.py: running stretches inside move after f1
@@ -99,7 +100,7 @@ const sprintCost = () => (nocheOn() ? SPRINT_H / 2 : SPRINT_H);
 const nightSprints = (r) => (r.segs ? r.segs.filter((g) => g[2] >= 3 && g[0] >= NOCHE.s && g[0] < NOCHE.e).length : 0);
 const sprintUsed = (r) => (nocheOn() ? nightSprints(r) >= 2 : sprintToday(r));
 const enKmh = (seg) => Math.round(RUN_KM * (seg && seg[2] ? seg[2] : 1.5));
-const canKmh = () => (nocheOn() ? Math.round(RUN_KM * NOCHE_X.lata) : 60), tramoKmh = () => (nocheOn() ? 120 : 60);
+const canKmh = () => (allNight() ? Math.round(RUN_KM * NOCHE_X.lata) : 60), tramoKmh = () => (allNight() ? 120 : 60);
 // 🚌 a convoy stretch carries a +0.0001 tag on its speed (ig_sync.py convoy_x), so it isn't mistaken for a can or a pass bonus
 const isConvoy = (x) => x > 1 && x < 2.4 && Math.round(x * 1e4) % 10 === 1;
 const speedTxt = (r) => (frozenAt(r) ? ' · 👻 ATRAPADO' : sprintNow(r) ? ' · 🚀 120 km/h' : isRunning(r) ? (turboNow() ? ' · 🔥 80 km/h' : energyNow(r) ? ` · ${isConvoy(energyNow(r)[2]) ? '🚌' : '⚡'} ${enKmh(energyNow(r))} km/h` : ' · 40 km/h') : ' · 10 km/h');
@@ -982,9 +983,9 @@ function bats() { try { const n = 3 + Math.floor(Math.random() * 4), y = 10 + Ma
   for (let i = 0; i < n; i++) { const b = document.createElement('div'); b.className = 'bat'; b.innerHTML = BAT_SVG;
     b.style.top = (y + (Math.random() - 0.5) * 12) + '%'; b.style.width = (34 + Math.random() * 30) + 'px'; b.style.animationName = ltr ? 'batL' : 'batR';
     b.style.animationDuration = (4 + Math.random() * 2.5) + 's'; b.style.animationDelay = (i * 0.18) + 's'; document.body.appendChild(b); b.addEventListener('animationend', () => b.remove()); } } catch (e) {} }
-// ⏳ the 30 minutes before it comes out: a big countdown for everyone
+// ⏳ the 20 minutes before it comes out: a big countdown for everyone
 function ghCount() { try { let el = document.getElementById('ghCount'); const n = nowMin(), left = NOCHE.s - n;
-  if (!(left > 0 && left <= 30)) { if (el) el.classList.remove('in'); return; }
+  if (!(left > 0 && left <= NOCHE_PRE)) { if (el) el.classList.remove('in'); return; }
   if (!el) { el = document.createElement('div'); el.id = 'ghCount'; document.body.appendChild(el); el.onclick = () => { try { openNoche(); } catch (e) {} }; }
   const sec = Math.ceil(left * 60), mm = Math.floor(sec / 60), ss = sec % 60;
   el.innerHTML = `<img src="fantasma.png" alt=""><div><small>EL FANTASMA SALE EN</small><b>${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}</b><span>comenta ESCAPO antes y toca para ver cómo escapar</span></div>`;
@@ -2163,7 +2164,7 @@ function renderCans(r) {
 async function useCan() {
   const r = RUN.find((x) => x.user === me); if (!r || !token) return;
   if (!isRunning(r)) return toast('🚶 Vas caminando: la lata solo sirve con horas en el tanque. ¡Comenta para llenarlo!', 5000);
-  try { const j = await rpc('lgv_can_use', { p_token: token }), x = nocheOn(j.start / 60) ? NOCHE_X.lata : ENERGY_X;
+  try { const j = await rpc('lgv_can_use', { p_token: token }), x = allNight(j.start / 60) ? NOCHE_X.lata : ENERGY_X;
     applyBoostLocal(r, j.start / 60, j.end / 60, x); pendAdd({ k: 'b', u: r.user, a: j.start / 60, b: j.end / 60, x, what: 'lata' }); }
   catch (e) { return toast('⚡ ' + (/schema cache/.test(e.message) ? 'Las latas se activan muy pronto' : e.message), 4500); }
   toast(`⚡ ¡Glup! 30 minutos a ${canKmh()} km/h`, 4500); await loadEN(); select(r.user);
@@ -2207,7 +2208,7 @@ function lbMove(d) { if (!LB.on) return; const n = Math.max(0, Math.min(4, LB.la
   LB.lane = n; try { SND.ui.tick ? SND.ui.tick() : SND.ui.react(); } catch (e) {} }
 function lbActive() {
   if (!live || mode !== 'run' || !live.g || !live.g.userData.r || live.g === nocheGr || !street.grp.visible || streetBase === null || TR.on) return false;
-  if (!nocheOn() || live.tSim < nowMin() - 0.05 || flight) return false;   // (not while the shot catches up from 20 min ago)
+  if (!allNight() || live.tSim < nowMin() - 0.05 || flight) return false;   // (not while the shot catches up from 20 min ago)
   return LB.demo || (!!token && live.g.userData.r.user === me);
 }
 function lbOff() { if (LB.on && LB.rot != null) controls.enableRotate = LB.rot; LB.rot = null; LB.jy = LB.vy = 0; if (LB.g) LB.g.userData.jumpH = 0; LB.on = false; if (LB.ui) LB.ui.style.display = 'none'; document.body.classList.remove('lbon');
@@ -3396,7 +3397,7 @@ function runTramo(r, id, left) {
     end.style.display = 'grid'; end.innerHTML = `<div class="te"><div class="tt">¡TRAMO TERMINADO!</div><p>Cobrando tu premio…</p></div>`;
     let res = null, err = '';
     try { res = await rpc('lgv_tramo_end', { p_token: token, p_id: id, p_minutes: mins, p_cans: G.cans }); } catch (e) { err = e.message; }
-    if (res && res.minutes > 0) applyBoostLocal(r, res.start / 60, res.end / 60, nocheOn(res.start / 60) ? NOCHE_X.tramo : ENERGY_X);
+    if (res && res.minutes > 0) applyBoostLocal(r, res.start / 60, res.end / 60, allNight(res.start / 60) ? NOCHE_X.tramo : ENERGY_X);
     if (res && id !== 'demo' && G.rec.length > 100) await rpc('lgv_tramo_ghost', { p_token: token, p_id: id, p_ghost: G.rec }).catch(() => {});
     let duelTxt = '';
     if (res && duel && id !== 'demo') { try { const dr = await rpc('lgv_duel_claim', { p_token: token, p_tramo: id, p_duel: duel.id });
