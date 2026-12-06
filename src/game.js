@@ -6145,7 +6145,10 @@ function placeMonuments() { try { for (const H of hitos()) { if (!H.done || MONU
   if (H.id === 'faro') { const n = helpers(H).length; if (g.userData.label) g.userData.label.element.textContent = `🗼 EL FARO · ${fmt(n)} constructores`;
     let seen = false; try { seen = localStorage.getItem('lgvFaroSeen') === '1'; localStorage.setItem('lgvFaroSeen', '1'); } catch (e) {}
     if (!seen) { FARO_FX.t0 = performance.now() + 1500; g.scale.set(0.09, 0.0018, 0.09); setTimeout(() => toast(`🗼 ¡El Faro está construido! 1.000.000 km entre ${fmt(n)} corredores · tu nombre está ahí · ☰ MENÚ → COMUNIDAD → Meta para verlo`, 8000), 1500); }
-    if (!FARO_FX.raf) FARO_FX.raf = requestAnimationFrame(faroLoop); } } } catch (e) { console.error('monumento', e); } }
+    if (!FARO_FX.raf) FARO_FX.raf = requestAnimationFrame(faroLoop); faroBtn(); } } } catch (e) { console.error('monumento', e); } }
+function faroGo() { const g = MONU.faro; if (!g) return; if (document.body.classList.contains('pista') && typeof PISTA !== 'undefined') { PISTA.off = true; setTimeout(faroGo, 1300); return; } try { document.getElementById('p6').style.display = 'none'; } catch (e) {} try { stopTour(); } catch (e) {} try { stopLive(); } catch (e) {}
+  FARO_FX.t0 = performance.now() + 1400; flyTo(g.position.clone().addScaledVector(g.position.clone().normalize(), 0.45), 2.4, 0.3); }
+function faroBtn() { if (document.getElementById('faroBtn')) return; const b = document.createElement('button'); b.id = 'faroBtn'; b.textContent = '🗼 VER EL FARO'; b.onclick = faroGo; document.body.appendChild(b); }
 setTimeout(placeMonuments, 4000); setInterval(placeMonuments, 120000);
 // the community panel (reuses the 🎉 MÁS panel box)
 function commPanel(title, html) { const box = document.getElementById('p6'); box.querySelector('h2').innerHTML = title; const b = box.querySelector('.p6b'); b.innerHTML = html; box.style.display = 'grid'; return b; }

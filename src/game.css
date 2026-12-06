@@ -1053,3 +1053,8 @@ body.ghfollow #ghCount, body.directo #ghCount { top:64px; bottom:auto; }
 
 /* 🗼 the Faro's sign */
 .lbl.faro { background:#FFE36B; border-color:#1A0A10; color:#1A0A10; font:900 12px "Arial Black", sans-serif; }
+
+/* 🗼 the button to the Faro */
+#faroBtn { position:fixed; left:12px; top:96px; z-index:30; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#1A0A10; background:#FFE36B; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
+#faroBtn:active { transform:translateY(2px); box-shadow:0 1px 0 #1A0A10; }
+body.m-run #faroBtn { display:none; }
