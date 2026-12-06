@@ -772,10 +772,11 @@ const PIP = { j: 0, auto: true, off: false, big: false, t0: 0, msg: '', msgT: 0,
 function pipUI() { let d = document.getElementById('pip'); if (d) return d;
   d = document.createElement('div'); d.id = 'pip';
   d.innerHTML = '<div class="piph"><span class="pipdot">●</span> DIRECTO <span id="pipWho"></span></div><div id="pipView"></div>'
-    + '<div class="pipb"><button id="pipPrev" type="button" title="Fantasma anterior">◀</button><button id="pipAuto" type="button" title="Cambiar solo">🔁</button><button id="pipNext" type="button" title="Siguiente Fantasma">▶</button><button id="pipBig" type="button" title="Hacer grande">⤢</button><button id="pipX" type="button" title="Cerrar">✕</button></div>';
+    + '<div class="pipb"><button id="pipPrev" type="button" title="Fantasma anterior">◀</button><button id="pipAuto" type="button" title="Cambiar solo">🔁</button><button id="pipNext" type="button" title="Siguiente Fantasma">▶</button><button id="pipFull" type="button" title="Verlo corriendo en pantalla completa">👁</button><button id="pipBig" type="button" title="Hacer grande">⤢</button><button id="pipX" type="button" title="Cerrar">✕</button></div>';
   document.body.appendChild(d);
   const o = document.createElement('button'); o.id = 'pipOpen'; o.type = 'button'; o.textContent = '📺 DIRECTO'; document.body.appendChild(o);
-  o.onclick = () => { PIP.off = false; };
+  o.onclick = () => { if (document.body.classList.contains('pista')) { ghFollow(); return; } PIP.off = false; };
+  d.querySelector('#pipFull').onclick = () => { if (!(live && live.g === nocheGr)) ghFollow(); };
   const pick = (k) => { const n = NS.extra.length || 1; PIP.auto = false; pipGo((PIP.j + k + n) % n); };
   d.querySelector('#pipPrev').onclick = () => pick(-1); d.querySelector('#pipNext').onclick = () => pick(1);
   d.querySelector('#pipAuto').onclick = () => { PIP.auto = !PIP.auto; PIP.t0 = Date.now(); };
@@ -789,7 +790,8 @@ function pipShow(r, v, j) { try { if (j == null || !NS.extra[j]) return; pipGo(j
   const d = pipUI(); d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); } catch (e) { console.error('pipShow', e); } }
 function pipRender() {
   const on = nocheOn() && NS.extra.length > 0, d = on || document.getElementById('pip') ? pipUI() : null; if (!d) return;
-  d.style.display = on && !PIP.off ? 'block' : 'none'; document.getElementById('pipOpen').style.display = on && PIP.off ? 'block' : 'none';
+  d.style.display = on && !PIP.off ? 'block' : 'none'; const po = document.getElementById('pipOpen'); po.style.display = on && PIP.off ? 'block' : 'none';
+  if (po.textContent !== '📺 DIRECTO') po.textContent = '📺 DIRECTO'; po.classList.remove('big');
   if (!on || PIP.off) return;
   const n = NS.extra.length; if (PIP.j >= n) pipGo(0);
   if (PIP.auto && Date.now() - PIP.t0 > 12000) pipGo((PIP.j + 1) % n);                               // 🔁 the next Fantasma every 12 s
@@ -1126,7 +1128,7 @@ function ghCatchFx(r, t) { try {
 } catch (e) { console.error('ghCatchFx', e); } }
 // 👁 follow camera: "SEGUIR AL FANTASMA" (the same live camera the game already has, locked on the ghost)
 function ghFollow() { try { if (!nocheGr) return; if (live && live.g === nocheGr) { stopLive(); return; }
-  try { stopTour(); } catch (e) {} if (!live) startLive(false, true); if (!live) return;
+  try { stopTour(); if (!mode || mode === 'space' || document.body.classList.contains('pista')) markMode('run'); } catch (e) {} if (!live) startLive(false, true); if (!live) return;   // (from space: down to the street, at real size)
   live.g = nocheGr; live.cut = true; live.angle = DIR_ANG.ghost; live.smooth = true; live.tSim = nowMin() - 20; live.nearAt = 0;
   document.getElementById('noche').style.display = 'none'; } catch (e) { console.error('ghFollow', e); } }
 // ⏩ replay of the chase so far (only the real catches from the list), drawn in 2D so it is light on phones
@@ -2309,7 +2311,8 @@ function lbUI() {
 // 🔍 zoom of the chase camera: buttons, mouse wheel, two-finger pinch (1 = close, 4 = far)
 function lbZoom(f) { LB.zoom = Math.max(0.7, Math.min(4, (LB.zoom || 1.6) * f)); }
 function lbJump() { if (!LB.on || LB.jy > 0.01) return; LB.vy = 9.2; try { SND.hop ? SND.hop() : SND.ui.pop(); } catch (e) {} }
-function lbMove(d) { if (!LB.on) return; const n = Math.max(0, Math.min(4, LB.lane - d)); if (n === LB.lane) { try { SND.ui.react(); } catch (e) {} return; }
+function lbMove(d) { if (!LB.on) return; if (document.body.classList.contains('lookback')) d = -d;   // (looking back the screen is mirrored)
+  const n = Math.max(0, Math.min(4, LB.lane - d)); if (n === LB.lane) { try { SND.ui.react(); } catch (e) {} return; }
   LB.lane = n; try { SND.ui.tick ? SND.ui.tick() : SND.ui.react(); } catch (e) {} }
 function lbActive() {
   if (!live || mode !== 'run' || !live.g || !live.g.userData.r || live.g === nocheGr || !street.grp.visible || streetBase === null || TR.on) return false;
@@ -2367,7 +2370,8 @@ function lbTick() { requestAnimationFrame(lbTick); try {
   // 🎥 camera like the tramo turbo: behind and a bit above, looking down the track (it follows the lane change only a little)
   { const Q = street.grp.getWorldQuaternion(new THREE.Quaternion()), fw = new THREE.Vector3(0, 0, 1).applyQuaternion(Q), upv = new THREE.Vector3(0, 1, 0).applyQuaternion(Q),
       side = new THREE.Vector3(1, 0, 0).applyQuaternion(Q), S0 = g.scale.x, tall = innerHeight > innerWidth, C = g.position.clone();
-    const camTo = C.clone().addScaledVector(fw, -(tall ? 11 : 9) * S0 * (LB.zoom || 1.6)).addScaledVector(upv, (tall ? 5.2 : 4.2) * S0 * (LB.zoom || 1.6)), look = C.clone().addScaledVector(fw, 7 * S0).addScaledVector(upv, 1.2 * S0);
+    const bk = document.body.classList.contains('lookback') ? -1 : 1;   // 🔄 «ver atrás» (creator, 2026-12-05): in front of you, looking back at who comes
+    const camTo = C.clone().addScaledVector(fw, -bk * (tall ? 11 : 9) * S0 * (LB.zoom || 1.6)).addScaledVector(upv, (tall ? 5.2 : 4.2) * S0 * (LB.zoom || 1.6)), look = C.clone().addScaledVector(fw, bk * 7 * S0).addScaledVector(upv, 1.2 * S0);
     const k = LB.camK = Math.min(1, (LB.camK || 0) + 0.04);
     camera.position.lerp(camTo, k < 1 ? 0.12 : 0.5); controls.target.lerp(look, k < 1 ? 0.12 : 0.5); setCamUp(upv); }
   // the items: 70-200 m apart (further when you go faster, so a boost comes every few seconds)
@@ -3845,12 +3849,15 @@ document.getElementById('qLead').onclick = () => goAerial(RUN[0].user);         
 document.getElementById('qPack').onclick = () => (window.__hubGo && window.__hubGo('race'));   // 🏁 CARRERA DEL DÍA (took the place of «ver donde hay más»)
 document.getElementById('qMe').onclick = () => { if (!me || !RUN.some((r) => r.user === me)) return;
   if (typeof PISTA !== 'undefined') { PISTA.tour = null; PISTA.tourReq = false; }   // (creator, 2026-12-05: straight to your runner, no trip down the track first)
-  select(me); setMode('run'); if (live) live.smooth = false; updateWatch(); };   // (creator, 2026-12-04: straight to your runner, without the trip up to space and down through the clouds)   // (creator, 2026-12-04: straight to your runner, without the trip up to space and down through the clouds)
+  select(me); setMode('run'); if (live) live.smooth = false; updateWatch();
+  const now = () => { if (live && live.g && live.g.userData.r && live.g.userData.r.user === me) live.tSim = nowMin(); };   // 🎮 your own runner: live right away, so the lane control shows without waiting or tapping (creator, 2026-12-05)
+  now(); setTimeout(now, 60); setTimeout(now, 600); };   // (creator, 2026-12-04: straight to your runner, without the trip up to space and down through the clouds)   // (creator, 2026-12-04: straight to your runner, without the trip up to space and down through the clouds)
 setInterval(() => document.body.classList.toggle('has-me', !!(me && RUN.some((r) => r.user === me))), 2000);
 // 🔄 look back / look ahead while watching them run (a quick turn of the camera, staying on the track)
 function setLookLabel(back) { document.body.classList.toggle('lookback', back); document.getElementById('lookBtn').textContent = back ? '🔄 VER HACIA ADELANTE' : '🔄 VER QUIÉN VIENE ATRÁS'; }
 function setLook(back) {
   setLookLabel(back);
+  if (typeof LB !== 'undefined' && LB.on) { LB.camK = 0; return; }   // 🎮 carriles: the lane camera turns around by itself (no flight, the game stays on)
   const air = document.body.classList.contains('m-aerial');
   if (live && (mode === 'run' || air)) { live.angle = ANGLES[air ? (back ? 8 : 7) : (back ? 6 : 5)]; live.smooth = true; live.cut = true; live.free = false; live.hold = false; }
 }
@@ -5292,7 +5299,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 const clock = new THREE.Clock(), WP = new THREE.Vector3(), NEAR = { t: 0, listT: -1, frame: 0, set: new Set(), list: [] }; let odoT = 0, frameN = 0, poolT = 0;
 renderer.setAnimationLoop(() => {
   if (TR.on) { clock.getDelta(); return; }                              // ⚡ the turbo stretch is on screen: the globe rests
-  if (pistaTick()) { clock.getDelta(); return; }                         // 🏃 the race on foot is on screen instead of space: the globe rests
+  if (pistaTick()) { try { pipPista(); } catch (e) {} clock.getDelta(); return; }                         // 🏃 the race on foot is on screen instead of space: the globe rests
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
   // from far away the runners grow so they can be seen; close up they go back to their real size
   if (replay) stepReplay();
@@ -6244,3 +6251,9 @@ function heroLine(r) { const l = HERO && HERO.last; return l && l.u.toLowerCase(
 const loadHero = async () => { if (!ONLINE) return; try { HERO = await rpc('lgv_rescue_board', {}); } catch (e) {} };
 setTimeout(loadHero, 5000); setInterval(loadHero, 600000);
 NEWS.unshift({ k: 'heroe1', id: 'H:comm', t: '🦸 Héroe de la semana', d: 'Rescata a quien va caminando: el que más rescate en la semana gana 10 horas' }); newsBadge();
+
+// 📺 on the pista (the phone's main view) the globe rests, so the small window can't be drawn: instead a big button
+// takes you straight down to the street to watch the Fantasma run at real size (creator, 2026-12-05: «el directo no se ve en mobile»)
+function pipPista() { const on = nocheOn() && NS.extra.length > 0 && !!nocheGr; if (!on && !document.getElementById('pip')) return;
+  pipUI().style.display = 'none'; const po = document.getElementById('pipOpen'), t = '📺 DIRECTO · VER AL FANTASMA CORRER';
+  po.style.display = on ? 'block' : 'none'; if (po.textContent !== t) po.textContent = t; po.classList.add('big'); }

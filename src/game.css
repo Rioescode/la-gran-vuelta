@@ -1033,3 +1033,7 @@ body.ghfollow #ghCount, body.directo #ghCount { top:64px; bottom:auto; }
 #pipOpen { left:auto; right:12px; top:128px; bottom:auto; }
 #ghFeed { top:172px; }
 @media (max-width: 760px) { #ghCaught { top:92px; right:8px; max-width:200px; } #ghList { top:92px; right:8px; } #pip, #pipOpen { right:8px; top:152px; bottom:auto; } #ghFeed { top:196px; } }
+
+/* 📺 DIRECTO over the pista (phones): a big pulsing button that takes you down to the street */
+#pipOpen.big { z-index:21; font-size:14px; padding:10px 14px; animation:pipPulse 1.6s infinite; }
+@keyframes pipPulse { 0%,100% { box-shadow:0 0 10px rgba(255,77,109,.5); } 50% { box-shadow:0 0 22px rgba(255,77,109,.95); } }
