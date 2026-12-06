@@ -768,7 +768,7 @@ function nocheCatch(r, t, tc = t, j = NS.focus) {
 }
 // 📺 DIRECTO: a small live window in the corner that follows the Fantasmas while they run, one after another (🔁 auto,
 // ◀ ▶ pick which one, ⤢ big, ✕ hide → 📺 brings it back). When a Fantasma catches someone it jumps to that one for a moment.
-const PIP = { j: 0, auto: true, off: false, big: false, t0: 0, msg: '', msgT: 0, dir: null, prev: null, cam: new THREE.PerspectiveCamera(42, 1.4, 0.0005, 500) };
+const PIP = { tu: { d: 1.45, h: 2.1, l: 1.0, f: 1, s: 1, st: 1 }, j: 0, auto: true, off: false, big: false, t0: 0, msg: '', msgT: 0, dir: null, prev: null, cam: new THREE.PerspectiveCamera(42, 1.4, 0.0005, 500) };
 function pipUI() { let d = document.getElementById('pip'); if (d) return d;
   d = document.createElement('div'); d.id = 'pip';
   d.innerHTML = '<div class="piph"><span class="pipdot">●</span> DIRECTO <span id="pipWho"></span></div><div id="pipView"></div>'
@@ -805,8 +805,13 @@ function pipRender() {
     if (dv.lengthSq() > 1e-20) { dv.normalize(); PIP.dir = PIP.dir ? PIP.dir.lerp(dv, 0.04).normalize() : dv; } }
   PIP.prev = p.clone();
   let fw = PIP.dir ? PIP.dir.clone() : new THREE.Vector3(0, 1, 0).cross(up); fw.addScaledVector(up, -fw.dot(up)); if (fw.lengthSq() < 1e-9) fw.set(1, 0, 0); fw.normalize();
-  const c = PIP.cam; c.position.copy(p).addScaledVector(fw, -7.5 * S).addScaledVector(up, 3.2 * S); c.up.copy(up);   // behind it, a bit above
-  c.lookAt(p.clone().addScaledVector(fw, 5 * S).addScaledVector(up, 1.4 * S)); c.near = S * 0.3; c.far = 0.03; c.aspect = rc.width / rc.height; c.updateProjectionMatrix();
+  // 🎥 the same shot as «👁 SEGUIR AL FANTASMA» in the big view (DIR_ANG.ghost, creator 2026-12-05: «así se tiene que ver»): close,
+  // from the side and a little ahead, low, so you see its face, its glowing eyes and the fog trail behind it
+  const A = DIR_ANG.ghost, sd = up.clone().cross(fw).normalize(), nn = A.n * 0.35;
+  const off = up.clone().multiplyScalar(A.u).addScaledVector(sd, nn * PIP.tu.s).addScaledVector(fw, A.e * PIP.tu.f).normalize();
+  const lk = p.clone().addScaledVector(fw, A.ahead).addScaledVector(up, PIP.tu.h * S);
+  const c = PIP.cam; c.position.copy(lk).addScaledVector(off, A.d * PIP.tu.d * (rc.width / rc.height < 1.3 ? 1.7 : 1));
+  c.up.copy(up); c.lookAt(lk); c.near = S * 0.3; c.far = 0.03; c.aspect = rc.width / rc.height; c.updateProjectionMatrix();   // (⤢ big on a phone is tall: step back)
   // the main view may be far away (giant runners, or dots): for this shot the ghost and everyone within 3 km are life-size and whole
   const saved = [], lim = 3000 * M_U;
   for (const q of runners) { if (q !== g && q.position.distanceTo(p) > lim) continue; const u = q.userData;
@@ -814,8 +819,15 @@ function pipRender() {
     if (u.imp && u.body) { u.body.visible = u.legs[0].visible = u.legs[1].visible = true; u.head.visible = u.headOn !== false; u.hair.visible = u.hairOn !== false; } }
   const H = renderer.domElement.clientHeight, y = H - rc.bottom;
   renderer.setScissorTest(true); renderer.setScissor(rc.left, y, rc.width, rc.height); renderer.setViewport(rc.left, y, rc.width, rc.height);
-  const amb = ambient.intensity; ambient.intensity = amb * 1.7;                                  // a bit brighter: it is night
+  // 🛣️ like «correr a pie» (creator 2026-12-05: «el fantasma está en correr a pie modo»): for this shot the street (track, lanes,
+  // crowd) is moved under the ghost, then put back where the big view has it
+  let stS = null; try { if (PIP.tu.st && street.km != null && !(live && live.g === g && street.grp.visible)) {
+    stS = [street.grp.position.clone(), street.grp.quaternion.clone(), street.grp.visible, road.visible];
+    const L = p.length(), lat = 90 - Math.acos(p.y / L) * 180 / Math.PI, lon = ((Math.atan2(p.z, -p.x) * 180 / Math.PI) + 360) % 360 - 180, A2 = pose(lat, lon, roadTop(lon));
+    street.grp.position.copy(A2.pos); street.grp.quaternion.copy(A2.q); street.grp.visible = true; road.visible = false; } } catch (e) { stS = null; }
+  const amb = ambient.intensity; ambient.intensity = amb * PIP.tu.l;
   renderer.render(scene, c); ambient.intensity = amb;
+  if (stS) { street.grp.position.copy(stS[0]); street.grp.quaternion.copy(stS[1]); street.grp.visible = stS[2]; road.visible = stS[3]; }
   // 🖼 copied into its own little canvas, ABOVE the storm's dark fog and rain (drawn under them it looked dark and smeared; creator 2026-12-05)
   try { const pv = document.getElementById('pipView'); let cv = pv.querySelector('canvas'); if (!cv) { cv = document.createElement('canvas'); pv.appendChild(cv); }
     const dpr = renderer.getPixelRatio(), cr = renderer.domElement.getBoundingClientRect(), w = Math.round(rc.width * dpr), h = Math.round(rc.height * dpr);
@@ -6282,3 +6294,5 @@ function pipPista() { const on = nocheOn() && NS.extra.length > 0 && !!nocheGr; 
   setTimeout(check, 30000); setInterval(check, 120000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (newer) go(); else check(); });
   try { if (sessionStorage.getItem('lgv_fresh')) { sessionStorage.removeItem('lgv_fresh'); setTimeout(() => toast('✅ Página actualizada con lo más nuevo', 3500), 2500); } } catch (e) {} }
+
+
