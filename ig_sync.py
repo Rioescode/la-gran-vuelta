@@ -90,11 +90,11 @@ def energize(segs, windows):
 # 👻 LA NOCHE DEL FANTASMA (creator, 2026-12-03): Saturday 5 Dec 2026, countdown at 8 pm, runs 8:30 to 10:30 pm Mexico City. The Fantasma appears just
 # behind the last runner and runs at 50 km/h. Whoever it reaches (walking OR running) is frozen 24 h (0 km/h) and then
 # carries on; the hours they had or earn meanwhile wait until then. The only way out is to stay ahead (sprint, cans, tramo turbo). Runners who
-# joined in the 24 h before it are immune. Every runner it catches makes it 8 km/h faster (up to 700 km/h: about half the race gets caught). Stateless: recomputed from the comments on every run (the page does the same live).
-NOCHE = {"s": 1796524200, "h": 2, "kmh": 50, "plus": 8, "max": 700, "back": 2, "freeze": 24 * HOUR, "immune": 24 * HOUR}
+# joined in the 24 h before it are immune. Every runner it catches makes it 8 km/h faster (up to 110 km/h, balanced 2026-12-05 so a boost streak can escape it). Stateless: recomputed from the comments on every run (the page does the same live).
+NOCHE = {"s": 1796524200, "h": 2, "kmh": 50, "plus": 3, "max": 110, "back": 2, "freeze": 24 * HOUR, "immune": 24 * HOUR}
 
 
-NOCHE_X = {"tramo": 2.99, "lata": 2.5}   # 👻 that night: tramo turbo ≈120 km/h, a can 100 km/h (2.99 so it never counts as a sprint)
+NOCHE_X = {"tramo": 2.99, "lata": 2.5, "nb1": 1.75, "nb2": 2.0, "nb3": 2.25, "nb4": 2.5, "nb5": 2.99}   # 👻 that night: tramo turbo ≈120 km/h, a can 100 km/h, the track boosts 70-120 km/h for 20 s (2.99 so it never counts as a sprint)
 
 
 # 🚌 EL PELOTÓN (creator, 2026-12-04): running within 2 km of other RUNNING players makes the whole group faster:
