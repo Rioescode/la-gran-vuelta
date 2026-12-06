@@ -3664,9 +3664,9 @@ function stepLive() {
     // (from space once a second is enough)
     live.near = camD > 3 ? [] : runners.filter((g) => Math.abs(kmAtT(g) - myKm) < 60 || g.position.distanceTo(camera.position) < reach);
     for (const g of runners) { const r = g.userData.r; placeRunner(g, kmAtT(g), t);
-      g.userData.running = r.segs ? r.segs.some(([a, b, x]) => x !== 0 && t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; } }
+      g.userData.running = r.noche || r.fant ? true : r.segs ? r.segs.some(([a, b, x]) => x !== 0 && t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; } }
   for (const g of live.near) { const r = g.userData.r; placeRunner(g, kmAtT(g), t);
-    g.userData.running = r.segs ? r.segs.some(([a, b, x]) => x !== 0 && t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; }
+    g.userData.running = r.noche || r.fant ? true : r.segs ? r.segs.some(([a, b, x]) => x !== 0 && t >= a && t < b) : false; g.visible = !r.segs || t >= r.segs[0][0]; }
   // camera: zoom, turn and move it as you like. It only slides along with your runner when they reach the edge of
   // the shot, moving target and camera by the same amount, so your zoom and angle stay exactly as you left them.
   const P = live.g.position, up = P.clone().normalize(), east = Y.clone().cross(up).normalize(), north = Y.clone().addScaledVector(up, -up.y).normalize();
@@ -3735,7 +3735,7 @@ document.getElementById('vReplay').onclick = () => {
 function stepReplay() {
   const k = Math.min(1, Math.max(0, (performance.now() - replay.start) / replay.dur)), t = replay.t0 + 360 * k;
   for (const g of runners) { const r = g.userData.r, km = kmAt(r, t); placeRunner(g, km, t);
-    g.userData.running = r.segs ? r.segs.some(([s, e, x]) => x !== 0 && t >= s && t < e) : false;
+    g.userData.running = r.noche || r.fant ? true : r.segs ? r.segs.some(([s, e, x]) => x !== 0 && t >= s && t < e) : false;
     g.visible = !r.segs || t >= r.segs[0][0]; }
   const h = Math.round((360 - 360 * k) / 60);
   document.getElementById('clock').textContent = h > 0 ? `⏩ hace ${h} h` : '⏩ ahora';
@@ -6307,7 +6307,8 @@ function pipPista() { if (PIP.removed) return pipRender(); const on = nocheOn() 
 // you); tap one to watch it run on foot, and ◀ ▶ go from one Fantasma to the next while you watch them
 const ghMesh = (j) => (j === NS.focus && nocheGr ? nocheGr : NS.extra[j]);
 const ghIdx = (g) => { if (g === nocheGr) return NS.focus; const j = NS.extra.indexOf(g); return j < 0 ? NS.focus : j; };
-function ghGo(j) { try { const g = ghMesh(j); if (!g) return; document.getElementById('p6').style.display = 'none';
+function ghGo(j) { try { if (nocheGr) { NS.focus = j; NOCHE_R.km = nocheKm(); NS.extra.forEach((x, i) => (x.visible = i !== j)); }   // 👻 the real Fantasma (tail, glowing eyes, floating) takes this one's place
+  const g = ghMesh(j); if (!g) return; document.getElementById('p6').style.display = 'none';
   try { stopTour(); if (!mode || mode === 'space' || document.body.classList.contains('pista')) markMode('run'); } catch (e) {}
   if (!live) startLive(false, true); if (!live) return;
   live.g = g; live.cut = true; live.angle = DIR_ANG.ghost; live.smooth = false; live.tSim = nowMin(); live.nearAt = 0; live.free = false; live.hold = false;
