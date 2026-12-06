@@ -798,18 +798,24 @@ function pipRender() {
     : `· 👻 FANTASMA ${PIP.j + 1}/${n} · ${nocheV(NS.n[PIP.j] || 0)} km/h · ${NS.n[PIP.j] || 0} 🧊`;
   if (who.innerHTML !== txt) who.innerHTML = txt; d.querySelector('#pipAuto').classList.toggle('on', PIP.auto);
   const rc = document.getElementById('pipView').getBoundingClientRect(); if (rc.width < 10) return;
-  const p = g.getWorldPosition(new THREE.Vector3()), up = p.clone().normalize(), S = Math.max(g.scale.x, 1e-7);
+  const p = g.getWorldPosition(new THREE.Vector3()), up = p.clone().normalize(), S = HUMAN_S * 1.8;   // at real size, on the road (not the far-away giant)
   if (PIP.prev) { const dv = p.clone().sub(PIP.prev); dv.addScaledVector(up, -dv.dot(up));                   // its way forward, from how it moves
     if (dv.lengthSq() > 1e-20) { dv.normalize(); PIP.dir = PIP.dir ? PIP.dir.lerp(dv, 0.04).normalize() : dv; } }
   PIP.prev = p.clone();
   let fw = PIP.dir ? PIP.dir.clone() : new THREE.Vector3(0, 1, 0).cross(up); fw.addScaledVector(up, -fw.dot(up)); if (fw.lengthSq() < 1e-9) fw.set(1, 0, 0); fw.normalize();
   const c = PIP.cam; c.position.copy(p).addScaledVector(fw, -7.5 * S).addScaledVector(up, 3.2 * S); c.up.copy(up);   // behind it, a bit above
-  c.lookAt(p.clone().addScaledVector(fw, 5 * S).addScaledVector(up, 1.4 * S)); c.near = S * 0.2; c.far = 60; c.aspect = rc.width / rc.height; c.updateProjectionMatrix();
-  const vis = g.visible; g.visible = true;
+  c.lookAt(p.clone().addScaledVector(fw, 5 * S).addScaledVector(up, 1.4 * S)); c.near = S * 0.3; c.far = 0.03; c.aspect = rc.width / rc.height; c.updateProjectionMatrix();
+  // the main view may be far away (giant runners, or dots): for this shot the ghost and everyone within 3 km are life-size and whole
+  const saved = [], lim = 3000 * M_U;
+  for (const q of runners) { if (q !== g && q.position.distanceTo(p) > lim) continue; const u = q.userData;
+    saved.push([q, q.scale.x, q.visible, u.imp]); q.scale.setScalar(q === g ? S : HUMAN_S); q.visible = true;
+    if (u.imp && u.body) { u.body.visible = u.legs[0].visible = u.legs[1].visible = true; u.head.visible = u.headOn !== false; u.hair.visible = u.hairOn !== false; } }
   const H = renderer.domElement.clientHeight, y = H - rc.bottom;
   renderer.setScissorTest(true); renderer.setScissor(rc.left, y, rc.width, rc.height); renderer.setViewport(rc.left, y, rc.width, rc.height);
   renderer.render(scene, c);
-  renderer.setScissorTest(false); renderer.setViewport(0, 0, renderer.domElement.clientWidth, H); g.visible = vis; }
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, renderer.domElement.clientWidth, H);
+  for (const [q, sc, v, imp] of saved) { const u = q.userData; q.scale.setScalar(sc); q.visible = v;
+    if (imp && u.body) { u.body.visible = u.legs[0].visible = u.legs[1].visible = false; u.head.visible = u.hair.visible = false; } } }
 // 👻 small catch feed in the corner for everybody: max 3 lines, gone after 4.5 s, never blocks the view or the taps
 function ghFeed(html) { let f = document.getElementById('ghFeed'); if (!f) { f = document.createElement('div'); f.id = 'ghFeed'; document.body.appendChild(f); }
   const d = document.createElement('div'); d.className = 'ghf'; d.innerHTML = html; f.prepend(d);
