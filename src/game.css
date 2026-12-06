@@ -1004,3 +1004,9 @@ body.lbon #lbZoom { display:flex; }
 @keyframes pipBlink { 50% { opacity:.25; } }
 @keyframes pipIn { from { box-shadow:0 0 40px #FF4D6D; } }
 @media (max-width: 760px) { #pip { width:170px; bottom:226px; } #pipView { height:104px; } }
+/* ⏱ countdown: a small pill in the top-right corner so it never covers the view */
+#ghCount { left:auto; right:12px; top:64px; transform:translateX(20px); gap:6px; padding:4px 10px 4px 4px; border-width:2px; border-radius:14px; box-shadow:0 0 12px rgba(120,220,255,.55); }
+#ghCount.in { transform:none; }
+#ghCount img { height:30px; } #ghCount small { font-size:8.5px; letter-spacing:.5px; } #ghCount b { font-size:20px; } #ghCount span { display:none; }
+body.ghfollow #ghCount, body.directo #ghCount { top:64px; bottom:auto; }
+@media (max-width: 760px) { #ghCount { top:92px; right:8px; padding:3px 8px 3px 3px; gap:5px; } #ghCount img { height:26px; } #ghCount b { font-size:17px; } }
