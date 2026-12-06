@@ -91,7 +91,7 @@ def energize(segs, windows):
 # behind the last runner and runs at 50 km/h. Whoever it reaches (walking OR running) is frozen 24 h (0 km/h) and then
 # carries on; the hours they had or earn meanwhile wait until then. The only way out is to stay ahead (sprint, cans, tramo turbo). Runners who
 # joined in the 24 h before it are immune. Every runner it catches makes it 8 km/h faster (up to 110 km/h, balanced 2026-12-05 so a boost streak can escape it). Stateless: recomputed from the comments on every run (the page does the same live).
-NOCHE = {"s": 1796522400, "h": 2, "kmh": 50, "plus": 3, "max": 110, "back": 2, "freeze": 24 * HOUR, "immune": 24 * HOUR}
+NOCHE = {"s": 1796524200, "h": 2, "kmh": 50, "plus": 3, "max": 110, "back": 2, "freeze": 24 * HOUR, "immune": 24 * HOUR}
 
 
 NOCHE_X = {"tramo": 2.99, "lata": 2.5, "nb1": 1.75, "nb2": 2.0, "nb3": 2.25, "nb4": 2.5, "nb5": 2.99}   # 👻 that night: tramo turbo ≈120 km/h, a can 100 km/h, the track boosts 70-120 km/h for 20 s (2.99 so it never counts as a sprint)
@@ -148,7 +148,7 @@ def convoy_update(allsegs, now, save=True):
 
 
 def noche_on(t):   # escape powers from 7:40 pm CDMX (the countdown) to the end
-    return NOCHE["s"] - 20 * 60 <= t < NOCHE["s"] + NOCHE["h"] * HOUR
+    return NOCHE["s"] - 50 * 60 <= t < NOCHE["s"] + NOCHE["h"] * HOUR
 
 
 def running_at(segs, t):
@@ -725,7 +725,7 @@ def standings(src, since, exclude, store, full=False):
 CORRO = re.compile(r"\bcorr[oó]\b", re.I)   # 💬 "CORRO" in a comment = wants in: welcome DM with their personal link
 ESCAPO = re.compile(r"\bescap[oó]\b", re.I)        # 🎁 "ESCAPO" in a comment before the ghost = +3 h at 8 pm Saturday
 ESCAPO_U = set()
-NOCHE_S = 1796522400                                 # Saturday 5 Dec 2026, 8 pm CDMX (7:40 pm = 20 min countdown)
+NOCHE_S = 1796524200                                 # Saturday 5 Dec 2026, 8:30 pm CDMX (7:40 pm = 50 min countdown)
 CORRO_NEW = {}
 DM_MAX = 25                                    # at most this many DMs per run (the rest go next run)
 

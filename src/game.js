@@ -63,11 +63,11 @@ function kmAbs(r, t) {
 // The Fantasma appears 2 km behind the last runner (whoever joined in the 24 h before is immune) and runs at 50 km/h, +3 km/h
 // for every runner it catches (up to 110, so a runner on a boost streak can still escape). Whoever it reaches (walking OR running) is frozen 24 h ([t, t+1440, 0] in segs) and then
 // carries on. The bot makes it official every 10 min (LGV.noche + the frozen stretch); in between the page catches live.
-var NOCHE = Object.assign({ s: 29942040, e: 29942160, kmh: 50, plus: 3, max: 110, back: 2, freeze: 1440, immune: 1440, g0: null, caught: [] }, window.LGV.noche || {});
+var NOCHE = Object.assign({ s: 29942070, e: 29942190, kmh: 50, plus: 3, max: 110, back: 2, freeze: 1440, immune: 1440, g0: null, caught: [] }, window.LGV.noche || {});
 if (location.hash === '#cuentademo') { const n = Math.floor(Date.now() / 60000); Object.assign(NOCHE, { s: n + 2, e: n + 122, g0: null, caught: [] }); }
 if (location.hash === '#nochedemo') { const n = Math.floor(Date.now() / 60000); Object.assign(NOCHE, { s: n - 60, e: n + 60, g0: null, caught: [] }); }
 function nocheOn(t = nowMin()) { return t >= NOCHE.s && t < NOCHE.e; }
-const NOCHE_PRE = 20;   // ⏳ 7:40 pm CDMX: countdown, night, storm and the escape powers; 8 pm the Fantasma comes out
+const NOCHE_PRE = 50;   // ⏳ 7:40 pm CDMX: countdown, night, storm and the escape powers; 8:30 pm the Fantasma comes out
 function allNight(t = nowMin()) { return t >= NOCHE.s - NOCHE_PRE && t < NOCHE.e; }   // 🌑 from the countdown to the end the whole planet is night
 function frozenAt(r, t = nowMin()) { return r && r.segs ? r.segs.find((g) => g[2] === 0 && t >= g[0] && t < g[1]) || null : null; }
 function runningAt(r, t) { return !!(r.segs && r.segs.some((g) => g[2] !== 0 && t >= g[0] && t < g[1])); }
@@ -983,7 +983,7 @@ function bats() { try { const n = 3 + Math.floor(Math.random() * 4), y = 10 + Ma
   for (let i = 0; i < n; i++) { const b = document.createElement('div'); b.className = 'bat'; b.innerHTML = BAT_SVG;
     b.style.top = (y + (Math.random() - 0.5) * 12) + '%'; b.style.width = (34 + Math.random() * 30) + 'px'; b.style.animationName = ltr ? 'batL' : 'batR';
     b.style.animationDuration = (4 + Math.random() * 2.5) + 's'; b.style.animationDelay = (i * 0.18) + 's'; document.body.appendChild(b); b.addEventListener('animationend', () => b.remove()); } } catch (e) {} }
-// ⏳ the 20 minutes before it comes out: a big countdown for everyone
+// ⏳ the 50 minutes before it comes out: a big countdown for everyone
 function ghCount() { try { let el = document.getElementById('ghCount'); const n = nowMin(), left = NOCHE.s - n;
   if (!(left > 0 && left <= NOCHE_PRE)) { if (el) el.classList.remove('in'); return; }
   if (!el) { el = document.createElement('div'); el.id = 'ghCount'; document.body.appendChild(el); el.onclick = () => { try { openNoche(); } catch (e) {} }; }
