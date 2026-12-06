@@ -764,7 +764,7 @@ function nocheCatch(r, t, tc = t, j = NS.focus) {
   const g = runners.find((x) => x.userData.r === r); if (g) g.userData.running = false;
   if (t < NOCHE_LOAD - 2) return; ghCatchFx(r, t); pipShow(r, nocheV(NS.n[j] || 0), j);                             // catches found while loading the page: no noise
   if (r.user === me) aviso(1, 'card', () => openNoche(), { ttl: 600000 });
-  else ghFeed(`👻 atrapó a <b>@${String(r.user).replace(/[&<>"']/g, '')}</b> · ${nocheV(NS.n[j] || 0)} km/h`);
+  else if (PIP.off) ghFeed(`👻 atrapó a <b>@${String(r.user).replace(/[&<>"']/g, '')}</b> · ${nocheV(NS.n[j] || 0)} km/h`);
 }
 // 📺 DIRECTO: a small live window in the corner that follows the Fantasmas while they run, one after another (🔁 auto,
 // ◀ ▶ pick which one, ⤢ big, ✕ hide → 📺 brings it back). When a Fantasma catches someone it jumps to that one for a moment.
@@ -1064,12 +1064,27 @@ function bats() { try { const n = 3 + Math.floor(Math.random() * 4), y = 10 + Ma
     b.style.animationDuration = (4 + Math.random() * 2.5) + 's'; b.style.animationDelay = (i * 0.18) + 's'; document.body.appendChild(b); b.addEventListener('animationend', () => b.remove()); } } catch (e) {} }
 // ⏳ the 50 minutes before it comes out: a big countdown for everyone
 function ghCount() { try { let el = document.getElementById('ghCount'); const n = nowMin(), left = NOCHE.s - n;
+  ghCaughtTick();
   if (!(left > 0 && left <= NOCHE_PRE)) { if (el) el.classList.remove('in'); return; }
   if (!el) { el = document.createElement('div'); el.id = 'ghCount'; document.body.appendChild(el); el.onclick = () => { try { openNoche(); } catch (e) {} }; }
   const sec = Math.ceil(left * 60), mm = Math.floor(sec / 60), ss = sec % 60;
   el.innerHTML = `<img src="fantasma.png" alt=""><div><small>EL FANTASMA SALE EN</small><b>${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}</b><span>comenta ESCAPO antes y toca para ver cómo escapar</span></div>`;
   el.classList.add('in'); el.classList.toggle('hot', sec <= 60); } catch (e) {} }
 setInterval(ghCount, 1000);
+// 🧊 where the countdown was: who got caught, one by one (newest first); a tap opens the whole list
+function ghCaughtTick() { try { let el = document.getElementById('ghCaught'); const on = nocheOn();
+  if (!on || !CAUGHT.size) { if (el) el.classList.remove('in'); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'ghCaught'; document.body.appendChild(el); el.onclick = () => ghListOpen(); }
+  const list = [...CAUGHT].sort((a, b) => b[1] - a[1]), k = Math.floor(Date.now() / 3000) % Math.min(list.length, 30), [u, t] = list[k];
+  const html = `<i>🧊</i><div><small>ATRAPADOS · ${list.length} · toca para ver</small><b>@${escH(u)}</b><span>${nocheClock(t)}</span></div>`;
+  if (el.dataset.k !== u + list.length) { el.dataset.k = u + list.length; el.innerHTML = html; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }
+  el.classList.add('in'); } catch (e) {} }
+function ghListOpen() { let p = document.getElementById('ghList');
+  if (!p) { p = document.createElement('div'); p.id = 'ghList'; document.body.appendChild(p); }
+  const list = [...CAUGHT].sort((a, b) => b[1] - a[1]);
+  p.innerHTML = `<div class="glh">🧊 ATRAPADOS (${list.length})<button type="button" id="ghListX">✕</button></div><ol>${list.map(([u, t]) => `<li data-go="${escH(u)}" class="${u === me ? 'me' : ''}"><span>@${escH(u)}</span><b>${nocheClock(t)}</b></li>`).join('')}</ol>`;
+  p.style.display = 'block'; document.getElementById('ghListX').onclick = () => (p.style.display = 'none');
+  p.querySelectorAll('[data-go]').forEach((li) => (li.onclick = () => { p.style.display = 'none'; select(li.dataset.go); setMode('run'); })); }
 // 👻 "¡TE ALCANZA EN X MIN!": when the ghost is under 30 km behind you, with a cold wind sound (once a minute at most)
 function ghWarn(mr, n) { try { let el = document.getElementById('ghWarn');
   if (!el) { el = document.createElement('div'); el.id = 'ghWarn'; document.body.appendChild(el); el.onclick = () => { try { openNoche(); } catch (e) {} }; }
