@@ -1010,3 +1010,9 @@ body.lbon #lbZoom { display:flex; }
 #ghCount img { height:30px; } #ghCount small { font-size:8.5px; letter-spacing:.5px; } #ghCount b { font-size:20px; } #ghCount span { display:none; }
 body.ghfollow #ghCount, body.directo #ghCount { top:64px; bottom:auto; }
 @media (max-width: 760px) { #ghCount { top:92px; right:8px; padding:3px 8px 3px 3px; gap:5px; } #ghCount img { height:26px; } #ghCount b { font-size:17px; } }
+#pip .pipb { display:flex; gap:4px; padding:3px 4px; background:rgba(10,20,50,.9); justify-content:center; }
+#pip .pipb button { width:auto; min-width:30px; height:24px; padding:0 6px; background:#FFD21F; color:#1A1A1A; font:900 12px "Arial Black", sans-serif; border-radius:7px; }
+#pip .pipb button#pipAuto { background:rgba(255,255,255,.2); color:#fff; } #pip .pipb button#pipAuto.on { background:#5BE37D; color:#0A2A12; }
+#pip .pipb button#pipX { background:rgba(255,255,255,.2); color:#fff; }
+#pipOpen { display:none; position:fixed; z-index:13; left:12px; bottom:200px; padding:6px 12px; border-radius:12px; border:2px solid #FF4D6D; background:rgba(10,20,50,.9); color:#fff; font:900 12px "Arial Black", sans-serif; cursor:pointer; box-shadow:0 0 12px rgba(255,77,109,.5); }
+@media (max-width: 760px) { #pipOpen { bottom:226px; } }

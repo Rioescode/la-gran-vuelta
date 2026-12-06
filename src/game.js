@@ -762,39 +762,54 @@ function ghJumpFx(j) { try { if (j === NS.focus && nocheGr) { ghBurst(nocheGr); 
 function nocheCatch(r, t, tc = t, j = NS.focus) {
   CAUGHT.set(r.user, t); r.segs = freezeSegs(r.segs, tc, tc + NOCHE.freeze); r.km = kmNow(r);
   const g = runners.find((x) => x.userData.r === r); if (g) g.userData.running = false;
-  if (t < NOCHE_LOAD - 2) return; ghCatchFx(r, t); pipShow(r, nocheV(NS.n[j] || 0));                             // catches found while loading the page: no noise
+  if (t < NOCHE_LOAD - 2) return; ghCatchFx(r, t); pipShow(r, nocheV(NS.n[j] || 0), j);                             // catches found while loading the page: no noise
   if (r.user === me) aviso(1, 'card', () => openNoche(), { ttl: 600000 });
   else ghFeed(`👻 atrapó a <b>@${String(r.user).replace(/[&<>"']/g, '')}</b> · ${nocheV(NS.n[j] || 0)} km/h`);
 }
-// 📺 DIRECTO: a small live window in the corner that jumps to every catch (⤢ makes it big, 📍 takes you there, ✕ hides it)
-const PIP = { on: false, r: null, t0: 0, big: false, off: false, cam: new THREE.PerspectiveCamera(42, 1.4, 0.0005, 500) };
+// 📺 DIRECTO: a small live window in the corner that follows the Fantasmas while they run, one after another (🔁 auto,
+// ◀ ▶ pick which one, ⤢ big, ✕ hide → 📺 brings it back). When a Fantasma catches someone it jumps to that one for a moment.
+const PIP = { j: 0, auto: true, off: false, big: false, t0: 0, msg: '', msgT: 0, dir: null, prev: null, cam: new THREE.PerspectiveCamera(42, 1.4, 0.0005, 500) };
 function pipUI() { let d = document.getElementById('pip'); if (d) return d;
   d = document.createElement('div'); d.id = 'pip';
-  d.innerHTML = '<div class="piph"><span class="pipdot">●</span> DIRECTO <span id="pipWho"></span><button id="pipGo" type="button" title="Ir">📍</button><button id="pipBig" type="button" title="Hacer grande">⤢</button><button id="pipX" type="button" title="Cerrar">✕</button></div><div id="pipView"></div>';
+  d.innerHTML = '<div class="piph"><span class="pipdot">●</span> DIRECTO <span id="pipWho"></span></div><div id="pipView"></div>'
+    + '<div class="pipb"><button id="pipPrev" type="button" title="Fantasma anterior">◀</button><button id="pipAuto" type="button" title="Cambiar solo">🔁</button><button id="pipNext" type="button" title="Siguiente Fantasma">▶</button><button id="pipBig" type="button" title="Hacer grande">⤢</button><button id="pipX" type="button" title="Cerrar">✕</button></div>';
   document.body.appendChild(d);
-  d.querySelector('#pipBig').onclick = () => { PIP.big = !PIP.big; d.classList.toggle('big', PIP.big); PIP.t0 = Date.now(); };
-  d.querySelector('#pipX').onclick = () => { PIP.on = false; PIP.big = false; d.classList.remove('big'); d.style.display = 'none'; };
-  d.querySelector('#pipGo').onclick = () => { if (!PIP.r) return; const q = document.getElementById('q'); q.value = PIP.r.user; document.getElementById('go').click(); };
+  const o = document.createElement('button'); o.id = 'pipOpen'; o.type = 'button'; o.textContent = '📺 DIRECTO'; document.body.appendChild(o);
+  o.onclick = () => { PIP.off = false; };
+  const pick = (k) => { const n = NS.extra.length || 1; PIP.auto = false; pipGo((PIP.j + k + n) % n); };
+  d.querySelector('#pipPrev').onclick = () => pick(-1); d.querySelector('#pipNext').onclick = () => pick(1);
+  d.querySelector('#pipAuto').onclick = () => { PIP.auto = !PIP.auto; PIP.t0 = Date.now(); };
+  d.querySelector('#pipBig').onclick = () => { PIP.big = !PIP.big; d.classList.toggle('big', PIP.big); };
+  d.querySelector('#pipX').onclick = () => { PIP.off = true; PIP.big = false; d.classList.remove('big'); };
   return d; }
-function pipShow(r, v) { try { if (!runners.some((x) => x.userData.r === r)) return;
-  const d = pipUI(); PIP.r = r; PIP.t0 = Date.now(); PIP.on = true; d.style.display = 'block';
-  d.querySelector('#pipWho').innerHTML = `· 👻 atrapó a <b>@${String(r.user).replace(/[&<>"']/g, '')}</b> · ${v} km/h`;
-  d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); } catch (e) { console.error('pipShow', e); } }
-function pipRender() { if (!PIP.on) return;
-  const d = document.getElementById('pip');
-  if (!PIP.big && Date.now() - PIP.t0 > 14000) { PIP.on = false; d.style.display = 'none'; return; }   // small: gone 14 s after the catch
-  const g = runners.find((x) => x.userData.r === PIP.r); if (!g) return;
+function pipGo(j) { PIP.j = j; PIP.t0 = Date.now(); PIP.dir = null; PIP.prev = null; }
+function pipMesh(j) { return j === NS.focus && nocheGr ? nocheGr : NS.extra[j]; }
+function pipShow(r, v, j) { try { if (j == null || !NS.extra[j]) return; pipGo(j);
+  PIP.msg = `🧊 atrapó a <b>@${String(r.user).replace(/[&<>"']/g, '')}</b> · ${v} km/h`; PIP.msgT = Date.now();
+  const d = pipUI(); d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash'); } catch (e) { console.error('pipShow', e); } }
+function pipRender() {
+  const on = nocheOn() && NS.extra.length > 0, d = on || document.getElementById('pip') ? pipUI() : null; if (!d) return;
+  d.style.display = on && !PIP.off ? 'block' : 'none'; document.getElementById('pipOpen').style.display = on && PIP.off ? 'block' : 'none';
+  if (!on || PIP.off) return;
+  const n = NS.extra.length; if (PIP.j >= n) pipGo(0);
+  if (PIP.auto && Date.now() - PIP.t0 > 12000) pipGo((PIP.j + 1) % n);                               // 🔁 the next Fantasma every 12 s
+  const g = pipMesh(PIP.j); if (!g) return;
+  const who = d.querySelector('#pipWho'), txt = Date.now() - PIP.msgT < 6000 ? `· 👻 ${PIP.j + 1} ${PIP.msg}`
+    : `· 👻 FANTASMA ${PIP.j + 1}/${n} · ${nocheV(NS.n[PIP.j] || 0)} km/h · ${NS.n[PIP.j] || 0} 🧊`;
+  if (who.innerHTML !== txt) who.innerHTML = txt; d.querySelector('#pipAuto').classList.toggle('on', PIP.auto);
   const rc = document.getElementById('pipView').getBoundingClientRect(); if (rc.width < 10) return;
   const p = g.getWorldPosition(new THREE.Vector3()), up = p.clone().normalize(), S = Math.max(g.scale.x, 1e-7);
-  let side = new THREE.Vector3(0, 1, 0).cross(up); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();
-  const fw = up.clone().cross(side).normalize(), a = (Date.now() - PIP.t0) * 0.00025;               // slow turn around the runner
-  const dir = fw.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a));
-  const c = PIP.cam; c.position.copy(p).addScaledVector(dir, -10 * S).addScaledVector(up, 4.5 * S); c.up.copy(up);
-  c.lookAt(p.clone().addScaledVector(up, 1.2 * S)); c.near = S * 0.2; c.far = 60; c.aspect = rc.width / rc.height; c.updateProjectionMatrix();
+  if (PIP.prev) { const dv = p.clone().sub(PIP.prev); dv.addScaledVector(up, -dv.dot(up));                   // its way forward, from how it moves
+    if (dv.lengthSq() > 1e-20) { dv.normalize(); PIP.dir = PIP.dir ? PIP.dir.lerp(dv, 0.04).normalize() : dv; } }
+  PIP.prev = p.clone();
+  let fw = PIP.dir ? PIP.dir.clone() : new THREE.Vector3(0, 1, 0).cross(up); fw.addScaledVector(up, -fw.dot(up)); if (fw.lengthSq() < 1e-9) fw.set(1, 0, 0); fw.normalize();
+  const c = PIP.cam; c.position.copy(p).addScaledVector(fw, -7.5 * S).addScaledVector(up, 3.2 * S); c.up.copy(up);   // behind it, a bit above
+  c.lookAt(p.clone().addScaledVector(fw, 5 * S).addScaledVector(up, 1.4 * S)); c.near = S * 0.2; c.far = 60; c.aspect = rc.width / rc.height; c.updateProjectionMatrix();
+  const vis = g.visible; g.visible = true;
   const H = renderer.domElement.clientHeight, y = H - rc.bottom;
   renderer.setScissorTest(true); renderer.setScissor(rc.left, y, rc.width, rc.height); renderer.setViewport(rc.left, y, rc.width, rc.height);
   renderer.render(scene, c);
-  renderer.setScissorTest(false); renderer.setViewport(0, 0, renderer.domElement.clientWidth, H); }
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, renderer.domElement.clientWidth, H); g.visible = vis; }
 // 👻 small catch feed in the corner for everybody: max 3 lines, gone after 4.5 s, never blocks the view or the taps
 function ghFeed(html) { let f = document.getElementById('ghFeed'); if (!f) { f = document.createElement('div'); f.id = 'ghFeed'; document.body.appendChild(f); }
   const d = document.createElement('div'); d.className = 'ghf'; d.innerHTML = html; f.prepend(d);
@@ -5391,7 +5406,7 @@ renderer.setAnimationLoop(() => {
       street.grp.updateMatrixWorld(); const lc = street.grp.worldToLocal(camera.position.clone()), m = 1 / M_U;
       const x = THREE.MathUtils.clamp(lc.x * m, -11.5, 11.5), y = Math.max(lc.y * m, 1.5);
       if (x !== lc.x * m || y !== lc.y * m) { lc.x = x * M_U; lc.y = y * M_U; camera.position.copy(street.grp.localToWorld(lc)); camera.lookAt(controls.target); } } }
-  renderer.render(scene, camera); try { pipRender(); } catch (e) { console.error('pip', e); PIP.on = false; } drawLabels(t);
+  renderer.render(scene, camera); try { pipRender(); } catch (e) { if (!PIP.err) console.error('pip', e); PIP.err = 1; } drawLabels(t);
 });
 // 🚀 lighter than CSS2DRenderer.render (which walked the whole world every frame and rewrote every label): only the labels in
 // NEAR.list (refreshed twice a second), only the ones still in the scene, and a label's style is touched only when it changes
