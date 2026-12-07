@@ -5036,7 +5036,7 @@ if (location.hash === '#directo') { window.__cam = () => (camera.position.length
 // ---------------------------------------------------------------- 🌪️ route weather: sandstorm while the runner you watch crosses the desert
 let sandSeen = false;
 setInterval(() => {
-  const g = (mode === 'run' || mode === 'route') && !TR.on ? watched() : null, on = !!g && biome(kmNow(g.userData.r) % LAP) === 'desierto';
+  const g = (mode === 'run' || mode === 'route') && !TR.on ? watched() : null, km = g ? kmNow(g.userData.r) % LAP : 0, on = !!g && biome(km) === 'desierto' && liftAt(lonOf(km)) <= 0.5;   // (not on the bridge over the sea: creator, «por qué se ve así», a white haze over the ocean)
   if (on && !document.body.classList.contains('sand') && !sandSeen) { sandSeen = true; toast(`🌪️ ¡TORMENTA DE ARENA! @${g.userData.r.user} cruza el desierto`, 4500); }
   document.body.classList.toggle('sand', on);
 }, 2000);
@@ -5642,6 +5642,7 @@ renderer.setAnimationLoop(() => {
       street.grp.updateMatrixWorld(); const lc = street.grp.worldToLocal(camera.position.clone()), m = 1 / M_U;
       const x = THREE.MathUtils.clamp(lc.x * m, -11.5, 11.5), y = Math.max(lc.y * m, 1.5);
       if (x !== lc.x * m || y !== lc.y * m) { lc.x = x * M_U; lc.y = y * M_U; camera.position.copy(street.grp.localToWorld(lc)); camera.lookAt(controls.target); } } }
+  try { speedFeel(); } catch (e) {}
   renderer.render(scene, camera); try { pipRender(); } catch (e) { if (!PIP.err) console.error('pip', e); PIP.err = 1; } drawLabels(t);
 });
 // 🚀 lighter than CSS2DRenderer.render (which walked the whole world every frame and rewrote every label): only the labels in
@@ -6130,7 +6131,7 @@ async function raceEnd(r, G, close, REC) {
     <div class="rRetos">${retosHtml(retosDone())}</div><div class="rRacha"></div>
     <div class="rTor">${torneoRaceLine()}</div>
     <button id="rAgain" class="ebtn big">🔁 CORRER OTRA VEZ</button>
-    <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button id="rTable" class="ebtn">🏆 TABLA DE HOY</button><button id="rShare" class="ebtn">📸 PRESUMIR</button>${REC ? '<button id="rVid" class="ebtn" disabled>🎬 VIDEO…</button>' : ''}<button id="rDuel" class="ebtn">⚔️ RETAR</button><button id="rMini" class="ebtn">🥫 MINIJUEGO</button></div>
+    <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button id="rTable" class="ebtn">🏆 TABLA DE HOY</button><button id="rShare" class="ebtn">📸 PRESUMIR</button>${REC ? '<button id="rVid" class="ebtn" disabled>🎬 VIDEO…</button>' : ''}<button id="rDuel" class="ebtn">⚔️ RETAR</button><button id="rMini" class="ebtn">🏃 SPRINT FINAL</button></div>
     <button id="rBack" class="ebtn">VOLVER A LA CARRERA</button></div>`;
   try { SND.cheer(); } catch (e) {}
   document.getElementById('rAgain').onclick = () => { close(); runTramo(r, 'race', 0); };
@@ -6162,7 +6163,7 @@ async function raceEnd(r, G, close, REC) {
 }
 // ✅ RETOS DEL DÍA (creator, 2026-12-06): three small goals, +15 min each, once a day (lgv_reto_claim)
 const RETO_META = 800;
-const RETOS = { limpio: ['😇', 'Sin tropezar'], combo: ['🔥', 'Combo de 10'], meta: ['📏', 'Llega a ' + RETO_META + ' m'], rebase: ['🏃', 'Rebasa a 5'], mini: ['🥫', '15 latas en el minijuego'] };
+const RETOS = { limpio: ['😇', 'Sin tropezar'], combo: ['🔥', 'Combo de 10'], meta: ['📏', 'Llega a ' + RETO_META + ' m'], rebase: ['🏃', 'Rebasa a 5'], mini: ['🏃', 'Gana el sprint final'] };
 const raceDayKey = () => cdmxDay(nowMin());
 function retosDone() { try { const j = JSON.parse(localStorage.getItem('lgv_retos') || 'null'); return j && j.d === raceDayKey() ? j.k : []; } catch (e) { return []; } }
 function retosMark(k) { try { localStorage.setItem('lgv_retos', JSON.stringify({ d: raceDayKey(), k })); } catch (e) {} }
@@ -6217,7 +6218,7 @@ async function openRace() {
   b.innerHTML = `<p class="small">45 segundos en la misma pista para todos (cambia cada día). Corres contra los <b>7 mejores de hoy</b>: salta, cambia de carril y no tropieces. Gana quien llegue más lejos. Juega las veces que quieras: cuenta tu mejor.</p>
     <p class="rTheme">${raceTheme().label}</p>
     ${rduelBanner()}<div class="circSel"><b>🏁 ELIGE TU CIRCUITO</b><div class="circRow">${CIRCS.map((c) => circCard(c)).join('')}</div></div>
-    <button class="ebtn big" id="raceGo">🏁 ¡CORRER AHORA!</button><button class="ebtn" id="raceMini">🥫 MINIJUEGO: ATRAPA LATAS <small>(15 latas = +15 min)</small></button><div class="rVidBest"></div>${torneoRaceLine()}${retosHtml(retosDone())}<div class="rRacha">${rachaHtml(RACHA_C)}</div>
+    <button class="ebtn big" id="raceGo">🏁 ¡CORRER AHORA!</button><button class="ebtn" id="raceMini">🏃 MINIJUEGO: SPRINT FINAL <small>(gánale = +15 min)</small></button><div class="rVidBest"></div>${torneoRaceLine()}${retosHtml(retosDone())}<div class="rRacha">${rachaHtml(RACHA_C)}</div>
     <p class="small">⚡ Nuevos: <b>turbo</b> y <b>súper salto</b> · a los 30 s llega el 🐕‍🦺 <b>jefe del día</b></p><div class="rlist"><p class="small">Cargando la tabla…</p></div>`;
   b.querySelectorAll('[data-tor]').forEach((x) => (x.onclick = () => { box.style.display = 'none'; openComm('torneo'); }));
   bestVidGet().then((v) => { const el = b.querySelector('.rVidBest'); if (!el || !v || v.day !== raceDayKey()) return;
@@ -6936,55 +6937,99 @@ async function raceDuelShare(m) { const url = `https://lagranvuelta.com/?carrera
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('⚔️ Link copiado: mándaselo a tu amigo', 3500); } catch (e) { toast(url, 6000); } }
 // 🏅 INSIGNIAS: they show on your card for everybody (lgv_badges / lgv_badge_add)
 const BADGE_INFO = { idea: ['💡', 'Creador de ideas'], torneo: ['🏆', 'Torneo del Puente'], jefe: ['🐕‍🦺', 'Venció al jefe'], racha7: ['🔥', 'Racha de 7 días'], duelo: ['⚔️', 'Ganó un duelo'],
-  circuitos: ['🏁', 'Todos los circuitos'], rebase50: ['🏃', '50 rebases'], mini: ['🥫', 'Maestro de las latas'] };
+  circuitos: ['🏁', 'Todos los circuitos'], rebase50: ['🏃', '50 rebases'], mini: ['⚡', 'Rayo del sprint (menos de 11.5 s)'] };
 var BADGES = {};
 async function loadBadges() { if (!ONLINE) return; try { const j = await rpc('lgv_badges', {}, true); if (j && typeof j === 'object' && !Array.isArray(j)) BADGES = j; } catch (e) {} }
 setTimeout(loadBadges, 4000); setInterval(loadBadges, 600000);
 async function badgeCheck() { if (!token || !me) return; const P = progGet(), mine = BADGES[me.toLowerCase()] || [], want = [];
   if ((P.jefe || 0) >= 1) want.push('jefe'); if (circRacha() >= 7) want.push('racha7'); if ((P.duel || 0) >= 1) want.push('duelo');
-  if (circUnlocked().length === CIRCS.length) want.push('circuitos'); if ((P.reb || 0) >= 50) want.push('rebase50'); if ((P.miniBest || 0) >= 30) want.push('mini');
+  if (circUnlocked().length === CIRCS.length) want.push('circuitos'); if ((P.reb || 0) >= 50) want.push('rebase50'); if (P.sprintBest && P.sprintBest < 11.5) want.push('mini');
   for (const k of want.filter((k) => !mine.includes(k))) { try { await rpc('lgv_badge_add', { p_token: token, p_code: k }, true); (BADGES[me.toLowerCase()] = BADGES[me.toLowerCase()] || []).push(k); toast(`🏅 ¡Nueva insignia: ${BADGE_INFO[k][0]} ${BADGE_INFO[k][1]}! Sale en tu ficha`, 5000); } catch (e) {} } }
-// 🥫 MINIJUEGO «ATRAPA LATAS» (from the ideas box: «más minijuegos»): 20 s, move the basket, catch cans, dodge bombs. 15 cans = the day's reto (+15 min, once a day)
+// 🏃 MINIJUEGO «SPRINT FINAL» (creator, 2026-12-07: replaces «atrapa latas», «no me gusta»): the last 100 m against a real runner of
+// the race. Tap left and right in turn as fast as you can (the same side twice = you lose speed). Win = the day's reto (+15 min, once a day)
 function miniOpen() {
   let box = document.getElementById('mini');
-  if (!box) { box = document.createElement('div'); box.id = 'mini'; box.innerHTML = '<canvas></canvas><div class="mTop"><b class="mS">🥫 0</b><b class="mT">⏱ 20</b><button class="mX">✕</button></div><div class="mEnd"></div>'; document.body.appendChild(box); }
+  if (!box) { box = document.createElement('div'); box.id = 'mini'; box.innerHTML = '<canvas></canvas><div class="mTop"><b class="mS">📏 100 m</b><b class="mT">⏱ 0.0</b><button class="mX">✕</button></div><div class="mEnd"></div>'; document.body.appendChild(box); }
   const cv = box.querySelector('canvas'), x = cv.getContext('2d'), end = box.querySelector('.mEnd'); box.style.display = 'block'; end.style.display = 'none';
-  const W = cv.width = Math.round(innerWidth * Math.min(2, devicePixelRatio)), H = cv.height = Math.round(innerHeight * Math.min(2, devicePixelRatio)), u = W / 100;
-  const S = { t: -2, pos: 50, score: 0, items: [], next: 0, on: true, shake: 0 }; let last = performance.now(), raf = 0;
-  const move = (e) => { const p = e.touches ? e.touches[0] : e; S.pos = Math.max(6, Math.min(94, p.clientX / innerWidth * 100)); };
-  cv.onpointermove = move; cv.onpointerdown = move; cv.ontouchmove = (e) => { e.preventDefault(); move(e); };
-  const key = (e) => { if (e.key === 'ArrowLeft') S.pos = Math.max(6, S.pos - 9); if (e.key === 'ArrowRight') S.pos = Math.min(94, S.pos + 9); }; addEventListener('keydown', key);
+  const dpr = Math.min(2, devicePixelRatio), W = cv.width = Math.round(innerWidth * dpr), H = cv.height = Math.round(innerHeight * dpr), u = Math.min(W, H * 0.6) / 100;
+  const pool = RUN.slice(0, 12).filter((o) => o.user !== me), rv = pool[Math.floor(Math.random() * pool.length)] || RUN[0] || { user: 'rival' };
+  const RT = 13.4 + Math.random() * 0.9, TAU = 0.9, RV = 100 / (RT - TAU * (1 - Math.exp(-RT / TAU)));   // the rival's time: 13.4-14.3 s (a good steady tapper beats it)
+  const S = { t: -3, d: 0, v: 0, last: '', taps: 0, bad: 0, rd: 0, myT: 0, rT: 0, on: true, flash: 0, warn: 0, ph: 0, rph: 0, press: { L: 0, R: 0 } }; let lastF = performance.now(), raf = 0;
+  const tap = (side) => { S.press[side] = 0.12; if (S.t < 0 || S.myT) return;
+    if (side === S.last) { S.v *= 0.82; S.bad++; S.warn = 0.6; try { SND.hit(); } catch (e) {} if (navigator.vibrate) navigator.vibrate(30); }
+    else { S.v += (11.5 - S.v) * 0.16; S.taps++; try { SND.step(); } catch (e) {} }
+    S.last = side; };
+  cv.onpointerdown = (e) => { e.preventDefault(); tap(e.clientX < innerWidth / 2 ? 'L' : 'R'); };
+  const key = (e) => { if (e.repeat) return; if (e.key === 'ArrowLeft' || e.key === 'a') tap('L'); if (e.key === 'ArrowRight' || e.key === 'd') tap('R'); }; addEventListener('keydown', key);
   const stop = () => { S.on = false; cancelAnimationFrame(raf); removeEventListener('keydown', key); box.style.display = 'none'; };
   box.querySelector('.mX').onclick = stop;
-  const finish = async () => { S.on = false; removeEventListener('keydown', key); const P = progGet(), best = Math.max(P.miniBest || 0, S.score); P.miniBest = best; progSet(P);
-    end.style.display = 'grid'; end.innerHTML = `<div class="te"><div class="tt">🥫 ¡TIEMPO!</div><div class="tb">${S.score}</div><p>latas atrapadas · tu récord: <b>${best}</b></p>
-      <p class="ts">${S.score >= 15 ? '✅ ¡Reto cumplido! +15 min (una vez al día)' : 'Atrapa <b>15</b> para ganar +15 min de energía'}</p>
+  const finish = async () => { S.on = false; removeEventListener('keydown', key); const won = S.myT && S.myT < S.rT, P = progGet();
+    if (S.myT && (!P.sprintBest || S.myT < P.sprintBest)) P.sprintBest = +S.myT.toFixed(2); if (won) P.sprintWins = (P.sprintWins || 0) + 1; progSet(P);
+    const dif = Math.abs((S.myT || 99) - S.rT).toFixed(2);
+    end.style.display = 'grid'; end.innerHTML = `<div class="te"><div class="tt">${won ? '🏆 ¡GANASTE!' : '😮 ¡CASI!'}</div><div class="tb">${S.myT ? S.myT.toFixed(2) + ' s' : '—'}</div>
+      <p>${won ? `Le ganaste a <b>@${rv.user}</b> por ${dif} s` : `<b>@${rv.user}</b> llegó primero (${S.rT.toFixed(2)} s)`} · tu récord: <b>${P.sprintBest ? P.sprintBest.toFixed(2) + ' s' : '—'}</b></p>
+      <p class="ts">${won ? '✅ ¡Reto cumplido! +15 min (una vez al día)' : 'Toca <b>izquierda y derecha</b> sin repetir el mismo lado. Gánale para ganar +15 min'}</p>
       <button class="ebtn big mAgain">🔁 OTRA VEZ</button><button class="ebtn mRace">🏁 IR A LA CARRERA</button><button class="ebtn mBack">VOLVER</button></div>`;
     end.querySelector('.mAgain').onclick = () => { stop(); miniOpen(); }; end.querySelector('.mBack').onclick = stop; end.querySelector('.mRace').onclick = () => { stop(); openRace(); };
-    if (S.score >= 15 && token && !retosDone().includes('mini')) { try { const j = await rpc('lgv_reto_claim', { p_token: token, p_k: 'mini' }, true); if (j && j.ok) { const d = retosDone(); d.push('mini'); retosMark(d); toast('✅ ¡Reto del minijuego! +15 min (llegan en unos minutos)', 4500); } } catch (e) {} }
-    else if (S.score >= 15 && !token) toast('🔎 Verifica tu @ para cobrar los +15 min', 4000);
+    if (won && token && !retosDone().includes('mini')) { try { const j = await rpc('lgv_reto_claim', { p_token: token, p_k: 'mini' }, true); if (j && j.ok) { const d = retosDone(); d.push('mini'); retosMark(d); toast('✅ ¡Reto del minijuego! +15 min (llegan en unos minutos)', 4500); } } catch (e) {} }
+    else if (won && !token) toast('🔎 Verifica tu @ para cobrar los +15 min', 4000);
     badgeCheck(); };
-  const loop = (now) => { if (!S.on) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt; S.shake = Math.max(0, S.shake - dt * 2);
-    if (S.t >= 20) return finish();
-    if (S.t > 0 && S.t >= S.next) { const r = Math.random(), k = r < 0.16 ? 'bomb' : r < 0.24 ? 'gold' : 'can'; S.items.push({ x: 8 + Math.random() * 84, y: -6, v: 32 + S.t * 2.2 + Math.random() * 14, k }); S.next = S.t + Math.max(0.28, 0.62 - S.t * 0.016); }
-    for (const it of S.items) { it.y += it.v * dt; if (!it.done && it.y > 82 && it.y < 92 && Math.abs(it.x - S.pos) < 9) { it.done = true;
-      if (it.k === 'bomb') { S.score = Math.max(0, S.score - 3); S.shake = 0.5; try { SND.hit(); } catch (e) {} if (navigator.vibrate) navigator.vibrate(80); }
-      else { S.score += it.k === 'gold' ? 3 : 1; try { SND.bling(); } catch (e) {} } } }
-    S.items = S.items.filter((it) => !it.done && it.y < 110);
-    x.setTransform(1, 0, 0, 1, (Math.random() - 0.5) * S.shake * 3 * u, 0);
-    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3E8FE0'); g.addColorStop(1, '#BFE6FF'); x.fillStyle = g; x.fillRect(-10, 0, W + 20, H);
-    x.fillStyle = '#86C95A'; x.fillRect(-10, H * 0.9, W + 20, H * 0.1);
-    for (const it of S.items) { const X = it.x * u, Y = it.y / 100 * H, r = 5 * u;
-      if (it.k === 'bomb') { x.fillStyle = '#1A0A10'; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.fillStyle = '#FF5A1F'; x.fillRect(X - r * 0.15, Y - r * 1.5, r * 0.3, r * 0.6); }
-      else { x.fillStyle = '#1A0A10'; x.fillRect(X - r * 0.8, Y - r * 1.2, r * 1.6, r * 2.4); x.fillStyle = it.k === 'gold' ? '#FFB01F' : '#FFD23F'; x.fillRect(X - r * 0.62, Y - r * 1.02, r * 1.24, r * 2.04);
-        x.fillStyle = '#C9CDD6'; x.fillRect(X - r * 0.62, Y - r * 1.02, r * 1.24, r * 0.34); x.fillStyle = '#1A0A10'; x.font = `900 ${Math.round(r * 1.1)}px "Arial Black", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; if (it.k === 'gold') x.fillText('3', X, Y + r * 0.25); else { x.beginPath(); x.moveTo(X + r * 0.15, Y - r * 0.6); x.lineTo(X - r * 0.4, Y + r * 0.2); x.lineTo(X - r * 0.02, Y + r * 0.2); x.lineTo(X - r * 0.2, Y + r * 0.85); x.lineTo(X + r * 0.42, Y - 0.05 * r); x.lineTo(X + r * 0.02, Y - 0.05 * r); x.closePath(); x.fill(); } } }
-    const bx = S.pos * u, by = H * 0.86; x.fillStyle = '#1A0A10'; x.fillRect(bx - 10 * u, by - 3 * u, 20 * u, 7 * u); x.fillStyle = '#F2741E'; x.fillRect(bx - 9 * u, by - 2.2 * u, 18 * u, 5.4 * u);
-    if (S.t < 0) { x.fillStyle = '#fff'; x.strokeStyle = '#1A0A10'; x.lineWidth = u; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${Math.round(14 * u)}px "Arial Black", sans-serif`; const t = Math.ceil(-S.t); x.strokeText(t, W / 2, H * 0.4); x.fillText(t, W / 2, H * 0.4);
-      x.font = `900 ${Math.round(4.2 * u)}px "Arial Black", sans-serif`; x.strokeText('Mueve el dedo: atrapa latas,', W / 2, H * 0.52); x.fillText('Mueve el dedo: atrapa latas,', W / 2, H * 0.52); x.strokeText('esquiva las bombas', W / 2, H * 0.57); x.fillText('esquiva las bombas', W / 2, H * 0.57); }
-    box.querySelector('.mS').textContent = `🥫 ${S.score}`; box.querySelector('.mT').textContent = `⏱ ${Math.max(0, Math.ceil(20 - Math.max(0, S.t)))}`;
+  const txt = (t, X, Y, size, col, lw) => { x.font = `900 ${Math.round(size)}px "Arial Black", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.lineWidth = lw || size * 0.22; x.strokeStyle = '#1A0A10'; x.strokeText(t, X, Y, W * 0.94); x.fillStyle = col || '#fff'; x.fillText(t, X, Y, W * 0.94); };
+  const runner = (X, Y, s, ph, shirt, skin, run) => { const a = Math.sin(ph) * (run ? 0.9 : 0.15), b = -a;   // side view, running to the right
+    x.lineCap = 'round'; x.strokeStyle = '#1A0A10';
+    const limb = (ox, oy, ang, len, w, col) => { x.lineWidth = w + s * 0.06; x.strokeStyle = '#1A0A10'; x.beginPath(); x.moveTo(X + ox, Y + oy); x.lineTo(X + ox + Math.sin(ang) * len, Y + oy + Math.cos(ang) * len); x.stroke();
+      x.lineWidth = w; x.strokeStyle = col; x.beginPath(); x.moveTo(X + ox, Y + oy); x.lineTo(X + ox + Math.sin(ang) * len, Y + oy + Math.cos(ang) * len); x.stroke(); };
+    limb(0, -s * 0.55, b, s * 0.58, s * 0.16, '#2B2B3A'); limb(0, -s * 0.55, a, s * 0.58, s * 0.16, '#3A3A4E');
+    x.fillStyle = '#1A0A10'; x.beginPath(); x.ellipse(X + s * 0.04, Y - s * 0.9, s * 0.27, s * 0.42, 0.15, 0, 7); x.fill();
+    x.fillStyle = shirt; x.beginPath(); x.ellipse(X + s * 0.04, Y - s * 0.9, s * 0.22, s * 0.37, 0.15, 0, 7); x.fill();
+    limb(s * 0.05, -s * 1.12, a * 0.9 + 0.2, s * 0.42, s * 0.12, skin);
+    x.fillStyle = '#1A0A10'; x.beginPath(); x.arc(X + s * 0.12, Y - s * 1.5, s * 0.25, 0, 7); x.fill(); x.fillStyle = skin; x.beginPath(); x.arc(X + s * 0.12, Y - s * 1.5, s * 0.2, 0, 7); x.fill();
+    x.fillStyle = '#1A0A10'; x.beginPath(); x.arc(X + s * 0.22, Y - s * 1.53, s * 0.035, 0, 7); x.fill(); };
+  const loop = (now) => { if (!S.on) return; const dt = Math.min(0.05, (now - lastF) / 1000); lastF = now; S.t += dt;
+    for (const k of ['L', 'R']) S.press[k] = Math.max(0, S.press[k] - dt); S.warn = Math.max(0, S.warn - dt);
+    if (S.t > 0) { if (!S.myT) { S.v = Math.max(0, S.v - S.v * 0.45 * dt); S.d += S.v * dt; if (S.d >= 100) { S.myT = S.t - (S.d - 100) / Math.max(1, S.v); S.d = 100; try { SND.cheer(); } catch (e) {} } }
+      else { S.v *= 1 - 2 * dt; S.d += S.v * dt; }
+      const rd = RV * (S.t - TAU * (1 - Math.exp(-S.t / TAU))); if (!S.rT && rd >= 100) S.rT = RT; S.rd = rd; }
+    S.ph += S.v * dt * 1.25; S.rph += (S.t > 0 ? RV : 0) * dt * 1.25;
+    if (S.myT && S.t > Math.max(S.myT, S.rT || 0) + 1.2 || S.t > 30) { if (!S.rT) S.rT = RT; return finish(); }
+    // 🎨 the stadium: sky, stands with the crowd, a red tartan with two lanes; the camera follows you
+    const cam = S.d - 3, ppm = W / 13, X0 = W * 0.3, px = (m) => X0 + (m - cam) * ppm, trackY = H * 0.43, laneH = H * 0.12;
+    const g = x.createLinearGradient(0, 0, 0, trackY); g.addColorStop(0, '#3E8FE0'); g.addColorStop(1, '#D6EEFF'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#4A4F5C'; x.fillRect(0, trackY - H * 0.2, W, H * 0.17);
+    for (let r = 0; r < 5; r++) for (let i = -2; i < 34; i++) { const cx = ((i * 1.3 - cam * 0.6) % 44 + 44) % 44 * (W / 40) - W * 0.05, cy = trackY - H * 0.185 + r * H * 0.032;
+      x.fillStyle = '#' + SHIRTS[((i * 7 + r * 3) % SHIRTS.length + SHIRTS.length) % SHIRTS.length].toString(16).padStart(6, '0'); x.beginPath(); x.arc(cx + (r % 2) * W * 0.02, cy + Math.sin(now / 120 + i + r) * (S.v > 6 ? 3 * dpr : 1), W * 0.013, 0, 7); x.fill(); }
+    x.fillStyle = '#86C95A'; x.fillRect(0, trackY - H * 0.03, W, H * 0.03); x.fillRect(0, trackY + laneH * 2, W, H);
+    x.fillStyle = '#F2654A'; x.fillRect(0, trackY, W, laneH * 2); x.fillStyle = '#fff'; for (const k of [0, 1, 2]) x.fillRect(0, trackY + laneH * k - dpr * 1.5, W, dpr * 3);
+    for (let m = Math.floor(cam / 10) * 10; m < cam + 16; m += 10) if (m > 0 && m < 100) { const X = px(m); x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(X - dpr, trackY, dpr * 2, laneH * 2); txt(`${100 - m} m`, X, trackY + laneH * 2 + H * 0.025, H * 0.022, '#fff'); }
+    { const X = px(100), q = laneH / 4; for (let r = 0; r < 8; r++) for (let c = 0; c < 2; c++) { x.fillStyle = (r + c) % 2 ? '#1A0A10' : '#fff'; x.fillRect(X + c * q, trackY + r * q, q, q); }
+      x.fillStyle = '#fff'; x.fillRect(X - dpr * 3, trackY - H * 0.12, dpr * 6, H * 0.12); txt('META', X + q, trackY - H * 0.135, H * 0.03, '#FFD23F'); }
+    // speed lines when you fly
+    if (S.v > 7) { x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = dpr * 2; for (let i = 0; i < 8; i++) { const yy = trackY - H * 0.02 + ((i * 97 + now * 0.3) % (laneH * 2.4)), xx = ((i * 233 - now * 1.4) % W + W) % W; x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx + W * 0.08 * (S.v - 7) / 4, yy); x.stroke(); } }
+    const s = laneH * 0.72;
+    const rX = px(S.rd); if (rX > -s && rX < W + s) { runner(rX, trackY + laneH * 0.9, s, S.rph, '#2F7BE0', '#C68B5E', S.t > 0); txt('@' + rv.user, rX, trackY + laneH * 0.9 - s * 1.95, H * 0.02, '#7FD3FF'); }
+    else txt(rX >= W ? `@${rv.user} va ${Math.round(S.rd - S.d)} m adelante ▶` : `◀ @${rv.user} va ${Math.round(S.d - S.rd)} m atrás`, W / 2, trackY - H * 0.045, H * 0.022, '#7FD3FF');
+    runner(px(S.d), trackY + laneH * 1.9, s, S.ph, '#F2741E', '#F0C29A', S.t > 0 || S.v > 0); txt('TÚ', px(S.d), trackY + laneH * 1.9 - s * 1.95, H * 0.024, '#FFD23F');
+    // 📊 who leads: a bar with two dots
+    { const bx = W * 0.08, bw = W * 0.84, by = H * 0.115; x.fillStyle = 'rgba(26,10,16,.55)'; x.fillRect(bx, by - dpr * 3, bw, dpr * 6);
+      for (const [m, col] of [[S.rd, '#2F7BE0'], [S.d, '#F2741E']]) { x.fillStyle = '#1A0A10'; x.beginPath(); x.arc(bx + bw * Math.min(1, m / 100), by, dpr * 9, 0, 7); x.fill(); x.fillStyle = col; x.beginPath(); x.arc(bx + bw * Math.min(1, m / 100), by, dpr * 6.5, 0, 7); x.fill(); }
+      txt('🏁', bx + bw + W * 0.03, by, H * 0.022); }
+    txt(`${(S.v * 3.6).toFixed(0)} km/h`, W / 2, H * 0.17, H * 0.034, S.v > 8 ? '#FFD23F' : '#fff');
+    // 👆 the two buttons: the one you must tap next glows
+    const bh = H * 0.2, by0 = H - bh - H * 0.03;
+    for (const [k, bx, lab] of [['L', W * 0.04, '◀ IZQ'], ['R', W * 0.52, 'DER ▶']]) { const want = S.t > 0 && !S.myT && S.last !== k, pr = S.press[k] > 0;
+      x.fillStyle = '#1A0A10'; x.beginPath(); x.roundRect ? x.roundRect(bx, by0 + (pr ? dpr * 4 : 0), W * 0.44, bh, W * 0.04) : x.rect(bx, by0, W * 0.44, bh); x.fill();
+      x.fillStyle = pr ? '#FFB01F' : want ? '#FFD23F' : '#C9CDD6'; x.beginPath(); x.roundRect ? x.roundRect(bx + dpr * 4, by0 + dpr * 4 + (pr ? dpr * 4 : 0), W * 0.44 - dpr * 8, bh - dpr * 12, W * 0.035) : x.rect(bx, by0, W * 0.44, bh); x.fill();
+      x.font = `900 ${Math.round(bh * 0.24)}px "Arial Black", sans-serif`; x.fillStyle = '#1A0A10'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(lab, bx + W * 0.22, by0 + bh * 0.47 + (pr ? dpr * 4 : 0)); }
+    if (S.warn > 0) txt('¡ALTERNA! ◀ ▶', W / 2, by0 - H * 0.05, H * 0.04, '#FF5A5A');
+    if (S.t < 0) { const n = Math.ceil(-S.t); txt(String(n), W / 2, H * 0.3, H * 0.12, n === 1 ? '#FFD23F' : '#FF5A5A');
+      txt(`🏃 Sprint final contra @${rv.user}`, W / 2, H * 0.62, H * 0.03, '#fff'); txt('Toca IZQ y DER, uno y uno, ¡rápido!', W / 2, H * 0.67, H * 0.026, '#FFD23F'); }
+    else if (S.t < 0.7) txt('¡YA!', W / 2, H * 0.3, H * 0.12, '#7CFF6A');
+    if (S.myT) txt(S.rT && S.rT < S.myT ? `😮 ${S.myT.toFixed(2)} s` : `🏆 ${S.myT.toFixed(2)} s`, W / 2, H * 0.3, H * 0.07, S.rT && S.rT < S.myT ? '#fff' : '#FFD23F');
+    box.querySelector('.mS').textContent = `📏 ${Math.max(0, Math.ceil(100 - S.d))} m`; box.querySelector('.mT').textContent = `⏱ ${Math.max(0, S.myT || S.t).toFixed(1)}`;
     raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
-  if (location.hash === '#tramodemo' || location.hash === '#commdemo') window.__mini = S;
+  if (location.hash === '#tramodemo' || location.hash === '#commdemo') { window.__mini = S; window.__tap = tap; }
 }
 if (location.hash === '#tramodemo' || location.hash === '#commdemo') { window.__miniOpen = miniOpen; window.__prog = (P) => progSet(P); }
 
@@ -7198,10 +7243,23 @@ function rideSet(g, id) {
     R.traverse((m) => (m.userData.runner = g)); g.add(R); rides[id] = R; }
   R.visible = !u.far; u.ride = R;
 }
+if (location.hash === '#ridedemo') { window.__sel = (u) => select(u); window.__spd = () => { const g = live && live.g, r = g && g.userData.r; return r && { u: r.user, kmh: kmhAt(r, live.tSim), lag: nowMin() - live.tSim, m: [g.position.x / M_U, g.position.y / M_U, g.position.z / M_U], spf: SPF, sv: street.grp.visible, md: mode, fast: runners.filter((q) => kmhAt(q.userData.r) >= 110).map((q) => q.userData.r.user).slice(0, 3) }; }; }
 if (location.hash === '#ridedemo') window.__ride = () => { const X = [0, 1, 1.25, 1.5, 2, 2.5, 3, 3.5]; let i = 0;   // (test: every speed on the runners near the camera)
   for (const g of runners) { const r = g.userData.r; if (!r.segs) continue; const t = nowMin(), x = X[i++ % X.length]; r.segs = r.segs.filter((q) => q[1] <= t - 240).concat(x ? [x === 1 ? [t - 240, t + 600] : [t - 240, t + 600, x]] : [[t - 243, t - 242]]); g.userData.rideN = 0; }
   try { PISTA.key = ''; } catch (e) {} return RIDE_BY_KMH; };
   window.__rideInfo = (u) => { const g = runners.find((x) => x.userData.r.user === u), d = g && g.userData; return d && { id: d.rideId, v: d.rideV, far: d.far, imp: d.imp, sc: g.scale.x, live: live && live.tSim, now: nowMin(), segs: d.r.segs.slice(-2), vis: d.ride && d.ride.visible, gvis: g.visible, lifted: d.lifted, dp0: d.p0 && g.position.distanceTo(d.p0) / g.scale.x, cam: camera.position.distanceTo(g.position) / g.scale.x, kids: g.children.filter((c) => c.visible).length }; };
+// 💨 SENSACIÓN DE VELOCIDAD (creator: «que en el carro se sienta más veloz y que sí corra lo que prometemos»): they already move at their real
+// speed (measured: a 120 km/h runner covers ~34 m/s), but a chase camera glued to them hides it. Watching someone fast up close:
+// the lens opens a little (things rush past the edges), white speed streaks come in from the sides, and at sprint speed a light rumble.
+const SPF = { k: 0, fov: 40, at: 0, kmh: 0 };
+function speedFeel() {
+  const g = mode === 'run' && live && live.g, r = g && g.userData.r, near = g && street.grp.visible;
+  const now = performance.now(); if (r && now - SPF.at > 250) { SPF.at = now; SPF.kmh = kmhAt(r, live.tSim); }
+  const want = near && r ? THREE.MathUtils.clamp((SPF.kmh - 45) / 75, 0, 1) : 0; SPF.k += (want - SPF.k) * 0.04;
+  const fov = 40 + 16 * SPF.k; if (Math.abs(fov - camera.fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  let el = document.getElementById('speedFx'); if (!el) { el = document.createElement('div'); el.id = 'speedFx'; el.innerHTML = '<i></i><i></i>'; document.body.appendChild(el); }
+  el.style.opacity = (SPF.k < 0.02 ? 0 : 0.25 + 0.75 * SPF.k).toFixed(2); el.classList.toggle('max', SPF.k > 0.75);
+}
 function rideTick(g, u, t) {
   if (u.rideN === undefined) u.rideN = Math.floor(u.phase * 5);
   if (++u.rideN % 20 === 1) {                                      // ~3 times a second is plenty: speeds change by the minute

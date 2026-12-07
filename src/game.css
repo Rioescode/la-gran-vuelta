@@ -448,7 +448,7 @@
   .lbl.ccl:hover { transform:scale(1.08); }
   .lbl.fant { background:rgba(230,236,255,.92); border-style:dashed; border-color:#4A3A8A; color:#2A1A5A; font:900 12px "Arial Black", sans-serif; }
   #sandFx { position:fixed; inset:0; z-index:4; pointer-events:none; opacity:0; transition:opacity 1.5s;
-    background:repeating-linear-gradient(100deg, rgba(222,170,100,0) 0 38px, rgba(222,170,100,.28) 38px 44px), radial-gradient(ellipse at 50% 60%, rgba(230,180,110,.15), rgba(190,130,60,.55));
+    background:repeating-linear-gradient(100deg, rgba(222,170,100,0) 0 38px, rgba(222,170,100,.2) 38px 44px), radial-gradient(ellipse at 50% 60%, rgba(230,180,110,0) 35%, rgba(190,130,60,.42));
     background-size:420px 100%, 100% 100%; animation:sand 0.9s linear infinite; }
   body.sand #sandFx { opacity:1; }
   @keyframes sand { from { background-position:0 0, 0 0; } to { background-position:-420px 0, 0 0; } }
@@ -1228,3 +1228,12 @@ body.flatOn #flatUI { display:flex; }
 body.flat3d.m-space:not(.intro):not(.directo) #flatBack { display:block; }
 body.cardOpen #flatUI, body.cardOpen #flatBack, body:has(.pmodal[style*="grid"]) #flatUI, body:has(.pmodal[style*="grid"]) #flatBack { display:none !important; }
 @media (max-width: 760px) { #flatUI { top:auto; bottom:162px; left:10px; width:180px; flex-direction:row; flex-wrap:wrap-reverse; } #flatUI button { min-width:38px; height:38px; font-size:15px; } #flatBack { top:auto; bottom:162px; left:10px; } }
+/* 💨 speed streaks in CORRER when the runner you watch goes fast (speedFeel) */
+#speedFx { position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0; transition:opacity .4s; overflow:hidden;
+  -webkit-mask:radial-gradient(ellipse 46% 40% at 50% 58%, transparent 72%, #000 115%); mask:radial-gradient(ellipse 46% 40% at 50% 58%, transparent 72%, #000 115%); }
+#speedFx i { position:absolute; inset:-30%; background:repeating-conic-gradient(from 0deg at 50% 54%, rgba(255,255,255,0) 0deg 5deg, rgba(255,255,255,.42) 5deg 5.5deg, rgba(255,255,255,0) 5.5deg 11deg); animation:spdA .18s steps(3) infinite; }
+#speedFx i + i { background:repeating-conic-gradient(from 3deg at 50% 54%, rgba(255,255,255,0) 0deg 7deg, rgba(255,255,255,.35) 7deg 7.4deg, rgba(255,255,255,0) 7.4deg 13deg); animation:spdB .24s steps(4) infinite; }
+@keyframes spdA { 0% { transform:rotate(0deg) scale(1); } 50% { transform:rotate(2.2deg) scale(1.04); } 100% { transform:rotate(-1.4deg) scale(1.02); } }
+@keyframes spdB { 0% { transform:rotate(1deg) scale(1.02); } 50% { transform:rotate(-2deg) scale(1); } 100% { transform:rotate(3deg) scale(1.05); } }
+#speedFx.max { animation:spdShake .12s steps(2) infinite; } @keyframes spdShake { 0% { transform:translate(0,0); } 50% { transform:translate(1px,-1px); } 100% { transform:translate(-1px,1px); } }
+
