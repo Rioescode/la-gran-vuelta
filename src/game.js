@@ -2780,6 +2780,31 @@ async function openTramo() {
 // buildings in a city, dirt and cacti in the desert, wood by the beach, a bridge over the sea) — your real runner seen
 // from behind, and cones, puddles, hurdles, cans and water bottles as 3D objects. One WebGL canvas, built once and reused.
 var T3 = null;
+// 🏁 CIRCUITO (creator, 2026-12-07: «haz la carrera como las carreras reales: curvas, rectas»): the track bends in the shader
+// (curves left/right and hills ahead of you), the same circuit for everyone each day. Only the look changes: lanes,
+// obstacles and the server's checks stay exactly the same, so the race is still fair.
+const T3BEND = { value: new THREE.Vector3(0, 0, 10) };
+function t3BendMat(m) { if (!m || !m.isMaterial || m.isShaderMaterial || m.userData.bend) return; m.userData.bend = true; const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r); sh.uniforms.uBend = T3BEND;
+    sh.vertexShader = 'uniform vec3 uBend;\n' + sh.vertexShader.replace('#include <project_vertex>', THREE.ShaderChunk.project_vertex)
+      .replace('gl_Position = projectionMatrix * mvPosition;', '{ float bz = max(0.0, -mvPosition.z - uBend.z); mvPosition.x += uBend.x * bz * bz; mvPosition.y += uBend.y * bz * bz; }\n\tgl_Position = projectionMatrix * mvPosition;'); };
+  const key = 'lgvbend' + (prev ? String(prev).length : 0); m.customProgramCacheKey = () => key; m.needsUpdate = true; }
+const t3BendAll = (o) => o.traverse((q) => (Array.isArray(q.material) ? q.material : [q.material]).forEach(t3BendMat));
+const t3Proj = (v, cam) => { v.applyMatrix4(cam.matrixWorldInverse); const B = T3BEND.value, bz = Math.max(0, -v.z - B.z); v.x += B.x * bz * bz; v.y += B.y * bz * bz; return v.applyMatrix4(cam.projectionMatrix); };
+// the day's circuit: a closed loop (like a real race track) of 1 km; k = how much it turns at each point (+ = left)
+function lgvCircuit(seed) {
+  const R = seeded('lgv-circuito-' + seed), n = 7 + Math.floor(R() * 3), cp = [];
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (R() - 0.5) * 0.45, rr = 0.5 + R() * 0.5; cp.push(new THREE.Vector3(Math.cos(a) * rr * 1.45, 0, Math.sin(a) * rr)); }
+  const N = 400, L = 1000, P = new THREE.CatmullRomCurve3(cp, true, 'centripetal').getSpacedPoints(N), hd = [], k = new Float32Array(N);
+  for (let i = 0; i < N; i++) hd.push(Math.atan2(P[i + 1].z - P[i].z, P[i + 1].x - P[i].x));
+  const raw = hd.map((h, i) => { let a = hd[(i + 1) % N] - h; while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a / (L / N); });
+  for (let i = 0; i < N; i++) { let t = 0; for (let j = -4; j <= 4; j++) t += raw[(i + j + N) % N]; k[i] = t / 9; }
+  const turn = raw.reduce((a, b) => a + b, 0) < 0 ? -1 : 1;                       // (drawn so it always goes round the same way)
+  for (let i = 0; i < N; i++) k[i] *= turn;
+  const xs = P.map((q) => q.x), zs = P.map((q) => q.z * turn), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), sc = 1 / Math.max(x1 - x0, z1 - z0);
+  return { N, L, k, pts: P.slice(0, N).map((q) => [(q.x - (x0 + x1) / 2) * sc, (q.z * turn - (z0 + z1) / 2) * sc]), p1: R() * 6.28, p2: R() * 6.28 };
+}
+const circK = (C, m) => C.k[Math.floor((((m % C.L) + C.L) % C.L) / C.L * C.N) % C.N];
 function tramoBuild(boxEl) {
   const box = boxEl || document.getElementById('tramo');
   const ren = new THREE.WebGLRenderer({ antialias: true });
@@ -2795,14 +2820,15 @@ function tramoBuild(boxEl) {
   sc.add(new THREE.Mesh(new THREE.SphereGeometry(320, 24, 12), skyMat));
   sc.add(new THREE.AmbientLight(0xFFFFFF, 2.0)); const sun = new THREE.DirectionalLight(0xFFF6E8, 1.2); sun.position.set(-6, 14, 9); sc.add(sun);
   const cube = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.SphereGeometry(1, 14, 10), flat = new THREE.PlaneGeometry(1, 1);
+  const flatL = new THREE.PlaneGeometry(1, 1, 1, 240), cubeL = new THREE.BoxGeometry(1, 1, 1, 1, 1, 240);   // (long pieces need many steps to bend in the curves)
   const LEN = 700, Z0 = 30;                                          // everything spans z = +30 (behind the camera) to -670
-  const ground = (col, w, x, y) => { const m = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ color: col })); m.rotation.x = -Math.PI / 2; m.scale.set(w, LEN, 1); m.position.set(x, y, Z0 - LEN / 2); sc.add(m); return m; };
+  const ground = (col, w, x, y) => { const m = new THREE.Mesh(flatL, new THREE.MeshBasicMaterial({ color: col })); m.rotation.x = -Math.PI / 2; m.scale.set(w, LEN, 1); m.position.set(x, y, Z0 - LEN / 2); sc.add(m); return m; };
   const land = ground(0x86C95A, 1400, 0, -0.03);
   const track = ground(0xF2654A, 12, 0, 0);                         // 🛣️ 5 lanes of 2.2 m (lanes 2 and 4 a darker tone)
   const lane = ground(0xE95A40, 2.2, -2.2, 0.004); lane.material.polygonOffset = true; lane.material.polygonOffsetFactor = -1;
-  const lane2 = new THREE.Mesh(flat, lane.material); lane2.rotation.x = -Math.PI / 2; lane2.scale.set(2.2, LEN, 1); lane2.position.set(2.2, 0.004, Z0 - LEN / 2); sc.add(lane2);
-  const deck = new THREE.Mesh(cube, toon(0xC4C8D2)); deck.scale.set(15.4, 1.2, LEN); deck.position.set(0, -0.62, Z0 - LEN / 2); sc.add(deck);
-  for (const y of [0.55, 1.0]) for (const sx of [-1, 1]) { const m = new THREE.Mesh(cube, toon(0xffffff)); m.scale.set(0.08, 0.08, LEN); m.position.set(sx * 7.4, y, Z0 - LEN / 2); sc.add(m); }   // fence rails
+  const lane2 = new THREE.Mesh(flatL, lane.material); lane2.rotation.x = -Math.PI / 2; lane2.scale.set(2.2, LEN, 1); lane2.position.set(2.2, 0.004, Z0 - LEN / 2); sc.add(lane2);
+  const deck = new THREE.Mesh(cubeL, toon(0xC4C8D2)); deck.scale.set(15.4, 1.2, LEN); deck.position.set(0, -0.62, Z0 - LEN / 2); sc.add(deck);
+  for (const y of [0.55, 1.0]) for (const sx of [-1, 1]) { const m = new THREE.Mesh(cubeL, toon(0xffffff)); m.scale.set(0.08, 0.08, LEN); m.position.set(sx * 7.4, y, Z0 - LEN / 2); sc.add(m); }   // fence rails
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; sc.add(m); return m; };
   const banTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
     x.fillStyle = '#F2741E'; x.fillRect(0, 0, 512, 96); x.fillStyle = '#1A0A10'; x.fillRect(0, 0, 512, 7); x.fillRect(0, 89, 512, 7);
@@ -3007,10 +3033,21 @@ function tramoWorld(r, special, TT) {
       T.sc.add(g); T.signs.push({ g, tex, mat, board, sx: i % 2 ? 1 : -1, ph: Math.random() * 6 }); } }
   T.frame = (G) => tramoFrame(T, G);
   T.head = () => { t3V.set(T.runner.position.x, T.runner.position.y + 2.5, 0).project(T.cam); return { x: (t3V.x + 1) / 2, y: (1 - t3V.y) / 2 }; };
+  t3BendAll(T.sc);
   return T;
 }
 function tramoFrame(T, G) {
   const d = G.dist, P = T.P, sea = T.look === 'puente', now = performance.now() / 1000;
+  { const C = G.course, dt = Math.min(0.05, now - (T.cT || now)); T.cT = now;      // 🏁 the circuit: how the track bends ahead of you
+    if ((T.bf = (T.bf || 0) + 1) % 30 === 1) t3BendAll(T.sc);
+    if (C) { const tx = Math.max(-0.0036, Math.min(0.0036, -circK(C, (d || 0) + 30) * 0.16)), ty = (Math.sin((d || 0) / 70 + C.p1) * 0.6 + Math.sin((d || 0) / 29 + C.p2) * 0.4) * 0.00032;
+      G.bx = (G.bx || 0) + (tx - (G.bx || 0)) * Math.min(1, dt * 2.5); G.by = (G.by || 0) + (ty - (G.by || 0)) * Math.min(1, dt * 2);
+      T3BEND.value.set(G.bx, G.by, T.H > T.W ? 10 : 8);
+      const k = circK(C, (d || 0) + 45), st = k > 0.009 ? 'L' : k < -0.009 ? 'R' : 'S';
+      if (G.t > 0 && !G.done && st !== G.cSt) { if (G.cSt !== undefined) G.pops.push(st === 'L' ? { txt: '↰ CURVA A LA IZQUIERDA', col: '#FFE36B', t: 1.3 } : st === 'R' ? { txt: '↱ CURVA A LA DERECHA', col: '#FFE36B', t: 1.3 } : { txt: '⬆️ ¡RECTA!', col: '#7CFF6A', t: 1 }); G.cSt = st; }
+      if (G.t < 0) G.cSt = st;
+      circMap(C, d || 0); }
+    else T3BEND.value.set(0, 0, 10); }
   const roll = (S, L, i) => { const m = (((i * S - d) % L) + L) % L; return 30 - m; };          // a slot that comes towards the camera as you run
   let n = 0;
   for (const x of [-3.3, -1.1, 1.1, 3.3]) for (let i = 0; i < 100; i++) t3Put(P.dash, n++, x, 0.012, roll(4, 400, i), 0.12, 0.02, 2);
@@ -3090,14 +3127,14 @@ function tramoFrame(T, G) {
   const seen = new Set();
   for (const it of G.items) {
     if ((it.done && T3PICK.has(it.type)) || it.d > 190) continue;
-    let m = T.items.get(it); if (!m) { m = T.mk(it.type, it); T.items.set(it, m); }
+    let m = T.items.get(it); if (!m) { m = T.mk(it.type, it); t3BendAll(m); T.items.set(it, m); }
     seen.add(it); const x = (it.lane - 2) * 2.2, z = -it.d;
     if (T3PICK.has(it.type)) { m.position.set(x, (it.type === 'can' || it.type === 'water' ? 0.95 : 1.25) + Math.sin(now * 5 + it.d) * 0.12, z); m.rotation.y = now * 3; }
     else { m.position.set(x, 0, z); m.rotation.set(0, 0, 0);
       if (it.type === 'dog') { const U = m.userData, ph = now * (it.hit ? 22 : 15); m.rotation.y = it.dir > 0 ? 0 : Math.PI; m.position.y = Math.abs(Math.sin(ph)) * 0.16;
         U.body.rotation.z = Math.sin(ph) * 0.12; U.legs.forEach((l, j) => (l.rotation.z = Math.sin(ph + (j < 2 ? 0 : Math.PI) + (j % 2) * 0.5) * 0.85));
         U.tail.rotation.z = 0.6 + Math.sin(now * 24) * 0.55; U.ears.forEach((e, j) => (e.rotation.z = -0.3 + Math.sin(ph + j) * 0.45)); U.head.rotation.z = it.bark > 0.8 ? 0.25 : Math.sin(ph * 0.5) * 0.08;
-        U.tongue.scale.y = 0.12 + Math.abs(Math.sin(ph)) * 0.06; t3V.set(x, 2.0, z).project(T.cam); it.sx = (t3V.x + 1) / 2; it.sy = (1 - t3V.y) / 2; }
+        U.tongue.scale.y = 0.12 + Math.abs(Math.sin(ph)) * 0.06; t3Proj(t3V.set(x, 2.0, z), T.cam); it.sx = (t3V.x + 1) / 2; it.sy = (1 - t3V.y) / 2; }
       if (it.fly) { const t = now - it.ft; m.position.x += it.fx * t * 3; m.position.y = Math.max(0, 7 * t - 14 * t * t); m.rotation.z = t * it.fx * 9; m.rotation.x = -t * 6; }  // 💥 sent flying
       else if (it.hit && it.type !== 'dog') { m.rotation.z = 0.4; m.rotation.x = -0.3; } }
   }
@@ -3113,17 +3150,18 @@ function tramoFrame(T, G) {
   T.bubble.visible = !!G.shield; T.bubble.position.set(x, g.position.y + 1.05, 0); T.bubble.scale.setScalar(1.35 + Math.sin(now * 6) * 0.04);
   for (const q of T.rivals) { const rz = -(q.d0 + q.v * Math.max(0, G.t) - d); q.z = rz; q.g.visible = rz < 8 && rz > -170;
     if (q.g.visible) { q.g.position.set(q.x, 0, rz); t3Stride(q.g, q.d0 + q.v * G.t, false); } }
-  g.rotation.z = G.stumble > 0 ? Math.sin(G.stumble * 18) * 0.25 : 0; g.rotation.x = G.stumble > 0 ? 0.25 : G.rocket > 0 ? -0.3 : -0.08;
+  g.rotation.z = G.stumble > 0 ? Math.sin(G.stumble * 18) * 0.25 : -(G.bx || 0) * 60;   // (leans into the curve) g.rotation.x = G.stumble > 0 ? 0.25 : G.rocket > 0 ? -0.3 : -0.08;
   // camera: behind and above, following the lane a little
   const sp = Math.max(0, (G.speed || 15) - 15), sh = Math.max(0, G.shake || 0), jx = (Math.random() - 0.5) * sh * 0.9, jy = (Math.random() - 0.5) * sh * 0.6;
   if (T.camFn) T.camFn(T, now); else {
   const fov = (T.H > T.W ? 72 : 56) + sp * 0.55; if (Math.abs(T.cam.fov - fov) > 0.05) { T.cam.fov = fov; T.cam.updateProjectionMatrix(); }   // faster = wider view
   const tilt = (G.lane - G.lx) * 0.06;                                                  // leans into a lane change
   T.cam.position.set(x * 0.6 + jx, (T.H > T.W ? 5.0 : 3.9) + jy, T.H > T.W ? 9.0 : 7.0);
-  T.cam.lookAt(x * 0.8 + jx * 0.5, 1.1, -12); T.cam.rotation.z += tilt; }
-  for (const q of T.rivals) if (q.g.visible) { t3V.set(q.x, 2.7, q.z).project(T.cam); q.sx = (t3V.x + 1) / 2; q.sy = (1 - t3V.y) / 2; }
+  T.cam.lookAt(x * 0.8 + jx * 0.5, 1.1, -12); T.cam.rotation.z += tilt - (G.bx || 0) * 16; }   // (leans into the curves)
+  T.cam.updateMatrixWorld();
+  for (const q of T.rivals) if (q.g.visible) { t3Proj(t3V.set(q.x, 2.7, q.z), T.cam); q.sx = (t3V.x + 1) / 2; q.sy = (1 - t3V.y) / 2; }
   for (const k of Object.keys(T.ghosts)) T.ghosts[k].visible = false;
-  for (const k of Object.keys(G.ghosts || {})) { const gh = G.ghosts[k]; if (!gh) continue; const m = T.ghosts[k] || (T.ghosts[k] = T.newGhost(gh.col || 0xffffff)); m.visible = false; gh.show = false;
+  for (const k of Object.keys(G.ghosts || {})) { const gh = G.ghosts[k]; if (!gh) continue; const m = T.ghosts[k] || (T.ghosts[k] = T.newGhost(gh.col || 0xffffff)); if (!m.userData.bent) { m.userData.bent = 1; t3BendAll(m); } m.visible = false; gh.show = false;
     if (!gh || G.t < 0) continue;
     const f = G.t * 10, i = Math.min(gh.n - 1, Math.floor(f)), j = Math.min(gh.n - 1, i + 1), z = -(gh.dist[i] + (gh.dist[j] - gh.dist[i]) * (f - i) - d);
     if (z > 1.5 || z < -160) continue;   // (behind you it would block the view)
@@ -3134,7 +3172,7 @@ function tramoFrame(T, G) {
     if (U.body) t3Stride(U.body, gh.dist[i] * 1.6 + now * 0.5, air);
     if (U.halo) { U.halo.material.opacity = 0.35 + 0.25 * pul; U.halo.scale.set(3 + 0.3 * pul, 3.75 + 0.35 * pul, 1); }
     (U.trail || []).forEach((s, q) => { s.position.x = Math.sin(now * 4 + q * 0.9) * 0.18; s.material.opacity = (0.3 - q * 0.065) * (0.8 + 0.2 * pul); });
-    t3V.set(m.position.x, m.position.y + 2.7, z).project(T.cam); gh.sx = (t3V.x + 1) / 2; gh.sy = (1 - t3V.y) / 2; }
+    t3Proj(t3V.set(m.position.x, m.position.y + 2.7, z), T.cam); gh.sx = (t3V.x + 1) / 2; gh.sy = (1 - t3V.y) / 2; }
   // 👻 bunched up (with you or with each other) the ghosts fade out so you can see the track; apart they're back to normal
   { const vis = Object.keys(G.ghosts || {}).filter((k) => G.ghosts[k] && G.ghosts[k].show).map((k) => [G.ghosts[k], T.ghosts[k]]);
     for (const [gh, m] of vis) { let dd = Math.hypot(m.position.x - x, m.position.z);
@@ -3372,6 +3410,7 @@ function runTramo(r, id, left) {
   if (race) { G.theme = raceTheme(); G.special = G.theme.sp || ''; }   // 🎨 the theme of the day (same for everybody)
   const duel = !race && r.user === me ? duelGet() : null;
   if (duel && duel.user !== r.user) rpc('lgv_duel', { p_id: duel.id }).then((d) => { if (d && d.ghost) G.ghosts.duel = ghostOf(d.ghost, d.minutes, `⚔️ @${d.username} · ${d.minutes} min`, d.username); }).catch(() => {});
+  G.course = lgvCircuit(cdmxDay(nowMin()));                         // 🏁 today's circuit (the same for everyone)
   if (TEST && race) window.__G = G;                                   // (#tramotest: to inspect the race)
   if (id === 'demo') { window.__G = G; if (window.__SP !== undefined) G.special = window.__SP; }                                  // (demo only: to inspect the stretch)
   // 👻 ghosts: 2 letters per 0.1 s (lane+jump, speed) → replayed next to you
@@ -3458,7 +3497,7 @@ function runTramo(r, id, left) {
     for (const it of G.items) {
       it.d -= G.speed * dt;
       if (it.type === 'dog') {
-        if (it.chase && !it.hit && it.d < 60 && it.d > 6) { const to = Math.sign(G.lx - it.lane); if (to) it.dir = to; }   // 🐕 this one comes after you
+        if (it.chase && !it.hit && it.d < 60 && it.d > 18) { const to = Math.sign(G.lx - it.lane); if (to) it.dir = to; }   // 🐕 this one comes after you
         it.lane += it.dir * dt * (it.hit ? 4 : it.chase ? 1.5 : it.boss ? 0.9 : 1.15);
         if (!it.hit && (it.lane < -0.3 || it.lane > 4.3)) { it.dir *= -1; it.lane = Math.max(-0.3, Math.min(4.3, it.lane)); }
         if (!it.barked && it.d < 45) { it.barked = true; it.bark = 1.2; SND.woof(); }
@@ -3467,7 +3506,10 @@ function runTramo(r, id, left) {
       // (creator, 2026-12-06: «a la par hay un obstáculo y siempre se tropieza»): when you already swiped away from it, what counts is the
       // lane you are going to, not where the runner still is mid-slide; a late dodge is a dodge
       const px = Math.abs(G.lane - G.lx) > 0.02 && Math.abs(G.lane - it.lane) >= (it.type === 'big' ? 1.0 : 0.6) && !T3PICK.has(it.type) ? G.lane : G.lx;
-      if (it.done || it.d > (it.boss ? 1.8 : 0.9) || it.d < (it.boss ? -1.4 : -0.6) || Math.abs(px - it.lane) > (it.type === 'big' || it.boss ? 1.0 : 0.42)) continue;
+      // (creator, 2026-12-07: «me tropiezo con el agua y las vallas aunque voy en la línea correcta»): obstacles only hit you when you are
+      // really in their lane (smaller box than the drawing); pickups keep the generous box so they are easy to grab
+      const hitR = T3PICK.has(it.type) ? 0.42 : it.type === 'big' ? 0.85 : it.boss ? 0.8 : it.type === 'dog' ? 0.3 : 0.32;
+      if (it.done || it.d > (it.boss ? 1.4 : T3PICK.has(it.type) ? 0.9 : 0.6) || it.d < (it.boss ? -1.0 : T3PICK.has(it.type) ? -0.6 : -0.35) || Math.abs(px - it.lane) > hitR) continue;
       it.done = true;
       FX.burst(it, G); if (it.type === 'can') { G.cans++; pick(9, '⚡'); SND.bling(); }
       else if (it.type === 'water') { pick(4, '💧'); SND.water(); }
@@ -6707,4 +6749,19 @@ async function commIdeas(b) {
       <div><div class="itext">${escH(i.text)}</div><div class="imeta">@${escH(i.username)}${ST[i.status] ? ' · ' + ST[i.status] : ''}${i.mine ? ' · 🧡 votaste' : ''}</div></div></div>`).join('');
   list.querySelectorAll('[data-iv]').forEach((x) => (x.onclick = async () => { x.disabled = true;
     try { const j = await rpc('lgv_idea_vote', { p_token: token, p_idea: +x.dataset.iv }); toast(j && j.voted === false ? 'Quitaste tu voto' : '🧡 ¡Votaste!', 2000); } catch (e) { toast('⚠️ ' + e.message, 3500); } commIdeas(b); }));
+}
+
+// 🗺️ the circuit map in the corner: the shape of today's track and where you are (like in car races)
+function circMap(C, dist) {
+  let cv = document.getElementById('tramoMap'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'tramoMap'; cv.width = 192; cv.height = 192; document.getElementById('tramo').appendChild(cv); }
+  if ((circMap.n = (circMap.n || 0) + 1) % 4) return;
+  const x = cv.getContext('2d'), S = 192, pad = 26, P = C.pts, f = (((dist % C.L) + C.L) % C.L) / C.L, at = P[Math.floor(f * C.N) % C.N], X = (q) => S / 2 + q[0] * (S - pad * 2), Y = (q) => S / 2 - q[1] * (S - pad * 2);
+  x.clearRect(0, 0, S, S); x.lineJoin = x.lineCap = 'round';
+  x.beginPath(); P.forEach((q, i) => (i ? x.lineTo(X(q), Y(q)) : x.moveTo(X(q), Y(q)))); x.closePath();
+  x.strokeStyle = '#1A0A10'; x.lineWidth = 16; x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 9; x.stroke();
+  const s0 = P[0], s1 = P[2], ang = Math.atan2(Y(s1) - Y(s0), X(s1) - X(s0));               // 🏁 start / finish line
+  x.save(); x.translate(X(s0), Y(s0)); x.rotate(ang + Math.PI / 2); for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#fff' : '#1A0A10'; x.fillRect(-10 + i * 5, -4, 5, 4); x.fillStyle = i % 2 ? '#1A0A10' : '#fff'; x.fillRect(-10 + i * 5, 0, 5, 4); } x.restore();
+  x.beginPath(); x.arc(X(at), Y(at), 11, 0, Math.PI * 2); x.fillStyle = '#FF7A1A'; x.fill(); x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke();
+  x.font = '900 24px "Arial Black", sans-serif'; x.textAlign = 'center'; x.lineWidth = 6; x.strokeStyle = '#1A0A10'; const lap = 'VUELTA ' + (Math.floor(dist / C.L) + 1);
+  x.strokeText(lap, S / 2, S - 4); x.fillStyle = '#FFE36B'; x.fillText(lap, S / 2, S - 4);
 }

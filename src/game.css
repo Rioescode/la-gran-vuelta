@@ -1145,3 +1145,7 @@ body:has(.pmodal[style*="grid"]) #ideasTop, body:has(#tramoEnd[style*="grid"]) #
 /* the creator (2026-12-06): no "Así van los primeros" title on the track and no 👻 ATRAPADOS chip, so 💡 IDEAS sits under 🤝 COMUNIDAD with nothing behind it */
 #pista .phead { display:none !important; }
 #vNoche { display:none !important; }
+
+/* 🗺️ the circuit map, top right under the race buttons */
+#tramoMap { position:absolute; right:10px; top:66px; width:88px; height:88px; z-index:3; pointer-events:none; background:rgba(26,10,16,.35); border:3px solid #1A0A10; border-radius:16px; }
+#tramo:has(#tramoEnd[style*="grid"]) #tramoMap { display:none; }
