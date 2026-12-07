@@ -2767,7 +2767,7 @@ setInterval(() => {
 // The server sets every limit (3 a day, 30 min, cans), so playing with the page can't win more.
 var TR = { on: false };
 const TEST = location.hash === '#tramotest', TLEN = TEST ? 4 : 45;
-if (TEST || location.hash === '#tramodemo') window.__tramo = (u) => runTramo(RUN.find((x) => x.user === u) || RUN[0], 'demo', 0);   // (to try the look; the server never pays a demo)   // (#tramotest: a 4 s stretch to check the end screen; the server still wants 40 s)
+if (TEST || location.hash === '#tramodemo') { window.__tramo = (u) => runTramo(RUN.find((x) => x.user === u) || RUN[0], 'demo', 0); window.__race = (u) => runTramo(RUN.find((x) => x.user === u) || RUN[0], 'race', 0); window.__setT = (x) => { TORNEO = x; if (x) TORNEO._t = Date.now() / 1000; }; window.__raceShare = (...a) => raceShare(...a); }   // (to try the look; the server never pays a demo)   // (#tramotest: a 4 s stretch to check the end screen; the server still wants 40 s)
 async function openTramo() {
   const r = RUN.find((x) => x.user === me); if (!r) return;
   if (!isRunning(r)) return toast('🚶 Tu corredor va caminando: el premio solo cuenta con horas en el tanque. ¡Comenta para llenarlo!', 5500);
@@ -3364,6 +3364,7 @@ function runTramo(r, id, left) {
     combo: 0, mult: 1, best: 0, shake: 0, goldT: 10 + RND() * 22, gold: false, pops: [], rec: 'v5', recN: 0, ghosts: {}, stepD: 0, beepN: first ? 6 : 4, place: '',
     ease: 0, powers: 0, magnet: 0, shield: false, rocket: 0, passed: 0, first, special: dow === 'Sat' ? 'noche' : dow === 'Sun' ? 'lluvia' : '' };
   const race = id === 'race'; G.race = race;                       // 🏁 CARRERA DEL DÍA: the same stretch, against the best recordings of today
+  if (race) { G.theme = raceTheme(); G.special = G.theme.sp || ''; }   // 🎨 the theme of the day (same for everybody)
   const duel = !race && r.user === me ? duelGet() : null;
   if (duel && duel.user !== r.user) rpc('lgv_duel', { p_id: duel.id }).then((d) => { if (d && d.ghost) G.ghosts.duel = ghostOf(d.ghost, d.minutes, `⚔️ @${d.username} · ${d.minutes} min`, d.username); }).catch(() => {});
   if (TEST && race) window.__G = G;                                   // (#tramotest: to inspect the race)
@@ -3408,7 +3409,7 @@ function runTramo(r, id, left) {
   const spawn = () => {
     const lanes = [0, 1, 2, 3, 4].map((l) => [l, RND()]).sort((a, b) => a[1] - b[1]).map((q) => q[0]), k = RND(), D = 110;
     const pool = ['cone', 'puddle', 'hurdle', 'cone', 'puddle', 'hurdle'].concat(G.t > 8 ? ['dog'] : [], G.t > 14 ? ['big'] : [], G.t > 20 ? ['wall', 'wall'] : [],
-      G.special === 'lluvia' ? ['puddle', 'puddle', 'big'] : []);
+      G.special === 'lluvia' ? ['puddle', 'puddle', 'big'] : [], G.theme && G.theme.add ? G.theme.add(G.t) : []);
     const ob = (lane) => { const type = pool[Math.floor(RND() * pool.length)], f = RND();
       if (type === 'big') return { d: D, lane: Math.max(0.5, Math.min(3.5, lane + (f < 0.5 ? -0.5 : 0.5))), type };   // covers 2 lanes
       if (type === 'dog') { const dir = f < 0.5 ? 1 : -1; return { d: D, lane: dir > 0 ? -0.3 : 4.3, dir, type, fur: Math.floor(RND() * 4), chase: RND() < 0.4 }; }    // crosses the track (some chase you)
@@ -3452,7 +3453,10 @@ function runTramo(r, id, left) {
         if (!it.barked && it.d < 45) { it.barked = true; it.bark = 1.2; SND.woof(); }
         it.bark = Math.max(0, (it.bark || 0) - dt); }
       if (G.magnet > 0 && !it.done && T3PICK.has(it.type) && it.d < 30) it.lane += (G.lx - it.lane) * Math.min(1, dt * 7);   // 🧲 pulls them to you
-      if (it.done || it.d > 0.9 || it.d < -0.6 || Math.abs(G.lx - it.lane) > (it.type === 'big' ? 1.0 : 0.45)) continue;
+      // (creator, 2026-12-06: «a la par hay un obstáculo y siempre se tropieza»): when you already swiped away from it, what counts is the
+      // lane you are going to, not where the runner still is mid-slide; a late dodge is a dodge
+      const px = Math.abs(G.lane - G.lx) > 0.02 && Math.abs(G.lane - it.lane) >= (it.type === 'big' ? 1.0 : 0.6) && !T3PICK.has(it.type) ? G.lane : G.lx;
+      if (it.done || it.d > 0.9 || it.d < -0.6 || Math.abs(px - it.lane) > (it.type === 'big' ? 1.0 : 0.42)) continue;
       it.done = true;
       FX.burst(it, G); if (it.type === 'can') { G.cans++; pick(9, '⚡'); SND.bling(); }
       else if (it.type === 'water') { pick(4, '💧'); SND.water(); }
@@ -3493,7 +3497,7 @@ function runTramo(r, id, left) {
       const vs = [G.ghosts.duel && '⚔️ gánale a tu retador', G.ghosts.me && '👻 gánale a tu récord', G.ghosts.top && '👑 gánale al #1 de hoy'].filter(Boolean).join(' · ');
       const sub = (t, y, col) => { c.font = `900 ${Math.round(Math.min(W, H) * 0.035)}px "Arial Black", sans-serif`; c.lineWidth = 6; c.fillStyle = col; c.strokeText(t, W / 2, y, W - 20); c.fillText(t, W / 2, y, W - 20); };
       if (G.race) sub(`🏁 CARRERA DEL DÍA · ${Object.keys(G.ghosts).filter((k) => k[0] === 'r').length + 1} corredores`, H * 0.505 + Math.min(W, H) * 0.0, '#7CFF6A');
-      sub(G.special === 'noche' ? '🌙 Sábado: tramo nocturno' : G.special === 'lluvia' ? '🌧️ Domingo de lluvia: más charcos' : '🗓️ Desafío del día: la misma pista para todos', H * 0.555, '#FFE81F');
+      sub(G.theme ? G.theme.label : G.special === 'noche' ? '🌙 Sábado: tramo nocturno' : G.special === 'lluvia' ? '🌧️ Domingo de lluvia: más charcos' : '🗓️ Desafío del día: la misma pista para todos', H * 0.555, '#FFE81F');
       if (vs) sub(vs, H * 0.605, '#7FD3FF');
       if (G.first) { const ph = (-G.t) % 2, hx = W / 2 + Math.sin(performance.now() / 260) * Math.min(W, H) * 0.16;           // 🖐️ first time: how to play
         c.font = `${Math.round(Math.min(W, H) * 0.11)}px system-ui, sans-serif`; c.fillText(ph > 1 ? '👆' : '🖐️', ph > 1 ? W / 2 : hx, H * 0.8);
@@ -5096,10 +5100,27 @@ const trailMats = {}; const trailMat = (c) => trailMats[c] || (trailMats[c] = ne
 const flagTexs = {};
 function flagTex(cc) {
   if (flagTexs[cc]) return flagTexs[cc];
-  const c = document.createElement('canvas'); c.width = 128; c.height = 88; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 128, 88);
-  x.font = '76px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(flagOf(cc) || '🏳️', 64, 48);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (flagTexs[cc] = t);
+  // the emoji flag drawn big, then cut to its own edges so the cloth IS the flag (no white card around it)
+  const W = 160, H = 108, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = 220; const y = tmp.getContext('2d');
+  y.font = '160px sans-serif'; y.textAlign = 'center'; y.textBaseline = 'middle'; y.fillText(flagOf(cc) || '', 110, 118);
+  let x0 = 220, y0 = 220, x1 = -1, y1 = -1, sat = 0;
+  try { const d = y.getImageData(0, 0, 220, 220).data;
+    for (let j = 0; j < 220; j++) for (let i = 0; i < 220; i++) { const k = (j * 220 + i) * 4; if (d[k + 3] < 140) continue;
+      if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j;
+      if (Math.max(d[k], d[k + 1], d[k + 2]) - Math.min(d[k], d[k + 1], d[k + 2]) > 60) sat++; } } catch (e) {}
+  const bw = x1 - x0, bh = y1 - y0;
+  if (bw > 40 && bh > 25 && bw / bh < 2.2 && sat > 300) x.drawImage(tmp, x0 + 2, y0 + 2, bw - 4, bh - 4, 0, 0, W, H);   // a real colour flag
+  else { x.fillStyle = '#FFE36B'; x.fillRect(0, 0, W, H); x.fillStyle = '#1A0A10'; x.font = '900 64px "Arial Black", Arial, sans-serif';   // no flag emoji on this device: the country code
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(cc, W / 2, H / 2 + 4); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.repeat.x = -1; t.offset.x = 1;   // (reads right from behind, where the cameras look from)
+  return (flagTexs[cc] = t);
 }
+const FLAG_W = 0.9, FLAG_H = 0.6;
+// 🏳️ the cloth waves from the pole (the free end moves most); also used once when built, so a still runner shows a soft wave
+function flagWave(f, t) { const P = f.geometry.attributes.position, b = f.userData.base;
+  for (let i = 0; i < P.count; i++) { const u = Math.max(0, (-b[i * 3] - 0.03) / FLAG_W); P.setZ(i, Math.sin(u * 5.2 - t * 9) * 0.07 * u + u * u * 0.05); P.setY(i, b[i * 3 + 1] - u * u * 0.06); }
+  P.needsUpdate = true; f.geometry.computeVertexNormals(); }
 function applyLook(g) {
   const u = g && g.userData; if (!u || !u.r || u.ghost || !u.body) return;
   const L = lookOf(u.r.user); if (!L && !u.lookOn) return;
@@ -5146,8 +5167,13 @@ function applyLook(g) {
     tr.children.forEach((m, j) => m.position.set(0, 1.1 + Y, -0.5 - j * 0.35)); add(tr); u.trail = tr; }
   if (L.p && L.p !== 'nada' && petOk(u.r, L.p)) try { const pet = buildPet(L.p); pet.position.set(-1.05, Y, 0.2); add(pet); u.pet = pet; } catch (e) { console.error('mascota', e); }
   const cc = L.f ? ccOf(u.r.user) : null;
-  if (cc && cc !== 'XX') { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6), toon(0x8A8F99)); pole.position.set(-0.62, 1.65 + Y, -0.3); add(pole);
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42), new THREE.MeshBasicMaterial({ map: flagTex(cc), side: THREE.DoubleSide })); fl.position.set(-0.62 - 0.32, 2.3 + Y, -0.3); fl.rotation.y = 0.3; add(fl); }
+  u.flag = null;
+  if (cc && cc !== 'XX') { const fg = new THREE.Group(); fg.position.set(-0.42, Y, -0.62); fg.rotation.y = 0.75; add(fg);   // on a pole on the back, over the head, flying behind
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.6, 6), toon(0x8A8F99)); pole.position.y = 2.2; fg.add(pole);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), toon(0xFFD23F)); tip.position.y = 3.55; fg.add(tip);
+    const geo = new THREE.PlaneGeometry(FLAG_W, FLAG_H, 10, 2); geo.translate(-FLAG_W / 2 - 0.03, 0, 0);
+    const fl = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: flagTex(cc), side: THREE.DoubleSide })); fl.position.y = 3.5 - FLAG_H / 2 - 0.02;
+    fl.userData.base = Float32Array.from(geo.attributes.position.array); fg.add(fl); flagWave(fl, 0); u.flag = fl; }
   g.traverse((m) => (m.userData.runner = g));
 }
 const HEAD_COL = { gato: 0xF2A54A, perro: 0xC98F5A, rana: 0x6FD25A, panda: 0xFFFFFF, zorro: 0xF2741E, alien: 0x8BE06A, calabaza: 0xF28A1E, calavera: 0xF4F1E6, unicornio: 0xFFFFFF, dragon: 0x3EC46A,
@@ -5383,6 +5409,7 @@ renderer.setAnimationLoop(() => {
       if (!m.visible) return; const ph = (t * 1.6 + j / 3 + u.phase) % 1;
       m.position.set((j - 1) * 0.25, 0.15 + ph * 0.5, -0.5 - ph * 1.8); m.scale.setScalar(Math.max(0.01, 1 - ph)); });
     if (u.trail) lookTrail(u, t);
+    if (u.flag && !u.far) flagWave(u.flag, t * (u.running ? 1 : 0.35));
     if (u.pet) { u.pet.visible = !u.far; if (!u.far) { u.pet.position.y = FEET + Math.abs(Math.sin(t * sp * 0.6 + u.phase + 1)) * (u.running ? 0.3 : 0.08); const pd = u.pet.userData;
       if (pd.tail) pd.tail.rotation.y = Math.sin(t * 9) * 0.6; if (pd['w-1']) { pd['w-1'].rotation.z = 1.2 + Math.sin(t * 8) * 0.4; pd.w1.rotation.z = -1.2 - Math.sin(t * 8) * 0.4; } } }
     const imp = !!u.far && !u.ghost && !u.dream && g !== nocheGr && g.visible && g.parent === globe && Number.isFinite(g.position.x + g.position.y + g.position.z + g.scale.x);   // 🚀 far: into the shared batches (a runner with no valid spot stays out: in a batch it would smear across the screen)
@@ -5951,6 +5978,7 @@ async function raceEnd(r, G, close) {
     <div class="tb">${big}</div><p>en esta carrera · <b>${fmt(Math.round(m))} m</b> en 45 s</p>
     ${res ? `<p class="ts"><b>${res.new ? (res.rank <= 3 ? `${MEDAL3[res.rank - 1]} ¡Vas ${res.rank}º de hoy!` : `🏆 Vas ${res.rank}º de ${res.n} hoy`) : `Tu mejor de hoy sigue en ${fmt(Math.round(res.best))} m (${res.rank}º de ${res.n})`}</b></p>` : `<p class="ts">😕 ${escH(err || 'No se pudo guardar')}</p>`}
     <p class="ts">${G.hits ? `😣 Tropezaste ${G.hits} ${G.hits === 1 ? 'vez' : 'veces'}` : '🏆 ¡Sin tropezar!'} · 🔥 mejor combo: ${G.best}</p>
+    <div class="rTor">${torneoRaceLine()}</div>
     <button id="rAgain" class="ebtn big">🔁 CORRER OTRA VEZ</button>
     <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button id="rTable" class="ebtn">🏆 TABLA DE HOY</button><button id="rShare" class="ebtn">📸 PRESUMIR</button></div>
     <button id="rBack" class="ebtn">VOLVER A LA CARRERA</button></div>`;
@@ -5958,9 +5986,43 @@ async function raceEnd(r, G, close) {
   document.getElementById('rAgain').onclick = () => { close(); runTramo(r, 'race', 0); };
   document.getElementById('rTable').onclick = () => { close(); openRace(); };
   document.getElementById('rBack').onclick = () => { close(); select(r.user); };
-  document.getElementById('rShare').onclick = () => { const rk = res && res.rank, text = `🏁 Hice ${fmt(Math.round(res ? res.best : m))} m en la CARRERA DEL DÍA de La Gran Vuelta${rk ? ` y voy ${rk}º` : ''}. ¿Me ganas? https://lagranvuelta.com @lagranvuelta_`;
-    if (navigator.share) navigator.share({ text }).catch(() => {}); else navigator.clipboard.writeText(text).then(() => toast('📋 Copiado: pégalo en tu historia', 3500)).catch(() => {}); };
+  if (res && typeof TORNEO !== 'undefined' && TORNEO && tPhase() === 'juego' && TORNEO.me_in) loadTorneo().then(() => { const el = end.querySelector('.rTor'); if (el) el.innerHTML = torneoRaceLine(); });
+  end.querySelectorAll('[data-tor]').forEach((x) => (x.onclick = () => { close(); openComm('torneo'); }));
+  document.getElementById('rShare').onclick = () => raceShare(r, res ? res.best : m, res && res.rank, res && res.n);
 }
+// 🏆 your place in the tournament, for the race screens
+function torneoRaceLine() { const T = typeof TORNEO !== 'undefined' && TORNEO; if (!T) return ''; const ph = tPhase();
+  if (ph === 'ins') return '<button class="p6row tRace" data-tor="1"><i>🏆</i><span>TORNEO DEL PUENTE · ' + (T.me_in ? '✅ ya estás inscrito' : 'INSCRÍBETE') + '<small>se compite aquí, en la Carrera del Día · la inscripción cierra en ' + tLeft(T.reg_end - tNow()) + '</small></span></button>';
+  if (ph !== 'juego' || !T.me_in) return '';
+  const M = T.mine; return '<div class="p6row tRace" data-tor="1"><i>🏆</i><span>TORNEO: ' + (M ? 'vas <b>#' + M.rank + '</b> con ' + fmt(Math.round(M.best)) + ' m' : 'aún no corres') + '<small>'
+    + (M && M.next ? '📈 te faltan ' + fmt(Math.ceil(M.next - M.best + 1)) + ' m para el #' + (M.rank - 1) : M && M.rank === 1 ? '¡vas ganando!' : 'corre ahora: cuenta tu mejor') + ' · termina en ' + tLeft(T.end - tNow()) + '</small></span></div>'; }
+// 📸 a picture for your stories: your metres, your place and a challenge
+async function raceShare(r, m, rk, n) {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d'), F = (w, px) => `${w} ${px}px "Arial Black", Arial, sans-serif`;
+  const gr = x.createLinearGradient(0, 0, 0, 1920); gr.addColorStop(0, '#2B1260'); gr.addColorStop(1, '#E8743C'); x.fillStyle = gr; x.fillRect(0, 0, 1080, 1920);
+  for (let i = 0; i < 14; i++) for (let j = 0; j < 2; j++) { x.fillStyle = (i + j) % 2 ? '#1A0A10' : '#FFFFFF'; x.fillRect(i * 78, 1500 + j * 78, 78, 78); }   // 🏁 finish line
+  x.textAlign = 'center'; x.fillStyle = '#FFE36B'; x.font = F(900, 70); x.fillText('🏁 CARRERA DEL DÍA', 540, 230);
+  x.fillStyle = '#fff'; x.font = F(900, 54); x.fillText('@' + r.user, 540, 360, 980);
+  x.font = F(900, 250); x.lineWidth = 16; x.strokeStyle = '#1A0A10'; const big = fmt(Math.round(m)) + ' m'; x.strokeText(big, 540, 720, 1000); x.fillStyle = '#FFE36B'; x.fillText(big, 540, 720, 1000);
+  x.fillStyle = '#fff'; x.font = F(900, 60); x.fillText('en 45 segundos', 540, 820);
+  if (rk) { x.font = F(900, 96); x.fillText((rk <= 3 ? MEDAL3[rk - 1] + ' ' : '') + 'Voy ' + rk + 'º de hoy', 540, 1020, 1000); if (n) { x.font = F(700, 46); x.fillText('de ' + fmt(n) + ' corredores', 540, 1090); } }
+  const T = typeof TORNEO !== 'undefined' && TORNEO; if (T && T.me_in && T.mine && tPhase() !== 'ins') { x.fillStyle = '#FFE36B'; x.font = F(900, 54); x.fillText('🏆 Torneo del Puente: #' + T.mine.rank, 540, 1210, 1000); }
+  x.fillStyle = '#fff'; x.font = F(900, 80); x.fillText('¿Me ganas?', 540, 1360); x.font = F(900, 56); x.fillText('lagranvuelta.com', 540, 1440);
+  x.fillStyle = '#FFE36B'; x.font = F(900, 50); x.fillText('@lagranvuelta_', 540, 1780);
+  const blob = await new Promise((ok) => c.toBlob(ok, 'image/png')), file = new File([blob], 'carrera-del-dia.png', { type: 'image/png' }),
+    text = `🏁 Hice ${fmt(Math.round(m))} m en la CARRERA DEL DÍA de La Gran Vuelta${rk ? ` y voy ${rk}º` : ''}. ¿Me ganas? https://lagranvuelta.com @lagranvuelta_`;
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'carrera-del-dia.png'; document.body.appendChild(a); a.click(); a.remove();
+  toast('📸 Imagen guardada: súbela a tu historia', 4000); }
+// 🎨 the theme of the day: the same for everybody (from the date), it changes which obstacles come
+const RACE_THEMES = [
+  { k: 'normal', label: '🏁 Carrera del día: la misma pista para todos' },
+  { k: 'lluvia', sp: 'lluvia', label: '🌧️ Hoy: lluvia · muchos charcos' },
+  { k: 'noche', sp: 'noche', label: '🌙 Hoy: carrera de noche' },
+  { k: 'perros', label: '🐕 Hoy: ¡día de perros!', add: (t) => (t > 3 ? ['dog', 'dog', 'dog'] : []) },
+  { k: 'vallas', label: '🚧 Hoy: día de vallas · ¡a saltar!', add: (t) => ['hurdle', 'hurdle', 'hurdle'].concat(t > 10 ? ['wall'] : []) },
+  { k: 'conos', label: '🔶 Hoy: lluvia de conos · ¡zigzag!', add: () => ['cone', 'cone', 'cone', 'cone'] }];
+function raceTheme() { if ((TEST || location.hash === '#tramodemo') && window.__RT !== undefined) return RACE_THEMES[window.__RT]; const d = cdmxDay(nowMin()); if (d < '2026-12-07') return RACE_THEMES[0]; return RACE_THEMES[Math.floor(seeded('lgv-tema-' + d)() * RACE_THEMES.length)]; }
 async function openRace() {
   let box = document.getElementById('raceP');
   if (!box) { box = document.createElement('div'); box.id = 'raceP'; box.className = 'pmodal';
@@ -5968,7 +6030,9 @@ async function openRace() {
     box.querySelector('.px').onclick = () => (box.style.display = 'none'); box.onclick = (e) => { if (e.target === box) box.style.display = 'none'; }; }
   const b = box.querySelector('.rb'); box.style.display = 'grid';
   b.innerHTML = `<p class="small">45 segundos en la misma pista para todos (cambia cada día). Corres contra los <b>7 mejores de hoy</b>: salta, cambia de carril y no tropieces. Gana quien llegue más lejos. Juega las veces que quieras: cuenta tu mejor.</p>
+    <p class="rTheme">${raceTheme().label}</p>${torneoRaceLine()}
     <button class="ebtn big" id="raceGo">🏁 ¡CORRER AHORA!</button><div class="rlist"><p class="small">Cargando la tabla…</p></div>`;
+  b.querySelectorAll('[data-tor]').forEach((x) => (x.onclick = () => { box.style.display = 'none'; openComm('torneo'); }));
   b.querySelector('#raceGo').onclick = () => { const r = me && RUN.find((x) => x.user === me);
     if (!r) return toast(me ? 'Tu corredor aún no aparece: comenta en el último video' : '🔎 Búscate arriba y verifica tu @ para competir', 4500);
     box.style.display = 'none'; runTramo(r, 'race', 0); };
@@ -6115,7 +6179,7 @@ function crewBoard(H) { const a = H.a, b = H.done || nowMin();
     .filter((x) => x[2] > 0).sort((p, q) => q[2] - p[2]); }
 // the monuments on the globe, next to the road
 const MONU = {};
-function buildMonument(id, paint) {
+function buildMonument(id, paint, crewName) {
   const PC = paint && /^#[0-9a-f]{6}$/i.test(paint) ? parseInt(paint.slice(1), 16) : 0xE8743C;
   const g = new THREE.Group(), M = (geo, col, x, y, z) => { const m = outline(new THREE.Mesh(geo, toon(col)), 1.04); m.position.set(x, y, z); g.add(m); return m; };
   if (id === 'faro') { M(new THREE.CylinderGeometry(2.6, 3.1, .7, 22), 0xE9C98E, 0, -.2, 0); M(new THREE.CylinderGeometry(1.7, 1.9, .5, 18), 0x8E8478, 0, .25, 0);
@@ -6128,8 +6192,41 @@ function buildMonument(id, paint) {
     const bm = new THREE.MeshBasicMaterial({ color: 0xFFE680, transparent: true, opacity: .4, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     for (const sd of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 16, 1, true), bm); c.rotation.z = sd * Math.PI / 2; c.position.x = sd * 4.5; rot.add(c); }
     const d = document.createElement('div'); d.className = 'lbl faro'; d.textContent = '🗼 EL FARO'; const o = new CSS2DObject(d); o.position.set(0, 10.5, 0); g.add(o); g.userData.label = o; }
-  if (id === 'puente') { for (const sx of [-4, 4]) { M(new THREE.BoxGeometry(.7, 7, .7), PC, sx, 3.5, -1.4); M(new THREE.BoxGeometry(.7, 7, .7), PC, sx, 3.5, 1.4); M(new THREE.BoxGeometry(.8, .6, 3.6), PC, sx, 6.6, 0); }
-    M(new THREE.BoxGeometry(12, .5, 3), 0x8A8F99, 0, 2.2, 0); for (const sz of [-1.4, 1.4]) { const c = M(new THREE.TorusGeometry(4, .12, 6, 24, Math.PI), PC, 0, 2.6, sz); c.scale.y = .9; } }
+  if (id === 'puente') {   // 🌉 the La Gran Vuelta bridge: the towers are finish arches with the sign, a checkered finish line, pennants; team color on towers and cables
+    const ST = 0xC9BBA4, DK = 0x5E6470, cy = (x) => { const a = Math.abs(x); return a <= 5 ? 3.3 + 6.2 * (a / 5) ** 2 : 9.5 - 6.9 * ((a - 5) / 3) ** 0.8; };
+    M(new THREE.BoxGeometry(17, .55, 3.4), DK, 0, 2.2, 0);                                                   // deck
+    for (let x = -7.5; x <= 7.5; x += 1.5) if (Math.abs(x) > 1) M(new THREE.BoxGeometry(.8, .04, .14), 0xFFFFFF, x, 2.5, 0);   // lane dashes
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 8; j++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.42, .05, .42), toon((i + j) % 2 ? 0x1A0A10 : 0xFFFFFF)); b.position.set(-.21 + i * .42, 2.5, -1.47 + j * .42); g.add(b); }   // 🏁 finish line
+    for (const sz of [-1.62, 1.62]) { M(new THREE.BoxGeometry(17, .22, .14), 0xFFFFFF, 0, 2.95, sz);           // railings
+      for (let x = -8; x <= 8; x += 1) M(new THREE.BoxGeometry(.1, .5, .1), 0xFFFFFF, x, 2.7, sz); }
+    const sign = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d');
+      x.fillStyle = '#FFE36B'; x.fillRect(0, 0, 512, 160); for (let i = 0; i < 32; i++) { x.fillStyle = i % 2 ? '#1A0A10' : '#FFFFFF'; x.fillRect(i * 16, 0, 16, 16); x.fillRect(((i + 1) % 32) * 16, 144, 16, 16); }
+      x.fillStyle = '#1A0A10'; x.font = '900 62px "Arial Black", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('LA GRAN VUELTA', 256, 82, 488);
+      const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return new THREE.MeshBasicMaterial({ map: t }); })();
+    for (const sx of [-5, 5]) { M(new THREE.CylinderGeometry(.75, .95, 3.4, 12), ST, sx, .4, 0);              // piers in the water
+      for (const sz of [-1.45, 1.45]) M(new THREE.BoxGeometry(.65, 7.4, .65), PC, sx, 5.7, sz);                 // arch legs
+      const a = M(new THREE.TorusGeometry(1.45, .33, 8, 22, Math.PI), PC, sx, 9.4, 0); a.rotation.y = Math.PI / 2;   // rounded top of the finish arch
+      M(new THREE.BoxGeometry(.3, .95, 2.3), 0x1A0A10, sx, 8.5, 0);                                             // sign board, between the legs
+      for (const f of [-1, 1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .69), sign); pl.position.set(sx + f * .16, 8.5, 0); pl.rotation.y = f * Math.PI / 2; g.add(pl); }
+      M(new THREE.CylinderGeometry(.04, .04, 1.5, 6), 0x2A2A3A, sx, 11.4, 0);                                   // flag on top
+      const fl = M(new THREE.BoxGeometry(1.1, .65, .05), PC, sx + .55, 11.8, 0); fl.rotation.y = .25; }
+    for (const sx of [-8.2, 8.2]) M(new THREE.BoxGeometry(1.2, 1, 3.6), ST, sx, 2.2, 0);                       // anchors
+    if (crewName) {   // 🏆 the team that painted it: its name on a banner over the finish line
+      const c = document.createElement('canvas'); c.width = 512; c.height = 200; const x = c.getContext('2d'), hex = '#' + PC.toString(16).padStart(6, '0');
+      x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, 512, 200); x.fillStyle = hex; x.fillRect(0, 0, 512, 18); x.fillRect(0, 182, 512, 18);
+      x.fillStyle = '#1A0A10'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 30px "Arial Black", Arial, sans-serif'; x.fillText('EL PUENTE DE', 256, 52);
+      x.font = '900 72px "Arial Black", Arial, sans-serif'; x.fillText(String(crewName).toUpperCase(), 256, 122, 490);
+      const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide });
+      M(new THREE.BoxGeometry(.12, 1.35, 3.0), 0x1A0A10, 0, 5.3, 0); for (const f of [-1, 1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.15), mat); pl.position.set(f * .07, 5.3, 0); pl.rotation.y = f * Math.PI / 2; g.add(pl); }
+      for (const sz of [-1.45, 1.45]) M(new THREE.CylinderGeometry(.06, .06, 3.5, 6), 0xFFFFFF, 0, 4.25, sz); }
+    const PEN = [0xFFD23F, 0xE8243C, 0x3C7BE8, 0x7BE35A, 0xFFFFFF, 0xC86BFF], tri = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-.22, 0), new THREE.Vector2(.22, 0), new THREE.Vector2(0, -.5)]));
+    for (const sz of [-1.45, 1.45]) {
+      const pts = []; for (let x = -8; x <= 8.001; x += .5) pts.push(new THREE.Vector3(x, cy(x), sz));
+      M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, .13, 6, false), PC, 0, 0, 0);              // main cable
+      for (let x = -7.5; x <= 7.5; x += .75) { if (Math.abs(Math.abs(x) - 5) < .4) continue; const h = cy(x) - 2.5; if (h < .2) continue;
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, h, 4), toon(0xF2F2F2)); c.position.set(x, 2.5 + h / 2, sz); g.add(c); }
+      let k = 0; for (let x = -4.4; x <= 4.41; x += .55) { const pn = new THREE.Mesh(tri, new THREE.MeshBasicMaterial({ color: PEN[k++ % PEN.length], side: THREE.DoubleSide }));   // 🎏 pennants on the cable
+        pn.position.set(x, cy(x) - .1, sz + Math.sign(sz) * .02); g.add(pn); } } }
   if (id === 'arco') { for (const sx of [-2.6, 2.6]) M(new THREE.BoxGeometry(1.4, 6, 1.4), 0xF2D8A0, sx, 3, 0); M(new THREE.BoxGeometry(7, 1.4, 1.6), 0xF2D8A0, 0, 6.6, 0);
     const a = M(new THREE.TorusGeometry(1.9, .3, 8, 20, Math.PI), 0xE8C070, 0, 4.4, 0); a.scale.z = 2; M(new THREE.BoxGeometry(2.6, .5, .3), 0xFFD23F, 0, 6.6, .85); }
   g.scale.setScalar(id === 'faro' ? 0.09 : 0.07); return g;
@@ -6138,11 +6235,11 @@ function buildMonument(id, paint) {
 const FARO_FX = { t0: 0, raf: 0, last: 0 }, GHW2 = new THREE.Vector3();
 function faroLoop() { const g = MONU.faro; if (!g) { FARO_FX.raf = 0; return; } FARO_FX.raf = requestAnimationFrame(faroLoop); if (document.hidden) return;
   const t = performance.now() / 1000, dt = Math.min(0.05, t - (FARO_FX.last || t)); FARO_FX.last = t; if (g.userData.rot) g.userData.rot.rotation.y = t * 0.9;
-  if (FIN.on) faroInStep(dt); else { const el = document.getElementById('faroIn'); if (el && el.className === 'out' && !flight && camera.position.distanceTo(g.getWorldPosition(GHW2)) > 4) el.remove(); }
+  if (FIN.on) faroInStep(dt); else { const el = document.getElementById('faroIn'); if (el && el.className === 'out' && !flight && camera.position.distanceTo(g.getWorldPosition(GHW2)) > 4) { el.remove(); document.documentElement.classList.remove('faroV'); } }
   if (FARO_FX.t0) { const u = Math.min(1, (performance.now() - FARO_FX.t0) / 2500), e = 1 - Math.pow(1 - u, 3); g.scale.set(0.09, 0.09 * Math.max(0.02, e), 0.09); if (u >= 1) FARO_FX.t0 = 0; } }
 
-function placeMonuments() { try { for (const H of hitos()) { if (!H.done || MONU[H.id] || (H.id === 'puente' && ONLINE && !Object.keys(CREWS).length)) continue;
-  const g = buildMonument(H.id, H.id === 'puente' ? (crewBoard(H)[0] || [])[1]?.color : null), lon = lonOf(H.km), pos = H.id === 'faro' ? toVec(LAT + 3.2, lon, R * 1.0004) : toVec(LAT + 1.3, lon, roadTop(lon)); g.position.copy(pos); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize());
+function placeMonuments() { try { for (const H of hitos()) { if (!H.done || MONU[H.id] || (H.id === 'puente' && ONLINE && (!Object.keys(CREWS).length || (!TORNEO && !TORNEO_TRIED)))) continue;
+  const pw = H.id === 'puente' ? puenteWinner(H) : null, g = buildMonument(H.id, pw && pw.color, pw && pw.name), lon = lonOf(H.km), pos = H.id === 'faro' ? toVec(LAT + 3.2, lon, R * 1.0004) : H.id === 'puente' ? toVec(LAT - 5.0, lon, R * 1.0004) : toVec(LAT + 1.3, lon, roadTop(lon)); g.position.copy(pos); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize());
   globe.add(g); MONU[H.id] = g;
   if (H.id === 'faro') { const n = helpers(H).length; if (g.userData.label) g.userData.label.element.textContent = `🗼 EL FARO · ${fmt(n)} constructores`;
     let seen = false; try { seen = localStorage.getItem('lgvFaroSeen') === '1'; localStorage.setItem('lgvFaroSeen', '1'); } catch (e) {}
@@ -6167,9 +6264,9 @@ function faroIn() { const g = MONU.faro; if (!g) return; faroLeave(); const { p,
   flight = { from: camera.position.clone(), to: eye, tFrom: controls.target.clone(), tTo: look, t: 0, dur: 1.5, upFrom: camera.up.clone(), upTo: up };
   FIN.a = 0; FIN.spin = 0.12; setTimeout(() => { if (MONU.faro) { FIN.on = true; controls.enabled = false; controls.autoRotate = false; for (const k of ['rot', 'lamp', 'label']) { const o = MONU.faro.userData[k]; if (o) o.visible = false; } } }, 1500);
   faroUI('in'); }
-function faroInOff() { if (!FIN.on && !document.getElementById('faroIn')) return; FIN.on = false; controls.enabled = true;
+function faroInOff() { if (PVW.g) { globe.remove(PVW.g); PVW.g = null; } if (!FIN.on && !document.getElementById('faroIn')) return; FIN.on = false; controls.enabled = true;
   const g = MONU.faro; if (g) for (const k of ['rot', 'lamp', 'label']) { const o = g.userData[k]; if (o) o.visible = true; }
-  const el = document.getElementById('faroIn'); if (el) el.remove(); }
+  const el = document.getElementById('faroIn'); if (el) el.remove(); document.documentElement.classList.remove('faroV'); }
 function faroInStep(dt) { if (!FIN.on || !MONU.faro) return; FIN.a += FIN.spin * dt; const { p, up, east, north } = faroFrame();
   const dir = north.clone().multiplyScalar(-Math.cos(FIN.a)).addScaledVector(east, Math.sin(FIN.a)), eye = p.clone().addScaledVector(up, 0.64).addScaledVector(dir, 0.17);
   camera.position.copy(eye); controls.target.copy(eye.clone().add(dir).addScaledVector(up, -0.6)); setCamUp(up); camera.lookAt(controls.target); }
@@ -6189,16 +6286,35 @@ function faroUI(m) { let el = document.getElementById('faroIn'); if (el) el.remo
     el.querySelector('.fi-out').onclick = () => faroGo(); }
   const up = el.querySelector('.fi-up'); if (up) up.onclick = () => faroIn();
   el.querySelector('.fi-x').onclick = () => { faroInOff(); };
-  document.body.appendChild(el); }
+  document.body.appendChild(el); document.documentElement.classList.add('faroV'); }
+/** 🌉 how the Puente would look painted in a team's color (a preview at km 7,300 until the real one is built) */
+const PVW = { g: null };
+function puentePreview(code) { const H = hitos().find((x) => x.id === 'puente'), cc = CREWS[code]; if (!H || !cc) return;
+  faroInOff(); faroLeave();
+  const g = buildMonument('puente', cc.color, cc.name), lon = lonOf(H.km), pos = toVec(LAT - 5.0, lon, R * 1.0004); g.position.copy(pos); g.quaternion.setFromUnitVectors(Y, pos.clone().normalize());   // out at sea, away from the road (same spot as the real one)
+  globe.add(g); PVW.g = g;
+  const p = g.getWorldPosition(new THREE.Vector3()), up = p.clone().normalize(), east = Y.clone().cross(up).normalize(), north = up.clone().cross(east).normalize();
+  const side = new THREE.Vector3(0, 0, 1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())), along = new THREE.Vector3(1, 0, 0).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()));
+  if (side.dot(north) > 0) side.negate(); if (along.dot(east) > 0) along.negate();   // and from the west end: the runners coming (from the west) stay out of the picture   // camera on the open-sea side: the road (to the north) stays behind the bridge
+  const tgt = p.clone().addScaledVector(up, 0.32), to = tgt.clone().addScaledVector(side, 2.0).addScaledVector(along, 2.5).addScaledVector(up, 0.75);   // from the side: both arches in view
+  flight = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: tgt, t: 0, dur: 1.8, upFrom: camera.up.clone(), upTo: up };
+  controls.autoRotate = false; focused = true; controls.enablePan = true; controls.minDistance = 0.02; controls.maxPolarAngle = Math.PI * 0.47;
+  const el = document.createElement('div'); el.id = 'faroIn'; el.className = 'out pv';
+  el.innerHTML = '<span class="pv-t">🎨 Así quedaría el Puente si gana <b style="color:' + escH(cc.color) + '">' + escH(cc.name) + '</b><small>Se construye a los 2,500,000 km · el equipo que más km aporte lo pinta</small></span><button class="fi-x">✕</button>';
+  el.querySelector('.fi-x').onclick = () => faroInOff(); document.body.appendChild(el); document.documentElement.classList.add('faroV'); }
+document.getElementById('dock')?.addEventListener('click', () => { if (document.documentElement.classList.contains('faroV')) faroInOff(); }, true);   // ESPACIO · RUTA · CORRER leaves the Faro
+// 🤝 COMUNIDAD right under 🗼 VER EL FARO (creator, 2026-12-06): during the tournament it opens on 🏆 Torneo
+{ const cb = document.createElement('button'); cb.id = 'commTop'; cb.textContent = '🤝 COMUNIDAD';
+  cb.onclick = () => openComm(typeof TORNEO !== 'undefined' && TORNEO && tPhase() !== 'fin' ? 'torneo' : 'hito'); document.body.appendChild(cb); }
 function faroBtn() { if (document.getElementById('faroBtn')) return; const b = document.createElement('button'); b.id = 'faroBtn'; b.textContent = '🗼 VER EL FARO'; b.onclick = faroGo; document.body.appendChild(b); }
 setTimeout(placeMonuments, 4000); setInterval(placeMonuments, 120000);
 // the community panel (reuses the 🎉 MÁS panel box)
-function commPanel(title, html) { const box = document.getElementById('p6'); box.querySelector('h2').innerHTML = title; const b = box.querySelector('.p6b'); b.innerHTML = html; box.style.display = 'grid'; return b; }
+function commPanel(title, html) { try { faroInOff(); } catch (e) {} const box = document.getElementById('p6'); box.querySelector('h2').innerHTML = title; const b = box.querySelector('.p6b'); b.innerHTML = html; box.style.display = 'grid'; return b; }
 const lastPlaceOf = (km) => { const k = km % LAP; let p = null; for (const q of PLACES) if (k >= q[0]) p = q; return p; };
 const nextPlaceOf = (km) => { const k = km % LAP; return PLACES.find((q) => q[0] > k) || PLACES[0]; };
 async function openComm(tab = 'hito') {
   const r = me && RUN.find((x) => x.user === me), H = hitos(), cur = H[H.length - 1];
-  const tabs = [['hito', '🧱 Meta'], ['crew', '🤝 Equipo'], ['muro', '💬 Muro'], ['pelo', '🚌 Pelotones'], ['resc', '🛟 Rescates']];
+  const tabs = [['hito', '🧱 Meta'], ['torneo', '🏆 Torneo'], ['crew', '🤝 Equipo'], ['muro', '💬 Muro'], ['pelo', '🚌 Pelotones'], ['resc', '🛟 Rescates']];
   const head = `<div class="ctabs">${tabs.map(([k, t]) => `<button data-ct="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   let html = '';
   if (tab === 'hito') {
@@ -6206,10 +6322,11 @@ async function openComm(tab = 'hito') {
     html = `<p class="p6big">${cur.done ? '✅ ' : ''}${cur.name}</p><p class="small">${cur.lead}: cuando entre todos corramos <b>${fmt(cur.goal)} km</b>, aparece en el mapa (km ${fmt(cur.km)}) con los nombres de todos los que ayudaron. Se queda para siempre.</p>
       <div class="hbar"><i style="width:${pct.toFixed(1)}%"></i><span>${fmt(cur.have)} / ${fmt(cur.goal)} km · ${pct.toFixed(1)}%</span></div>
       <p class="small">👥 Ya ayudaron <b>${hs.length}</b> corredores${mine >= 0 ? ` · tú: <b>${fmt(hs[mine][1])} km</b> (#${mine + 1})` : r ? ' · <b>¡comenta para ayudar!</b>' : ''}</p>
-      ${cur.id === 'puente' ? (() => { const cb = crewBoard(cur), myc = r && crewOf(r.user); return `<p class="p6big">🎨 El equipo que más km aporte pinta el Puente de su color</p>` + (cb.length ? cb.slice(0, 5).map(([code, cc, k], i) => `<div class="p6row ${myc && myc.code === code ? 'me' : ''}"><i>${i ? '#' + (i + 1) : '🎨'}</i><span><b style="color:${escH(cc.color)}">${escH(cc.name)}</b><small>${i ? '' : (cur.done ? 'pintó el Puente' : 'hoy lo pintaría de su color')}</small></span><b>${fmt(k)} km</b></div>`).join('') : '<p class="small">Aún ningún equipo aporta km. ¡Arma el tuyo en 🤝 Equipo!</p>') + (myc ? '' : '<p class="small">👉 Arma un equipo de 5 en la pestaña 🤝 Equipo para pintarlo.</p>'); })() : ''}
+      ${cur.id === 'puente' && TORNEO ? puenteTorneoHtml(cur, r) : ''}${cur.id === 'puente' && !TORNEO ? (() => { const cb = crewBoard(cur), myc = r && crewOf(r.user); return `<p class="p6big">🎨 El equipo que más km aporte pinta el Puente de su color</p>` + (cb.length ? cb.slice(0, 5).map(([code, cc, k], i) => `<div class="p6row ${myc && myc.code === code ? 'me' : ''}" ${cur.done ? '' : `data-pv="${escH(code)}"`}><i>${i ? '#' + (i + 1) : '🎨'}</i><span><b style="color:${escH(cc.color)}">${escH(cc.name)}</b><small>${i ? '' : (cur.done ? 'pintó el Puente' : 'hoy lo pintaría de su color')}</small></span><b>${fmt(k)} km</b></div>`).join('') : '<p class="small">Aún ningún equipo aporta km. ¡Arma el tuyo en 🤝 Equipo!</p>') + (cb.length && !cur.done ? `<button class="p6row pvbtn" data-pv="${escH(cb[0][0])}"><i>👀</i><span>VER CÓMO QUEDARÍA<small>con el color de ${escH(cb[0][1].name)} · toca cualquier equipo para ver el suyo</small></span></button>` : '') + (myc ? '' : '<p class="small">👉 Arma un equipo de 5 en la pestaña 🤝 Equipo para pintarlo.</p>'); })() : ''}
       <div class="hnames">${hs.slice(0, 30).map(([u, k], i) => `<span class="${u === me ? 'me' : ''}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : ''}@${escH(u)} <em>${fmt(k)}</em></span>`).join('')}${hs.length > 30 ? `<span>y ${hs.length - 30} más…</span>` : ''}</div>`
       + H.filter((x) => x.done).map((x) => `<button class="p6row" data-monu="${x.id}"><i>${x.name.split(' ')[0]}</i><span>${x.name.slice(x.name.indexOf(' ') + 1)}<small>Construido el ${new Date(x.done * 60000).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' })} por ${helpers(x).length} corredores · toca para verlo</small></span></button>`).join('');
   }
+  if (tab === 'torneo') { if (!TORNEO) await loadTorneo(); html = torneoHtml(); }
   if (tab === 'crew') {
     const c = r && crewOf(r.user), ws = weekStartMin(), score = (cc) => (cc.members || []).reduce((a, u) => { const x = RUN.find((q) => q.user.toLowerCase() === u); if (!x) return a; try { return a + Math.max(0, kmAbs(x, nowMin()) - kmAbs(x, ws)); } catch (e) { return a; } }, 0);
     const rank = Object.entries(CREWS).map(([code, cc]) => [code, cc, score(cc)]).sort((p, q) => q[2] - p[2]);
@@ -6252,6 +6369,11 @@ async function openComm(tab = 'hito') {
   const b = tab === 'muro' ? document.querySelector('#p6 .p6b') : commPanel('🤝 COMUNIDAD', head + html);
   b.querySelectorAll('[data-ct]').forEach((x) => (x.onclick = () => openComm(x.dataset.ct)));
   b.querySelectorAll('[data-u]').forEach((x) => (x.onclick = () => { document.getElementById('p6').style.display = 'none'; select(x.dataset.u); setMode('run'); }));
+  b.querySelectorAll('.tjoin').forEach((x) => (x.onclick = async () => { if (!token) { toast('🔐 Primero verifica tu @ (toca «Este es tu corredor» en tu ficha)', 5000); return; }
+    x.disabled = true; let j = null; try { j = await rpc('lgv_torneo_join', { p_token: token }, true); } catch (e) { j = { error: e.message }; }
+    if (j && j.error) toast('⚠️ ' + j.error, 4500); else if (j) { TORNEO = j; TORNEO._t = Date.now() / 1000; toast('🏆 ¡Inscrito en el Torneo del Puente!', 4000); } openComm('torneo'); }));
+  b.querySelectorAll('.tplay').forEach((x) => (x.onclick = () => { document.getElementById('p6').style.display = 'none'; window.__hubGo && window.__hubGo('race'); }));
+  b.querySelectorAll('[data-pv]').forEach((x) => (x.onclick = () => { document.getElementById('p6').style.display = 'none'; puentePreview(x.dataset.pv); }));
   b.querySelectorAll('[data-monu]').forEach((x) => (x.onclick = () => { const g = MONU[x.dataset.monu]; if (!g) return; document.getElementById('p6').style.display = 'none'; try { stopTour(); stopLive(); } catch (e) {} if (x.dataset.monu === 'faro') FARO_FX.t0 = performance.now() + 1200; flyTo(g.position.clone().addScaledVector(g.position.clone().normalize(), 0.45), 2.4, 0.3); }));
   b.querySelectorAll('[data-resc]').forEach((x) => (x.onclick = async (ev) => { ev.stopPropagation(); x.disabled = true;
     try { await rpc('lgv_rescue', { p_token: token, p_target: x.dataset.resc }); toast(`🛟 ¡Rescataste a @${x.dataset.resc}! Recibe 1 hora en unos minutos`, 5000); openComm('resc'); }
@@ -6281,7 +6403,7 @@ setTimeout(async () => { if (!ONLINE || !token) return; try { RESC = await rpc('
 document.getElementById('commBtn').onclick = (e) => { e.stopPropagation(); openComm('hito'); };
 window.__more = [['comm', '🤝', 'Comunidad', 'Meta de todos, equipos, pelotones, muro y rescates'], ...(window.__more || [])];
 { const prev = window.__hubGo; window.__hubGo = (id) => (id === 'comm' ? openComm('hito') : prev && prev(id)); }
-if (location.hash === '#commdemo') window.__comm = { open: openComm, hitos, convoys, crews: (c) => (CREWS = c), monu: MONU, fly: flyTo, cam: () => camera, THREE, draw: () => { renderer.render(scene, camera); labels.render(scene, camera); }, ctl: () => controls, setUp: (v) => setCamUp(v) };
+if (location.hash === '#commdemo') window.__comm = { open: openComm, hitos, convoys, crews: (c) => (CREWS = c), torneo: (x) => { TORNEO = x; if (x) TORNEO._t = Date.now() / 1000; }, monu: MONU, fly: flyTo, cam: () => camera, THREE, draw: () => { renderer.render(scene, camera); labels.render(scene, camera); }, ctl: () => controls, setUp: (v) => setCamUp(v) };
 
 // 🆕 NOVEDADES (creator, 2026-12-04): every update gets a red dot with a number on ☰, and the updated options are marked in the
 // menu until you open them. To announce a new one, add a line at the top of NEWS with a new k (id = the menu option it opens).
@@ -6349,7 +6471,8 @@ function heroHtml() { const H = HERO; if (!H) return '';
     + (lst ? '<p class="small heroLast">🏆 La semana pasada ganó <b>@' + escH(heroUser(lst.u)) + '</b> con ' + lst.n + ' rescate' + (lst.n === 1 ? '' : 's') + ' (+' + lst.h + ' h)</p>' : '')
     + (wk.length ? wk.slice(0, 5).map(([u, n], i) => '<div class="p6row ' + (u === mine ? 'me' : '') + '" data-u="' + escH(heroUser(u)) + '" style="cursor:pointer"><i>' + (['🥇', '🥈', '🥉'][i] || '🛟') + '</i><span>@' + escH(heroUser(u)) + '<small>' + n + ' rescate' + (n === 1 ? '' : 's') + ' esta semana</small></span></div>').join('')
       : '<p class="small">Nadie ha rescatado esta semana todavía. ¡Sé el primero!</p>') + '</div>'; }
-function heroLine(r) { const l = HERO && HERO.last; return l && l.u.toLowerCase() === r.user.toLowerCase() ? '<small class="gift">🦸 <b>Héroe de la semana</b>: rescató a ' + l.n + ' corredor' + (l.n === 1 ? '' : 'es') + '</small>' : ''; }
+function heroLine(r) { return heroLine0(r) + torneoLine(r) + raceMedalLine(r); }
+function heroLine0(r) { const l = HERO && HERO.last; return l && l.u.toLowerCase() === r.user.toLowerCase() ? '<small class="gift">🦸 <b>Héroe de la semana</b>: rescató a ' + l.n + ' corredor' + (l.n === 1 ? '' : 'es') + '</small>' : ''; }
 const loadHero = async () => { if (!ONLINE) return; try { HERO = await rpc('lgv_rescue_board', {}); } catch (e) {} };
 setTimeout(loadHero, 5000); setInterval(loadHero, 600000);
 NEWS.unshift({ k: 'heroe1', id: 'H:comm', t: '🦸 Héroe de la semana', d: 'Rescata a quien va caminando: el que más rescate en la semana gana 10 horas' }); newsBadge();
@@ -6400,3 +6523,53 @@ function ghAllOpen() { try { const t = nowMin(), mr = me && RUN.find((x) => x.us
       const far = d == null ? '' : d < 0 ? ' · <b>' + kmTxt(-d) + ' atrás de ti</b>' : ' · ' + kmTxt(d) + ' adelante de ti';
       return '<div class="p6row" data-gj="' + j + '" style="cursor:pointer"><i>' + (i === 0 ? '🔥' : '👻') + '</i><span>Fantasma ' + (j + 1) + ' · <b>' + v + ' km/h</b><small>🧊 ' + c + ' atrapado' + (c === 1 ? '' : 's') + ' · km ' + fmt(Math.round(k)) + far + '</small></span><b style="margin-left:auto">👁 VER</b></div>'; }).join('');
   const b = commPanel('👻 LOS ' + n + ' FANTASMAS', html); b.querySelectorAll('[data-gj]').forEach((x) => (x.onclick = () => ghGo(+x.dataset.gj))); } catch (e) { console.error('ghAll', e); } }
+
+// 🏆 TORNEO DEL PUENTE (creator, 2026-12-06; supabase/paquete11_torneo.sql): first everyone signs up, then for 2 days each
+// one plays the 🏁 CARRERA DEL DÍA whenever they want (as many times as they want); the best distance counts.
+// The best player wins +10 h and 🏆 on their card; the team whose players add up the most paints the Puente with its color and name.
+var TORNEO = null, TORNEO_TRIED = false;
+const loadTorneo = async () => { if (!ONLINE) return; TORNEO_TRIED = true; try { const j = await rpc('lgv_torneo', { p_token: token || null }, true); if (j && j.id) { TORNEO = j; TORNEO._t = Date.now() / 1000; } } catch (e) {} };
+setTimeout(loadTorneo, 3500); setInterval(loadTorneo, 300000);
+const tNow = () => (TORNEO ? TORNEO.now + (Date.now() / 1000 - TORNEO._t) : Date.now() / 1000);
+const tPhase = () => (!TORNEO ? '' : TORNEO.closed || tNow() >= TORNEO.end ? 'fin' : tNow() < TORNEO.reg_end ? 'ins' : 'juego');
+const tLeft = (sec) => { sec = Math.max(0, Math.round(sec)); const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  return d ? d + ' d ' + h + ' h' : h ? h + ' h ' + m + ' min' : m + ' min'; };
+const tDay = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' });
+function torneoCrews() { return (TORNEO && TORNEO.crews || []).map(([code, m, n]) => [code, CREWS[code] || { name: code, color: '#E8743C' }, m, n]); }
+function puenteWinner(H) { if (TORNEO && TORNEO.closed && TORNEO.win_crew) return { name: TORNEO.win_crew_name || (CREWS[TORNEO.win_crew] || {}).name, color: TORNEO.win_crew_color || (CREWS[TORNEO.win_crew] || {}).color };
+  const c = TORNEO ? torneoCrews()[0] : (crewBoard(H)[0] || []); return c && c[1] ? { name: c[1].name, color: c[1].color } : null; }
+function torneoHtml() { const T = TORNEO; if (!T) return '<p class="small">El torneo aún no empieza. ¡Pronto!</p>';
+  const ph = tPhase(), mine = (me || '').toLowerCase(), pl = T.players || [], cr = torneoCrews();
+  let h = '<div class="tBox"><p class="p6big">🏆 TORNEO DEL PUENTE</p>'
+    + '<p class="small">🥇 El mejor corredor gana <b>+' + T.prize + ' horas</b> en su tanque y la insignia 🏆 · 🎨 El <b>equipo</b> que más metros sume <b>pinta el Puente</b> con su color y su nombre.</p>'
+    + '<div class="tSteps"><span class="' + (ph === 'ins' ? 'on' : '') + '">1 · INSCRÍBETE</span><span class="' + (ph === 'juego' ? 'on' : '') + '">2 · COMPITE</span><span class="' + (ph === 'fin' ? 'on' : '') + '">3 · GANADOR</span></div>';
+  if (ph === 'ins') h += '<p class="tClock">⏳ La inscripción cierra en <b>' + tLeft(T.reg_end - tNow()) + '</b></p>'
+    + '<p class="small">Luego compites el <b>' + tDay(T.play_from) + '</b> y el <b>' + tDay(T.play_to) + '</b>, a la hora que quieras: juega la 🏁 CARRERA DEL DÍA las veces que quieras y cuenta tu mejor distancia.</p>'
+    + (T.me_in ? '<p class="tIn">✅ Ya estás inscrito. ¡Practica en la Carrera del Día!</p>' : '<button class="p6row tjoin"><i>✍️</i><span>INSCRÍBETE AL TORNEO<small>gratis · necesitas tu @ verificado</small></span></button>')
+    + '<p class="small">👥 Inscritos: <b>' + fmt(T.n) + '</b></p>';
+  if (ph === 'juego') h += '<p class="tClock">🏁 ¡A competir! Termina en <b>' + tLeft(T.end - tNow()) + '</b></p>'
+    + (T.me_in ? '<button class="p6row tplay"><i>🏁</i><span>JUGAR LA CARRERA DEL DÍA<small>a la hora que quieras · cuenta tu mejor distancia</small></span></button>' : '<p class="small">La inscripción ya cerró: este torneo solo lo juegan los ' + fmt(T.n) + ' inscritos. ¡Inscríbete al próximo!</p>');
+  if (ph === 'fin') h += T.win_user ? '<p class="tWin">🏆 Ganó <b>@' + escH(heroUser(T.win_user)) + '</b> con ' + fmt(Math.round(T.win_dist)) + ' m (+' + T.prize + ' h)</p>'
+      + (T.win_crew ? '<p class="tWin">🎨 <b style="color:' + escH(T.win_crew_color || '#1A0A10') + '">' + escH(T.win_crew_name || '') + '</b> pinta el Puente</p>' : '') : '<p class="small">El torneo terminó sin corredores.</p>';
+  if (ph !== 'ins') {
+    h += '<p class="p6big">🥇 Corredores</p>' + (pl.length ? pl.slice(0, 10).map(([u, m], i) => '<div class="p6row ' + (u === mine ? 'me' : '') + '"><i>' + (['🥇', '🥈', '🥉'][i] || '#' + (i + 1)) + '</i><span>@' + escH(heroUser(u)) + '</span><b>' + fmt(Math.round(m)) + ' m</b></div>').join('') : '<p class="small">Nadie ha corrido todavía.</p>');
+    h += '<p class="p6big">🎨 Equipos (pinta el Puente)</p>' + (cr.length ? cr.slice(0, 5).map(([code, cc, m, n], i) => '<div class="p6row" data-pv="' + escH(code) + '"><i>' + (i ? '#' + (i + 1) : '🎨') + '</i><span><b style="color:' + escH(cc.color) + '">' + escH(cc.name) + '</b><small>' + n + ' corredor' + (n === 1 ? '' : 'es') + ' · toca para ver su Puente</small></span><b>' + fmt(Math.round(m)) + ' m</b></div>').join('') : '<p class="small">Ningún equipo ha sumado metros.</p>');
+  }
+  return h + '</div>'; }
+function puenteTorneoHtml(cur, r) { const ph = tPhase(), cr = torneoCrews(), myc = r && crewOf(r.user);
+  return '<p class="p6big">🏆 Lo pinta el equipo que gane el TORNEO DEL PUENTE</p>'
+    + (ph === 'fin' && TORNEO.win_crew ? '<div class="p6row" data-pv="' + escH(TORNEO.win_crew) + '"><i>🎨</i><span><b style="color:' + escH(TORNEO.win_crew_color || '#1A0A10') + '">' + escH(TORNEO.win_crew_name || '') + '</b><small>ganó el torneo · pinta el Puente</small></span></div>'
+      : cr.length ? cr.slice(0, 3).map(([code, cc, m], i) => '<div class="p6row ' + (myc && myc.code === code ? 'me' : '') + '" data-pv="' + escH(code) + '"><i>' + (i ? '#' + (i + 1) : '🎨') + '</i><span><b style="color:' + escH(cc.color) + '">' + escH(cc.name) + '</b><small>' + (i ? '' : 'va ganando el torneo') + '</small></span><b>' + fmt(Math.round(m)) + ' m</b></div>').join('') : '')
+    + (cr.length || (TORNEO.win_crew && ph === 'fin') ? '<button class="p6row pvbtn" data-pv="' + escH(ph === 'fin' && TORNEO.win_crew ? TORNEO.win_crew : cr[0][0]) + '"><i>👀</i><span>VER CÓMO QUEDARÍA<small>toca cualquier equipo para ver el suyo</small></span></button>' : '')
+    + '<button class="p6row" data-ct="torneo"><i>🏆</i><span>' + (ph === 'ins' ? 'INSCRÍBETE AL TORNEO' : 'VER EL TORNEO') + '<small>' + (ph === 'ins' ? 'cierra en ' + tLeft(TORNEO.reg_end - tNow()) : ph === 'juego' ? 'termina en ' + tLeft(TORNEO.end - tNow()) : 'resultados') + '</small></span></button>'; }
+function torneoLine(r) { const T = TORNEO; return T && T.closed && T.win_user && T.win_user.toLowerCase() === r.user.toLowerCase() ? '<small class="gift">🏆 <b>Campeón del Torneo del Puente</b>: ' + fmt(Math.round(T.win_dist)) + ' m</small>' : ''; }
+NEWS.unshift({ k: 'torneo1', id: 'H:comm', t: '🏆 Torneo del Puente', d: 'Inscríbete en COMUNIDAD → Torneo: el mejor gana 10 horas y su equipo pinta el Puente' }); newsBadge();
+setTimeout(() => { if (tPhase() !== 'ins' || TORNEO.me_in) return; let seen = ''; try { seen = localStorage.getItem('lgvTorneoT') || ''; localStorage.setItem('lgvTorneoT', 'ins'); } catch (e) {}
+  if (seen !== 'ins') toast('🏆 ¡TORNEO DEL PUENTE! Inscríbete en ☰ MENÚ → COMUNIDAD → Torneo · el mejor gana 10 h y su equipo pinta el Puente', 8000); }, 9000);
+
+// 🥇 MEDALLAS DEL DÍA (creator, 2026-12-06): yesterday's podium of the Carrera del Día wears its medal on the card for a day
+var RACE_Y = null;
+const loadRaceY = async () => { if (!ONLINE) return; try { const d = await rpc('lgv_race_day', { p_token: null }); if (d && d.yesterday) RACE_Y = d.yesterday; } catch (e) {} };
+setTimeout(loadRaceY, 6000); setInterval(loadRaceY, 3 * 3600000);
+function raceMedalLine(r) { if (!RACE_Y) return ''; const i = RACE_Y.findIndex((x) => x.u.toLowerCase() === r.user.toLowerCase()); if (i < 0 || i > 2) return '';
+  return '<small class="gift">' + MEDAL3[i] + ' <b>' + (i + 1) + 'º en la Carrera del Día de ayer</b>: ' + fmt(Math.round(RACE_Y[i].d)) + ' m</small>'; }

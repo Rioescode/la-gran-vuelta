@@ -1055,7 +1055,7 @@ body.ghfollow #ghCount, body.directo #ghCount { top:64px; bottom:auto; }
 .lbl.faro { background:#FFE36B; border-color:#1A0A10; color:#1A0A10; font:900 12px "Arial Black", sans-serif; }
 
 /* 🗼 the button to the Faro */
-#faroBtn { position:fixed; left:12px; top:96px; z-index:30; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#1A0A10; background:#FFE36B; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
+#faroBtn { position:fixed; left:12px; top:96px; z-index:26; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#1A0A10; background:#FFE36B; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
 #faroBtn:active { transform:translateY(2px); box-shadow:0 1px 0 #1A0A10; }
 body.m-run #faroBtn { display:none; }
 
@@ -1073,3 +1073,23 @@ body.m-run #faroBtn { display:none; }
 #faroIn .fi-b { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; } #faroIn .fi-b button { padding:6px 11px; font-size:12px; }
 #faroIn .fi-b .fi-x { margin-left:auto; background:#fff; }
 body.m-run #faroIn { display:none; }
+
+/* 🗼 at the Faro: a clean screen, only the 3D, the labels, the Faro panel, ☰ and ESPACIO · RUTA · CORRER */
+html.faroV body > [id]:not(#bg):not(#faroIn):not(#toast):not(#bottom):not(#menuBtn) { display:none !important; }
+html.faroV #bottom > :not(#dock) { display:none !important; }
+html.faroV #faroIn.in { bottom:84px; }
+#faroIn.pv { align-items:center; width:min(94vw, 480px); background:rgba(255,250,235,.97); border:3px solid #1A0A10; border-radius:16px; padding:8px 10px; box-shadow:0 4px 0 #1A0A10; }
+#faroIn.pv .pv-t { flex:1; font:900 13px "Arial Black", sans-serif; } #faroIn.pv .pv-t b { text-shadow:0 0 1px #1A0A10; } #faroIn.pv .pv-t small { display:block; font:bold 11px Verdana, sans-serif; opacity:.7; margin-top:2px; }
+#p6 .pvbtn { width:100%; margin-top:6px; background:#FFE36B; text-align:left; } #p6 .p6row[data-pv] { cursor:pointer; }
+html.faroV .lbl:not(.faro) { display:none !important; }
+#p6 .tSteps { display:flex; gap:4px; margin:8px 0; } #p6 .tSteps span { flex:1; padding:5px 2px; border:2px solid var(--ink); border-radius:10px; font:900 10px "Arial Black", sans-serif; background:#fff; opacity:.5; }
+#p6 .tSteps span.on { background:#FFE36B; opacity:1; } #p6 .tClock { font:900 14px "Arial Black", sans-serif; margin:6px 0; } #p6 .tIn { font-weight:bold; color:#1E9E4A; margin:6px 0; }
+#p6 .tjoin, #p6 .tplay { width:100%; background:#FFE36B; text-align:left; margin:6px 0; } #p6 .tWin { font:900 15px "Arial Black", sans-serif; margin:6px 0; }
+#commTop { position:fixed; left:12px; top:138px; z-index:26; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#fff; background:#E8743C; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
+body.m-run #commTop, body.intro #commTop, body.clean #commTop, body.directo #commTop { display:none; }
+@media (max-width: 760px) { #vNoche { top:calc(clamp(92px,16vw,128px) + 98px); } }   /* ATRAPADOS moves down to make room for 🤝 COMUNIDAD */
+#pista .phead { top:184px; }
+@media (max-width: 760px) { #pista .phead { top:182px; } body.pista #vNoche { top:236px !important; } }   /* room for 🤝 COMUNIDAD */
+#raceP .rTheme, #tramoEnd .rTheme { font:900 13px "Arial Black", sans-serif; margin:6px 0; }
+.tRace { width:100%; background:#FFE36B; text-align:left; margin:6px 0; cursor:pointer; display:flex; align-items:center; gap:10px; padding:8px 10px; border:3px solid #1A0A10; border-radius:12px; font:bold 12px Verdana, sans-serif; color:#1A0A10; }
+.tRace i { font-style:normal; font-size:20px; } .tRace small { display:block; font-size:11px; opacity:.75; margin-top:2px; }
