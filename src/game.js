@@ -7319,15 +7319,18 @@ function flatSize() { const dpr = Math.min(devicePixelRatio || 1, 2); FLAT.dpr =
 addEventListener('resize', () => { if (FLAT.on) { flatSize(); flatClamp(); } });
 const flatLead = () => RUN.reduce((a, r) => (!a || r.pos < a.pos ? r : a), null);
 const flatRY = () => { const b = flatBand(); return (b.top + b.bot) / 2; };                                 // where the route sits on screen
+// 🗺️ the map always fills the whole screen (creator, 2026-12-07: «que no se vea como que ya no hay nada después»): never smaller than the screen's height, never past the poles
+const flatMinP = () => Math.max(innerWidth / 360, innerHeight / 140);   // (a little more than the whole height, so the route can sit mid-screen)
 function flatFit(pack) {
   const W = innerWidth, b = flatBand(), avail = b.bot - b.top;
-  FLAT.ppd = pack ? Math.max(W / 360, Math.min(avail / 150, W / 110)) : W / 360;
+  FLAT.ppd = Math.max(flatMinP(), pack ? Math.min(avail / 150, W / 110) : 0);
   const L = flatLead(); FLAT.cx = L ? lonOf(kmNow(L) % LAP) - (W * 0.12) / FLAT.ppd : 0;                  // (the leader a little right of centre: they run east)
   FLAT.cy = LAT + (flatRY() - innerHeight / 2) / FLAT.ppd; flatClamp(); FLAT.dirty = true;
 }
-function flatClamp() { FLAT.ppd = THREE.MathUtils.clamp(FLAT.ppd, innerWidth / 360, 70); FLAT.cx = ((FLAT.cx + 180) % 360 + 360) % 360 - 180; FLAT.cy = THREE.MathUtils.clamp(FLAT.cy, -75, 85); }
+function flatClamp() { FLAT.ppd = THREE.MathUtils.clamp(FLAT.ppd, flatMinP(), 70); FLAT.cx = ((FLAT.cx + 180) % 360 + 360) % 360 - 180;
+  const hh = innerHeight / 2 / FLAT.ppd; FLAT.cy = THREE.MathUtils.clamp(FLAT.cy, -90 + hh, Math.max(-90 + hh, 90 - hh)); }
 function flatZoom(k, sx, sy) { const W = innerWidth, H = innerHeight, p = FLAT.ppd, lon = FLAT.cx + (sx - W / 2) / p, lat = FLAT.cy - (sy - H / 2) / p;
-  FLAT.ppd = THREE.MathUtils.clamp(p * k, W / 360, 70); FLAT.cx = lon - (sx - W / 2) / FLAT.ppd; FLAT.cy = lat + (sy - H / 2) / FLAT.ppd; flatClamp(); FLAT.dirty = true; }
+  FLAT.ppd = THREE.MathUtils.clamp(p * k, flatMinP(), 70); FLAT.cx = lon - (sx - W / 2) / FLAT.ppd; FLAT.cy = lat + (sy - H / 2) / FLAT.ppd; flatClamp(); FLAT.dirty = true; }
 function flatTick() { const now = performance.now(); if (!FLAT.dirty && now - FLAT.t < 90) return; FLAT.t = now; FLAT.dirty = false; flatDraw(now / 1000); }   // ~11 fps when nothing moves
 const FLAT_STARS = Array.from({ length: 90 }, (_, i) => [hash('fs' + i, 1), hash('fs' + i, 2), 0.6 + hash('fs' + i, 3) * 1.4]);
 function flatDraw(t) {
