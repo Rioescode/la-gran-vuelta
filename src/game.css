@@ -979,8 +979,6 @@ body.ghnear #stormFog { animation:ghbeat .9s ease-in-out infinite; } @keyframes 
 @keyframes lbfl { 0% { opacity:0; transform:translate(-50%, 20px) scale(.7); } 15% { opacity:1; transform:translate(-50%, 0) scale(1.1); } 100% { opacity:0; transform:translate(-50%, -60px) scale(1); } }
 @media (max-width: 760px) { #lbUI { bottom:236px; } #lbBar { width:200px; padding:5px 6px; } .lbfloat { font-size:20px; } }
 
-/* 👻 Noche del Fantasma: board hidden for tonight so the screen is clear */
-#board { display: none !important; }
 #lbZoom { position:fixed; z-index:14; right:12px; top:50%; transform:translateY(-50%); display:none; flex-direction:column; gap:8px; }
 #lbZoom button { width:60px; height:50px; border-radius:14px; border:3px solid #fff; background:linear-gradient(#FFF27A, #FFC800); color:#1A1A1A; font:900 17px "Arial Black", sans-serif; box-shadow:0 0 14px rgba(255,220,0,.8), 0 3px 0 #B88A00; text-shadow:none; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 #lbZoom button:active { background:#8EE0FF; transform:scale(.92); box-shadow:0 0 8px rgba(255,220,0,.6); }
@@ -1144,3 +1142,6 @@ body:has(#tramoEnd[style*="grid"]) #clean, body:has(#tramoEnd[style*="grid"]) #f
 #ideasTop:active { transform:translateY(2px); box-shadow:0 1px 0 #1A0A10; }
 body.m-run #ideasTop, body.intro #ideasTop, body.clean #ideasTop, body.directo #ideasTop, body.cardOpen #ideasTop,
 body:has(.pmodal[style*="grid"]) #ideasTop, body:has(#tramoEnd[style*="grid"]) #ideasTop { display:none !important; }
+/* the creator (2026-12-06): no "Así van los primeros" title on the track and no 👻 ATRAPADOS chip, so 💡 IDEAS sits under 🤝 COMUNIDAD with nothing behind it */
+#pista .phead { display:none !important; }
+#vNoche { display:none !important; }
