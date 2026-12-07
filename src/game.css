@@ -1100,3 +1100,15 @@ body.m-run #commTop, body.intro #commTop, body.clean #commTop, body.directo #com
 .cpal button.on{outline:3px solid var(--ink);outline-offset:2px;transform:scale(1.12)}
 .cpal button:disabled{opacity:.35;cursor:not-allowed}
 .crewColD{margin-top:8px}.crewColD summary{cursor:pointer;font-weight:800}
+
+/* the runner card open: the Faro and Comunidad pills would sit on top of it */
+body.cardOpen #faroBtn, body.cardOpen #commTop { display:none !important; }
+
+/* 🤝 team cards */
+.crewCard{text-align:left;border:3px solid #1A0A10;border-left-width:10px;border-radius:14px;padding:8px 10px;margin:6px 0;background:#fff}
+.crewCard .ccTop{display:flex;align-items:center;gap:8px}.crewCard .ccTop i{width:16px;height:16px;border-radius:50%;border:2px solid #1A0A10;flex:0 0 auto}
+.crewCard .ccTop b{font:900 16px "Arial Black",sans-serif;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crewCard .ccN{font:900 13px "Arial Black",sans-serif;background:#FFE36B;border:2px solid #1A0A10;border-radius:999px;padding:1px 8px}
+.crewCard .ccPitch{margin:6px 0 2px;font-size:14px;font-style:italic}.crewCard .ccPitch small{font-style:normal;opacity:.7}
+.crewCard .ccFacts{margin:4px 0 0;font-size:13px}.crewCard .ccWho{margin:2px 0 0;font-size:12px;opacity:.7;word-break:break-word}
+#crewPitch{width:100%;box-sizing:border-box;border:3px solid #1A0A10;border-radius:10px;padding:6px;font:14px sans-serif;margin:6px 0}
