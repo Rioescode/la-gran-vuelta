@@ -3,3 +3,4 @@
 supabase/*.local.sql
 supabase/.temp/
 node_modules/
+.cache/

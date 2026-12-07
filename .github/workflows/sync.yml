@@ -19,6 +19,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Caché de comentarios (📉 así solo se bajan los nuevos de Supabase)
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: comments-${{ github.run_id }}
+          restore-keys: comments-
       - name: Instalar avisos push
         run: pip install --quiet pywebpush
       - name: Leer Instagram

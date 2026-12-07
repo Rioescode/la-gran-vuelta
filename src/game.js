@@ -4548,7 +4548,7 @@ async function pollReacts() {
     if (me && to === me.toLowerCase() && Date.now() - reactMeT > 8000) { reactMeT = Date.now(); toast(`${e} @${from} le mandó ${e} a tu corredor`, 4500); }
   }
 }
-setTimeout(pollReacts, 5000); setInterval(pollReacts, 8000);
+setTimeout(pollReacts, 5000); setInterval(pollReacts, 30000);   // 📉 every 30 s (Supabase egress)
 // ---------------------------------------------------------------- ⚡ CARRERA RELÁMPAGO: every Saturday 9 to 10 pm (Mexico City), the km of that hour
 var FLASH_H = 21;
 function flashNext() {                                       // the saturday window [a, b] in minutes: the one running now, or the next one

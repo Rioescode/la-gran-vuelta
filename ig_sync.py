@@ -15,7 +15,7 @@ Configuración en juego-web/.env (no se comparte nunca, ni se sube a internet):
   IG_GRAPH=v23.0          versión de la API (opcional)
   LGV_INGEST_SECRET=...   clave para guardar cada comentario en Supabase (tabla ig_comments)
 """
-import json, os, re, sys, time, pathlib, datetime, urllib.request, urllib.parse, urllib.error
+import json, os, re, sys, time, pathlib, datetime, urllib.request, urllib.parse, urllib.error, gzip
 from collections import defaultdict
 
 HERE = pathlib.Path(__file__).parent
@@ -414,15 +414,21 @@ class Store:
         self.key = re.search(r'supabaseKey:\s*"([^"]+)"', cfg).group(1)
         self.secret = secret
 
-    def rpc(self, name, **args):
+    def rpc(self, name, missing_ok=False, **args):
+        # 📉 gzip: Supabase counts every byte it sends (egress); these lists shrink ~6x compressed
         req = urllib.request.Request(f"{self.url}/rest/v1/rpc/{name}", data=json.dumps({"s": self.secret, **args}).encode(),
-                                     headers={"apikey": self.key, "Authorization": f"Bearer {self.key}", "Content-Type": "application/json"})
+                                     headers={"apikey": self.key, "Authorization": f"Bearer {self.key}", "Content-Type": "application/json",
+                                              "Accept-Encoding": "gzip"})
         for attempt in range(4):
             try:
                 with urllib.request.urlopen(req, timeout=120) as r:
                     body = r.read()
+                    if r.headers.get("Content-Encoding") == "gzip":
+                        body = gzip.decompress(body)
                     return json.loads(body) if body.strip() else None   # (functions that return nothing)
             except urllib.error.HTTPError as e:
+                if e.code == 404 and missing_ok:
+                    return MISSING
                 if e.code >= 500 and attempt < 3:
                     time.sleep(5 * (attempt + 1)); continue
                 raise SystemExit(f"Supabase respondió {e.code}: {e.read().decode('utf-8', 'replace')[:200]}")
@@ -438,8 +444,53 @@ class Store:
     def prune(self, post_id, ids):
         return self.rpc("lgv_prune", p_post=post_id, keep=sorted(ids))
 
+    # 📉 the comments are kept in a cache between runs (.cache/comments.json.gz, GitHub Actions cache);
+    # each run only downloads what was saved since the last one (lgv_export_delta, supabase/paquete10_egress.sql)
+    CACHE = HERE / ".cache" / "comments.json.gz"
+
     def export(self):
-        return self.rpc("lgv_export")
+        if getattr(self, "no_delta", False):
+            return self.rpc("lgv_export")
+        try:
+            c = json.loads(gzip.decompress(self.CACHE.read_bytes()))
+            rows, upto = {r[0]: r[1:] for r in c["rows"]}, c.get("upto")
+        except Exception:
+            rows, upto = {}, None
+        after = None
+        if upto and rows:   # 15 min of overlap: a row saved in a transaction that was still open last time is not missed
+            after = (datetime.datetime.fromisoformat(upto.replace("Z", "+00:00")) - datetime.timedelta(minutes=15)).isoformat()
+        d = self.rpc("lgv_export_delta", missing_ok=True, p_after=after)
+        if d is MISSING:   # paquete10_egress.sql not run yet: the old full export (still gzipped)
+            self.no_delta = True
+            print("  📉 (falta correr supabase/paquete10_egress.sql: se baja todo, comprimido)", flush=True)
+            return self.rpc("lgv_export")
+        got = len(d["rows"])
+        for i, u, pid, t in d["rows"]:
+            rows[i] = [u, pid, t]
+        counts = d.get("counts") or {}
+        have = defaultdict(int)
+        for u, pid, t in rows.values():
+            have[pid] += 1
+        for pid in set(have) | set(counts):   # a post with deleted (or missed) comments: download that post again, whole
+            if have[pid] != counts.get(pid, 0):
+                rows = {k: v for k, v in rows.items() if v[1] != pid}
+                if counts.get(pid):
+                    p = self.rpc("lgv_export_delta", p_post=pid)
+                    for i, u, q, t in p["rows"]:
+                        rows[i] = [u, q, t]
+                    got += len(p["rows"])
+        print(f"  📉 comentarios: {len(rows)} en caché, {got} bajados", flush=True)
+        try:
+            self.CACHE.parent.mkdir(exist_ok=True)
+            self.CACHE.write_bytes(gzip.compress(json.dumps({"upto": d.get("upto"), "rows": [[k, *v] for k, v in rows.items()]}).encode()))
+        except Exception as e:
+            print(f"  (caché sin guardar: {e})", flush=True)
+        out = {k: v for k, v in d.items() if k not in ("rows", "counts", "upto")}
+        out["rows"] = list(rows.values())
+        return out
+
+
+MISSING = object()
 
 
 class MemoryStore(Store):
@@ -597,6 +648,7 @@ def standings(src, since, exclude, store, full=False):
     if not posts:
         raise SystemExit(f"No hay posts desde {since}.")
     ex = store.export()
+    changed = 0
     have = defaultdict(int)
     for _, pid, _ in ex["rows"]:
         have[pid] += 1
@@ -627,9 +679,11 @@ def standings(src, since, exclude, store, full=False):
             if u and u not in exclude and ESCAPO.search(c.get("text") or "") and epoch(c["timestamp"]) < NOCHE_S:
                 ESCAPO_U.add(u)   # 🎁 commented ESCAPO before the ghost comes out: +3 h at 8 pm Saturday
         added = store.save(pid, cs)
+        changed += added
         pruned = 0
         if not stop and len(cs) >= expected * 0.99 and len(cs) >= have[pid] * 0.97:
             pruned = store.prune(pid, {c["id"] for c in cs})  # complete read: drop comments deleted on Instagram
+            changed += pruned or 0
         print(f"  post {i + 1}/{len(posts)} ({m['timestamp'][:10]}): {'completo' if not stop else 'nuevos'} +{added}"
               + (f" -{pruned} borrados" if pruned else "") + f" (guardados {have[pid] + added - pruned}, Instagram dice {expected})", flush=True)
     if ESCAPO_U and not isinstance(store, MemoryStore):
@@ -643,7 +697,7 @@ def standings(src, since, exclude, store, full=False):
     per = defaultdict(lambda: [0] * len(posts))   # comentarios de cada @ en cada video
     stamps = defaultdict(list)
     ht_h = defaultdict(int)       # 🔥 extra hours from the hora turbo
-    ex2 = store.export()
+    ex2 = ex if (not changed and not ESCAPO_U and getattr(store, "no_delta", False)) else store.export()   # 📉 nothing new: no second download
     for u, pid, t in ex2["rows"]:
         if pid not in idx or not u or u.lower() in exclude:
             continue
