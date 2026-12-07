@@ -1058,3 +1058,18 @@ body.ghfollow #ghCount, body.directo #ghCount { top:64px; bottom:auto; }
 #faroBtn { position:fixed; left:12px; top:96px; z-index:30; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#1A0A10; background:#FFE36B; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
 #faroBtn:active { transform:translateY(2px); box-shadow:0 1px 0 #1A0A10; }
 body.m-run #faroBtn { display:none; }
+
+/* 🗼 the Faro: outside button / inside view with the builders' names */
+#faroIn { position:fixed; left:50%; transform:translateX(-50%); bottom:96px; z-index:40; font:bold 13px Verdana, sans-serif; color:#1A0A10; }
+#faroIn.out { display:flex; gap:8px; }
+#faroIn.out button, #faroIn .fi-b button { padding:9px 14px; font:900 13px "Arial Black", sans-serif; background:#FFE36B; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; color:#1A0A10; }
+#faroIn.in { width:min(94vw, 520px); bottom:8px; padding:8px !important; background:rgba(255,250,235,.96); border:3px solid #1A0A10; border-radius:18px; padding:10px; box-shadow:0 4px 0 #1A0A10; }
+#faroIn .fi-h { display:flex; flex-direction:column; gap:0; margin-bottom:4px; font-size:12px; } #faroIn .fi-h b:first-child { font:900 15px "Arial Black", sans-serif; }
+#faroIn .fi-me { margin:4px 0; background:#FFE36B; border-radius:10px; padding:4px 8px; }
+#faroIn .fi-q { width:100%; box-sizing:border-box; padding:5px 10px; border:2px solid #1A0A10; border-radius:10px; font:bold 13px Verdana, sans-serif; margin-bottom:6px; }
+#faroIn .fi-list { max-height:9vh; overflow:auto; display:flex; flex-wrap:wrap; gap:4px; }
+#faroIn .fi-list span { background:#fff; border:2px solid #1A0A10; border-radius:999px; padding:2px 8px; font-size:11px; white-space:nowrap; }
+#faroIn .fi-list span.me { background:#FFE36B; } #faroIn .fi-list em { font-style:normal; color:#7A6A50; }
+#faroIn .fi-b { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; } #faroIn .fi-b button { padding:6px 11px; font-size:12px; }
+#faroIn .fi-b .fi-x { margin-left:auto; background:#fff; }
+body.m-run #faroIn { display:none; }

@@ -2069,6 +2069,7 @@ function setCamUp(v) {
   if (controls._quat) { controls._quat.setFromUnitVectors(camera.up, Y); controls._quatInverse.copy(controls._quat).invert(); }
 }
 function flyTo(target, near = 0.35, side = 0.25) {
+  if (typeof FIN !== 'undefined' && FIN.on) faroInOff();
   // TV shot: behind the runner (west, where they come from), a bit above and to the side, looking down the road
   const up = target.clone().normalize(), north = Y.clone().addScaledVector(up, -up.y).normalize();
   const east = Y.clone().cross(up).normalize();
@@ -6122,7 +6123,7 @@ function buildMonument(id, paint) {
     for (let i = 0; i < 6; i++) M(new THREE.CylinderGeometry(1.25 - i * .12, 1.37 - i * .12, 1.1, 18), i % 2 ? 0xE8243C : 0xFFFFFF, 0, .55 + i * 1.1, 0);
     M(new THREE.CylinderGeometry(.75, .75, .9, 14), 0xFFE36B, 0, 7.1, 0); M(new THREE.ConeGeometry(.95, 1.1, 14), 0xE8243C, 0, 8.1, 0);
     M(new THREE.TorusGeometry(.95, .09, 6, 20), 0x2A2A3A, 0, 6.6, 0).rotation.x = Math.PI / 2;
-    const lt = new THREE.Mesh(new THREE.SphereGeometry(.6, 12, 8), new THREE.MeshBasicMaterial({ color: 0xFFF6A0 })); lt.position.y = 7.1; g.add(lt);
+    const lt = new THREE.Mesh(new THREE.SphereGeometry(.6, 12, 8), new THREE.MeshBasicMaterial({ color: 0xFFF6A0 })); lt.position.y = 7.1; g.add(lt); g.userData.lamp = lt;
     const rot = new THREE.Group(); rot.position.y = 7.1; g.add(rot); g.userData.rot = rot;
     const bm = new THREE.MeshBasicMaterial({ color: 0xFFE680, transparent: true, opacity: .4, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     for (const sd of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 16, 1, true), bm); c.rotation.z = sd * Math.PI / 2; c.position.x = sd * 4.5; rot.add(c); }
@@ -6134,20 +6135,61 @@ function buildMonument(id, paint) {
   g.scale.setScalar(id === 'faro' ? 0.09 : 0.07); return g;
 }
 // the Faro's lamp turns; the first time you see it, it rises floor by floor (2.5 s)
-const FARO_FX = { t0: 0, raf: 0 };
+const FARO_FX = { t0: 0, raf: 0, last: 0 }, GHW2 = new THREE.Vector3();
 function faroLoop() { const g = MONU.faro; if (!g) { FARO_FX.raf = 0; return; } FARO_FX.raf = requestAnimationFrame(faroLoop); if (document.hidden) return;
-  const t = performance.now() / 1000; if (g.userData.rot) g.userData.rot.rotation.y = t * 0.9;
+  const t = performance.now() / 1000, dt = Math.min(0.05, t - (FARO_FX.last || t)); FARO_FX.last = t; if (g.userData.rot) g.userData.rot.rotation.y = t * 0.9;
+  if (FIN.on) faroInStep(dt); else { const el = document.getElementById('faroIn'); if (el && el.className === 'out' && !flight && camera.position.distanceTo(g.getWorldPosition(GHW2)) > 4) el.remove(); }
   if (FARO_FX.t0) { const u = Math.min(1, (performance.now() - FARO_FX.t0) / 2500), e = 1 - Math.pow(1 - u, 3); g.scale.set(0.09, 0.09 * Math.max(0.02, e), 0.09); if (u >= 1) FARO_FX.t0 = 0; } }
 
 function placeMonuments() { try { for (const H of hitos()) { if (!H.done || MONU[H.id] || (H.id === 'puente' && ONLINE && !Object.keys(CREWS).length)) continue;
-  const g = buildMonument(H.id, H.id === 'puente' ? (crewBoard(H)[0] || [])[1]?.color : null), lon = lonOf(H.km), pos = toVec(LAT + 1.3, lon, roadTop(lon)); g.position.copy(pos); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize());
+  const g = buildMonument(H.id, H.id === 'puente' ? (crewBoard(H)[0] || [])[1]?.color : null), lon = lonOf(H.km), pos = H.id === 'faro' ? toVec(LAT + 3.2, lon, R * 1.0004) : toVec(LAT + 1.3, lon, roadTop(lon)); g.position.copy(pos); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize());
   globe.add(g); MONU[H.id] = g;
   if (H.id === 'faro') { const n = helpers(H).length; if (g.userData.label) g.userData.label.element.textContent = `🗼 EL FARO · ${fmt(n)} constructores`;
     let seen = false; try { seen = localStorage.getItem('lgvFaroSeen') === '1'; localStorage.setItem('lgvFaroSeen', '1'); } catch (e) {}
     if (!seen) { FARO_FX.t0 = performance.now() + 1500; g.scale.set(0.09, 0.0018, 0.09); setTimeout(() => toast(`🗼 ¡El Faro está construido! 1.000.000 km entre ${fmt(n)} corredores · tu nombre está ahí · ☰ MENÚ → COMUNIDAD → Meta para verlo`, 8000), 1500); }
     if (!FARO_FX.raf) FARO_FX.raf = requestAnimationFrame(faroLoop); faroBtn(); } } } catch (e) { console.error('monumento', e); } }
-function faroGo() { const g = MONU.faro; if (!g) return; if (document.body.classList.contains('pista') && typeof PISTA !== 'undefined') { PISTA.off = true; setTimeout(faroGo, 1300); return; } try { document.getElementById('p6').style.display = 'none'; } catch (e) {} try { stopTour(); } catch (e) {} try { stopLive(); } catch (e) {}
+function faroGoOld() { const g = MONU.faro; if (!g) return; if (document.body.classList.contains('pista') && typeof PISTA !== 'undefined') { PISTA.off = true; setTimeout(faroGo, 1300); return; } try { document.getElementById('p6').style.display = 'none'; } catch (e) {} try { stopTour(); } catch (e) {} try { stopLive(); } catch (e) {}
   FARO_FX.t0 = performance.now() + 1400; flyTo(g.position.clone().addScaledVector(g.position.clone().normalize(), 0.45), 2.4, 0.3); }
+// the Faro's frame: its base, "up", north and east there (world space)
+function faroFrame() { const g = MONU.faro, p = g.getWorldPosition(new THREE.Vector3()), up = p.clone().normalize(), east = Y.clone().cross(up).normalize(), north = up.clone().cross(east).normalize(); return { g, p, up, east, north }; }
+const FIN = { on: false, a: 0, spin: 0.12, H: null };
+function faroLeave() { try { endIntro(); } catch (e) {} try { stopTour(); } catch (e) {} try { stopLive(); } catch (e) {} try { document.getElementById('p6').style.display = 'none'; } catch (e) {} for (const k of ['toast', 'welcome', 'king']) { const el = document.getElementById(k); if (el) el.style.display = 'none'; } }
+/** 🗼 VER EL FARO: from the sea side, the whole tower in frame, the road behind it; you can turn around it */
+function faroGo() { const g = MONU.faro; if (!g) return; if (document.body.classList.contains('pista') && typeof PISTA !== 'undefined') { PISTA.off = true; setTimeout(faroGo, 1300); return; }
+  faroInOff(); faroLeave(); const { p, up, east, north } = faroFrame(), tgt = p.clone().addScaledVector(up, 0.40);
+  const to = tgt.clone().addScaledVector(north, 2.6).addScaledVector(east, -1.2).addScaledVector(up, 0.95);
+  flight = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: tgt, t: 0, dur: 1.8, upFrom: camera.up.clone(), upTo: up };
+  controls.autoRotate = false; focused = true; controls.enablePan = true; controls.minDistance = 0.02; controls.maxPolarAngle = Math.PI * 0.47;
+  FARO_FX.t0 = performance.now() + 1500; faroUI('out'); }
+/** 🔭 DESDE EL FARO: you stand in the lamp room; the view turns slowly over the sea and the road; the builders' names below */
+function faroIn() { const g = MONU.faro; if (!g) return; faroLeave(); const { p, up, north } = faroFrame();
+  const eye = p.clone().addScaledVector(up, 0.64).addScaledVector(north, -0.17), look = eye.clone().addScaledVector(north, -1).addScaledVector(up, -0.6);
+  flight = { from: camera.position.clone(), to: eye, tFrom: controls.target.clone(), tTo: look, t: 0, dur: 1.5, upFrom: camera.up.clone(), upTo: up };
+  FIN.a = 0; FIN.spin = 0.12; setTimeout(() => { if (MONU.faro) { FIN.on = true; controls.enabled = false; controls.autoRotate = false; for (const k of ['rot', 'lamp', 'label']) { const o = MONU.faro.userData[k]; if (o) o.visible = false; } } }, 1500);
+  faroUI('in'); }
+function faroInOff() { if (!FIN.on && !document.getElementById('faroIn')) return; FIN.on = false; controls.enabled = true;
+  const g = MONU.faro; if (g) for (const k of ['rot', 'lamp', 'label']) { const o = g.userData[k]; if (o) o.visible = true; }
+  const el = document.getElementById('faroIn'); if (el) el.remove(); }
+function faroInStep(dt) { if (!FIN.on || !MONU.faro) return; FIN.a += FIN.spin * dt; const { p, up, east, north } = faroFrame();
+  const dir = north.clone().multiplyScalar(-Math.cos(FIN.a)).addScaledVector(east, Math.sin(FIN.a)), eye = p.clone().addScaledVector(up, 0.64).addScaledVector(dir, 0.17);
+  camera.position.copy(eye); controls.target.copy(eye.clone().add(dir).addScaledVector(up, -0.6)); setCamUp(up); camera.lookAt(controls.target); }
+// the panels: outside = a button to go up; inside = the names + turn / leave
+function faroUI(m) { let el = document.getElementById('faroIn'); if (el) el.remove(); el = document.createElement('div'); el.id = 'faroIn'; el.className = m;
+  const H = hitos().find((x) => x.id === 'faro'), hs = H ? helpers(H) : [], mi = me ? hs.findIndex((x) => x[0] === me) : -1;
+  if (m === 'out') el.innerHTML = '<button class="fi-up">🔭 SUBIR AL FARO</button><button class="fi-x">✕</button>';
+  else { el.innerHTML = '<div class="fi-h"><b>🗼 DESDE EL FARO</b><span>Lo construyeron <b>' + fmt(hs.length) + '</b> corredores · 1.000.000 km</span></div>'
+      + (mi >= 0 ? '<p class="fi-me">💛 Tu nombre está aquí: <b>#' + (mi + 1) + '</b> con <b>' + fmt(hs[mi][1]) + ' km</b></p>' : '')
+      + '<input class="fi-q" placeholder="🔍 Busca un nombre…" maxlength="30"><div class="fi-list"></div>'
+      + '<div class="fi-b"><button data-t="-1">◀</button><button data-t="0">⏸</button><button data-t="1">▶</button><button class="fi-out">🗼 VER DE FUERA</button><button class="fi-x">✕ SALIR</button></div>';
+    const list = el.querySelector('.fi-list'), draw = (q) => { q = (q || '').trim().toLowerCase().replace(/^@/, '');
+      const rows = hs.map((x, i) => [x, i]).filter(([x]) => !q || x[0].toLowerCase().includes(q)).slice(0, 400);
+      list.innerHTML = rows.map(([[u, k], i]) => '<span class="' + (u === me ? 'me' : '') + '">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1)) + ' @' + escH(u) + ' <em>' + fmt(k) + ' km</em></span>').join('') + (rows.length ? '' : '<span>Nadie con ese nombre</span>'); };
+    draw(''); el.querySelector('.fi-q').oninput = (e) => draw(e.target.value);
+    el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { const d = +b.dataset.t; FIN.spin = d === 0 ? (FIN.spin ? 0 : 0.12) : d * 0.6; if (d) setTimeout(() => { if (Math.abs(FIN.spin) === 0.6) FIN.spin = d * 0.12; }, 900); }));
+    el.querySelector('.fi-out').onclick = () => faroGo(); }
+  const up = el.querySelector('.fi-up'); if (up) up.onclick = () => faroIn();
+  el.querySelector('.fi-x').onclick = () => { faroInOff(); };
+  document.body.appendChild(el); }
 function faroBtn() { if (document.getElementById('faroBtn')) return; const b = document.createElement('button'); b.id = 'faroBtn'; b.textContent = '🗼 VER EL FARO'; b.onclick = faroGo; document.body.appendChild(b); }
 setTimeout(placeMonuments, 4000); setInterval(placeMonuments, 120000);
 // the community panel (reuses the 🎉 MÁS panel box)
