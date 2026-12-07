@@ -5490,8 +5490,9 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock(), WP = new THREE.Vector3(), NEAR = { t: 0, listT: -1, frame: 0, set: new Set(), list: [] }; let odoT = 0, frameN = 0, poolT = 0;
 renderer.setAnimationLoop(() => {
-  if (TR.on) { clock.getDelta(); return; }                              // ⚡ the turbo stretch is on screen: the globe rests
-  if (pistaTick()) { try { pipPista(); } catch (e) {} clock.getDelta(); return; }                         // 🏃 the race on foot is on screen instead of space: the globe rests
+  if (TR.on) { flatShow(false); clock.getDelta(); return; }                              // ⚡ the turbo stretch is on screen: the globe rests
+  if (pistaTick()) { flatShow(false); try { pipPista(); } catch (e) {} clock.getDelta(); return; }
+  if (flatWanted()) { flatShow(true); flatTick(); clock.getDelta(); return; } flatShow(false);   // 🗺️ ESPACIO as a flat map: the globe rests                         // 🏃 the race on foot is on screen instead of space: the globe rests
   const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
   // from far away the runners grow so they can be seen; close up they go back to their real size
   if (replay) stepReplay();
@@ -7198,3 +7199,117 @@ window.openGP = openGP;
 window.__more = [['gp', '🏎️', 'Circuitos', 'Carros, motos, bicis y 10 circuitos con retos'], ...(window.__more || [])];
 { const prev = window.__hubGo; window.__hubGo = (id) => (id === 'gp' ? openGP() : prev && prev(id)); }
 if (location.hash === '#gpdemo') setTimeout(() => { window.__gp = { GP_VEH, GP_CIRCS, gpStart, openGP, TR }; openGP(); }, 2500);
+
+// ================================================================ 🗺️ ESPACIO = a flat map (creator, 2026-12-07: «mejorar el mundo para no usar tanto y ver todo» → option 2)
+// The whole race on one cartoon map: route, stops and every runner. The 3D globe stops drawing while it is on (much less battery);
+// «🌍 VER EN 3D» brings the sphere back (remembered), «🗺️ VER MAPA» returns to the map.
+const FLAT = { on: false, d3: (() => { try { return localStorage.getItem('lgv_flat3d') === '1'; } catch (e) { return false; } })(), cx: 0, cy: LAT, ppd: 3, ptrs: new Map(), t: 0, dirty: true, hits: [], fit: false, runT: 0 };
+const flatCv = document.createElement('canvas'); flatCv.id = 'flat'; document.body.appendChild(flatCv);
+const flatUI = document.createElement('div'); flatUI.id = 'flatUI';
+flatUI.innerHTML = '<button data-f="in" title="Acercar">➕</button><button data-f="out" title="Alejar">➖</button><button data-f="me" title="Ir a mi corredor">🎯</button><button data-f="all" title="Todo el mundo">🌎</button><button data-f="3d" class="f3d">🌍 VER EN 3D</button>';
+document.body.appendChild(flatUI);
+const flatBack = document.createElement('button'); flatBack.id = 'flatBack'; flatBack.textContent = '🗺️ VER MAPA'; document.body.appendChild(flatBack);
+document.body.classList.toggle('flat3d', FLAT.d3);
+const flatBand = () => { const H = innerHeight; return { top: PHONE ? 118 : 104, bot: H - (PHONE ? 168 : 150) }; };
+function flatWanted() { return mode === 'space' && !FLAT.d3 && !document.body.classList.contains('intro') && !document.documentElement.classList.contains('faroV') && !document.body.classList.contains('directo'); }
+function flatShow(on) {
+  if (on === FLAT.on) return; FLAT.on = on; document.body.classList.toggle('flatOn', on);
+  labels.domElement.style.visibility = on ? 'hidden' : '';
+  if (on) { flatSize(); if (!FLAT.fit) { FLAT.fit = true; flatFit(true); } FLAT.dirty = true;
+    try { if (!localStorage.getItem('lgv_flatHint')) { localStorage.setItem('lgv_flatHint', '1'); setTimeout(() => toast('🗺️ El mundo en un mapa: arrastra para moverte, pellizca para acercar y toca a un corredor · 🌍 VER EN 3D para la esfera', 7000), 600); } } catch (e) {} }
+}
+function flatSize() { const dpr = Math.min(devicePixelRatio || 1, 2); FLAT.dpr = dpr; flatCv.width = Math.round(innerWidth * dpr); flatCv.height = Math.round(innerHeight * dpr); FLAT.dirty = true; }
+addEventListener('resize', () => { if (FLAT.on) { flatSize(); flatClamp(); } });
+const flatLead = () => RUN.reduce((a, r) => (!a || r.pos < a.pos ? r : a), null);
+const flatRY = () => { const b = flatBand(); return (b.top + b.bot) / 2; };                                 // where the route sits on screen
+function flatFit(pack) {
+  const W = innerWidth, b = flatBand(), avail = b.bot - b.top;
+  FLAT.ppd = pack ? Math.max(W / 360, Math.min(avail / 150, W / 110)) : W / 360;
+  const L = flatLead(); FLAT.cx = L ? lonOf(kmNow(L) % LAP) - (W * 0.12) / FLAT.ppd : 0;                  // (the leader a little right of centre: they run east)
+  FLAT.cy = LAT + (flatRY() - innerHeight / 2) / FLAT.ppd; flatClamp(); FLAT.dirty = true;
+}
+function flatClamp() { FLAT.ppd = THREE.MathUtils.clamp(FLAT.ppd, innerWidth / 360, 70); FLAT.cx = ((FLAT.cx + 180) % 360 + 360) % 360 - 180; FLAT.cy = THREE.MathUtils.clamp(FLAT.cy, -75, 85); }
+function flatZoom(k, sx, sy) { const W = innerWidth, H = innerHeight, p = FLAT.ppd, lon = FLAT.cx + (sx - W / 2) / p, lat = FLAT.cy - (sy - H / 2) / p;
+  FLAT.ppd = THREE.MathUtils.clamp(p * k, W / 360, 70); FLAT.cx = lon - (sx - W / 2) / FLAT.ppd; FLAT.cy = lat + (sy - H / 2) / FLAT.ppd; flatClamp(); FLAT.dirty = true; }
+function flatTick() { const now = performance.now(); if (!FLAT.dirty && now - FLAT.t < 90) return; FLAT.t = now; FLAT.dirty = false; flatDraw(now / 1000); }   // ~11 fps when nothing moves
+const FLAT_STARS = Array.from({ length: 90 }, (_, i) => [hash('fs' + i, 1), hash('fs' + i, 2), 0.6 + hash('fs' + i, 3) * 1.4]);
+function flatDraw(t) {
+  const x = flatCv.getContext('2d'), W = innerWidth, H = innerHeight, p = FLAT.ppd, dpr = FLAT.dpr || 1;
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#140C3A'; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,.7)'; for (const [a, b, r] of FLAT_STARS) { x.beginPath(); x.arc(a * W, b * H, r, 0, 7); x.fill(); }
+  const mw = 360 * p, Y = (lat) => H / 2 + (FLAT.cy - lat) * p, y0 = Y(90);
+  const X = (lon) => { const px = W / 2 + (lon - FLAT.cx) * p; return ((px - W / 2 + mw / 2) % mw + mw) % mw + W / 2 - mw / 2; };   // the copy nearest the centre
+  if (WORLD_CANVAS) { let x0 = W / 2 + (-180 - FLAT.cx) * p; x0 = ((x0 % mw) + mw) % mw - mw; x.imageSmoothingQuality = 'high'; for (let ox = x0; ox < W; ox += mw) x.drawImage(WORLD_CANVAS, ox, y0, mw, 180 * p); }
+  else { x.fillStyle = '#2F78D0'; x.fillRect(0, y0, W, 180 * p); }
+  x.lineWidth = 4; x.strokeStyle = '#1A0A10'; x.beginPath(); x.moveTo(0, y0); x.lineTo(W, y0); x.moveTo(0, y0 + 180 * p); x.lineTo(W, y0 + 180 * p); x.stroke();
+  const ry = Y(LAT), sp = THREE.MathUtils.clamp(p * 1.6, 9, 60);                                        // the route, crisp at any zoom, and how wide the runners spread around it
+  x.save(); x.globalAlpha = 0.3; x.fillStyle = '#F2654A'; x.fillRect(0, ry - sp - 4, W, (sp + 4) * 2); x.restore();
+  x.lineWidth = 7; x.strokeStyle = '#1A0A10'; x.setLineDash([18, 12]); x.lineDashOffset = -t * 30; x.beginPath(); x.moveTo(0, ry); x.lineTo(W, ry); x.stroke();
+  x.lineWidth = 4; x.strokeStyle = '#FF8A2A'; x.stroke(); x.setLineDash([]);
+  const boxes = [], free = (bx, by, bw, bh) => { for (const q of boxes) if (bx < q[0] + q[2] && bx + bw > q[0] && by < q[1] + q[3] && by + bh > q[1]) return false; boxes.push([bx, by, bw, bh]); return true; };
+  const pill = (txt, px, py, bg, fg, size = 11, force = false) => { x.font = `900 ${size}px "Arial Black", sans-serif`; const w = x.measureText(txt).width + 12, h = size + 9, bx = px - w / 2; let by = py - h / 2;
+    if (bx > W || bx + w < 0) return false;
+    if (force) { let by2 = by; for (let k = 0; k < 4 && !free(bx - 2, by2 - 2, w + 4, h + 4); k++) by2 -= h + 3; if (by2 !== by) { boxes.push([bx - 2, by2 - 2, w + 4, h + 4]); py += by2 - by; } by = by2; }   // (important names stack up instead of covering each other)
+    else if (!free(bx - 2, by - 2, w + 4, h + 4)) return false;
+    x.fillStyle = bg; x.strokeStyle = '#1A0A10'; x.lineWidth = 3; x.beginPath(); x.roundRect(bx, by, w, h, h / 2); x.fill(); x.stroke();
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, px, py + 1); return true; };
+  // 🏁 start line in CDMX
+  { const sx = X(START_LON); x.fillStyle = '#fff'; x.fillRect(sx - 4, ry - sp - 6, 8, (sp + 6) * 2); x.fillStyle = '#1A0A10'; for (let yy = ry - sp - 6, i = 0; yy < ry + sp + 6; yy += 6, i++) x.fillRect(sx - 4 + (i % 2) * 4, yy, 4, 6); }
+  // runners: dots on the road around the route; the first ten, you and the one you look at with a face and a name
+  if (t - FLAT.runT > 2) { FLAT.runT = t; for (const g of runners) g.userData.flatRun = isRunning(g.userData.r); }
+  FLAT.hits = []; const sel = selected && selected.userData.r.user, star = [];
+  const dotR = THREE.MathUtils.clamp(p * 0.55, 2.2, 7);
+  for (const g of runners) { const u = g.userData, r = u.r; if (!r || !r.user) continue;
+    const px = X(lonOf(kmNow(r) % LAP)); if (px < -20 || px > W + 20) continue;
+    const py = ry + (hash(r.user, 77) - 0.5) * 2 * sp - (u.flatRun ? Math.abs(Math.sin(t * 9 + u.phase)) * Math.min(4, dotR) : 0);
+    if (!u.flatCol) u.flatCol = '#' + new THREE.Color(u.shirt != null ? u.shirt : 0xFF7A1A).getHexString();
+    if (r.pos <= 10 || r.user === me || r.user === sel) { star.push([g, px, py]); continue; }
+    x.beginPath(); x.arc(px, py, dotR, 0, 7); x.fillStyle = u.flatCol; x.fill(); x.lineWidth = dotR > 3 ? 1.6 : 1; x.strokeStyle = '#1A0A10'; x.stroke();
+    FLAT.hits.push([px, py, Math.max(dotR, 6), r.user, 0]); }
+  star.sort((a, b) => (b[0].userData.r.pos - a[0].userData.r.pos));                                       // (#1 drawn last, on top)
+  const big = (r) => THREE.MathUtils.clamp(p * 1.1, 7, 15) * (r.pos === 1 ? 1.25 : 1);
+  for (const [g, px, py] of star) { const u = g.userData, r = u.r, R = big(r);
+    const skin = '#' + new THREE.Color(u.skin != null ? u.skin : 0xF1C9A5).getHexString();
+    x.fillStyle = u.flatCol; x.strokeStyle = '#1A0A10'; x.lineWidth = 2.5; x.beginPath(); x.ellipse(px, py + R * 0.95, R * 0.8, R * 0.55, 0, 0, 7); x.fill(); x.stroke();   // shirt
+    x.fillStyle = skin; x.beginPath(); x.arc(px, py, R, 0, 7); x.fill(); x.stroke();                     // head
+    x.fillStyle = '#2A1A14'; x.beginPath(); x.arc(px, py, R, Math.PI * 1.05, Math.PI * 1.95); x.closePath(); x.fill();   // hair
+    x.fillStyle = '#1A0A10'; x.beginPath(); x.arc(px - R * 0.32, py + R * 0.12, R * 0.12, 0, 7); x.arc(px + R * 0.32, py + R * 0.12, R * 0.12, 0, 7); x.fill();   // eyes
+    if (r.pos === 1) { x.font = `${Math.round(R * 1.3)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText('👑', px, py - R * 0.75); }
+    FLAT.hits.push([px, py, R + 4, r.user, 1]); }
+  // names: you, the one you look at and the top 3 always; the rest of the top 10 and others when they fit
+  const order = [...star].sort((a, b) => { const k = (q) => (q[0].userData.r.user === me ? -2 : q[0].userData.r.user === sel ? -1 : q[0].userData.r.pos); return k(a) - k(b); });
+  for (const [g, px, py] of order) { const r = g.userData.r, R = big(r), mine = r.user === me, isSel = r.user === sel;
+    pill(`${r.pos}° @${r.user}`, px, py - R - (r.pos === 1 ? R * 0.9 : 0) - 14, mine ? '#7CFF6A' : isSel ? '#FFE36B' : r.pos <= 3 ? '#FFD23F' : '#fff', '#1A0A10', p > 8 ? 12 : 11, mine || isSel || r.pos <= 3); }
+  if (p > 14) for (const h of FLAT.hits) if (!h[4]) pill('@' + h[3], h[0], h[1] - 14, 'rgba(255,255,255,.92)', '#1A0A10', 10);
+  // stops along the route
+  for (const [km, name] of PLACES) { const px = X(lonOf(km)); if (px < -60 || px > W + 60) continue;
+    x.fillStyle = '#fff'; x.strokeStyle = '#1A0A10'; x.lineWidth = 2.5; x.beginPath(); x.arc(px, ry, 4.5, 0, 7); x.fill(); x.stroke();
+    pill('📍 ' + name, px, ry + sp + 18, '#1A0A10', '#fff', 10); }
+  FLAT.hits.sort((a, b) => b[4] - a[4]);
+}
+function flatPick(sx, sy) { let best = null, bd = 1e9; for (const [px, py, rr, user, big] of FLAT.hits) { const d = Math.hypot(px - sx, py - sy) - (big ? 6 : 0); if (d < rr + 8 && d < bd) { bd = d; best = user; } } return best; }
+flatCv.addEventListener('pointerdown', (e) => { flatCv.setPointerCapture(e.pointerId); FLAT.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (FLAT.ptrs.size === 1) FLAT.tap = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; else FLAT.tap = null; FLAT.pd = 0; });
+flatCv.addEventListener('pointermove', (e) => { const q = FLAT.ptrs.get(e.pointerId); if (!q) return; const dx = e.clientX - q.x, dy = e.clientY - q.y;
+  if (FLAT.ptrs.size === 1) { FLAT.cx -= dx / FLAT.ppd; FLAT.cy += dy / FLAT.ppd; if (FLAT.tap && Math.hypot(e.clientX - FLAT.tap.x, e.clientY - FLAT.tap.y) > 8) FLAT.tap.moved = true; }
+  q.x = e.clientX; q.y = e.clientY;
+  if (FLAT.ptrs.size === 2) { const [a, b] = [...FLAT.ptrs.values()], dist = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if (FLAT.pd) { flatZoom(dist / FLAT.pd, mx, my); FLAT.cx -= (mx - FLAT.pm[0]) / FLAT.ppd; FLAT.cy += (my - FLAT.pm[1]) / FLAT.ppd; } FLAT.pd = dist; FLAT.pm = [mx, my]; }
+  flatClamp(); FLAT.dirty = true; });
+const flatUp = (e) => { FLAT.ptrs.delete(e.pointerId); FLAT.pd = 0; const tp = FLAT.tap; FLAT.tap = null;
+  if (!tp || tp.moved || performance.now() - tp.t > 400 || FLAT.ptrs.size) return;
+  const now = performance.now(), dbl = FLAT.lastTap && now - FLAT.lastTap.t < 320 && Math.hypot(e.clientX - FLAT.lastTap.x, e.clientY - FLAT.lastTap.y) < 30;
+  FLAT.lastTap = { t: now, x: e.clientX, y: e.clientY };
+  const who = flatPick(e.clientX, e.clientY);
+  if (who) { try { select(who); } catch (er) {} FLAT.dirty = true; return; }
+  if (dbl) flatZoom(2, e.clientX, e.clientY); };
+flatCv.addEventListener('pointerup', flatUp); flatCv.addEventListener('pointercancel', (e) => { FLAT.ptrs.delete(e.pointerId); FLAT.pd = 0; FLAT.tap = null; });
+flatCv.addEventListener('wheel', (e) => { e.preventDefault(); flatZoom(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX, e.clientY); }, { passive: false });
+flatUI.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const f = b.dataset.f, W = innerWidth;
+  if (f === 'in') flatZoom(1.6, W / 2, flatRY()); else if (f === 'out') flatZoom(1 / 1.6, W / 2, flatRY());
+  else if (f === 'all') flatFit(false);
+  else if (f === 'me') { const r = (me && RUN.find((q) => q.user === me)) || flatLead(); if (r) { FLAT.ppd = Math.max(FLAT.ppd, 16); FLAT.cx = lonOf(kmNow(r) % LAP); FLAT.cy = LAT + (flatRY() - innerHeight / 2) / FLAT.ppd; flatClamp(); try { select(r.user); } catch (er) {} } }
+  else if (f === '3d') { FLAT.d3 = true; try { localStorage.setItem('lgv_flat3d', '1'); } catch (er) {} document.body.classList.add('flat3d'); flatShow(false); try { flyHome(); } catch (er) {} }
+  FLAT.dirty = true; });
+flatBack.onclick = () => { FLAT.d3 = false; try { localStorage.setItem('lgv_flat3d', '0'); } catch (e) {} document.body.classList.remove('flat3d'); if (mode !== 'space') setMode('space'); FLAT.dirty = true; };
+if (location.hash === '#flatdemo') window.__flat = { FLAT, flatFit, flatZoom, flatDraw };

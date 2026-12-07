@@ -1215,3 +1215,16 @@ body:has(.pmodal[style*="grid"]) #gpTop, body:has(#tramoEnd[style*="grid"]) #gpT
 #toast .tx { width:24px; height:24px; font-size:12px; border-width:2px; }
 @media (min-width: 761px) { #toast { left:50% !important; right:auto !important; transform:translateX(-50%) !important; max-width:560px !important; font-size:14px !important; } }
 @keyframes toastIn { from { opacity:0; translate:0 -12px; } to { opacity:1; translate:0 0; } }
+
+/* 🗺️ ESPACIO as a flat map (creator, 2026-12-07) */
+#flat { position:fixed; inset:0; z-index:1; display:none; width:100%; height:100%; touch-action:none; cursor:grab; }
+body.flatOn #flat { display:block; }
+#flatUI { position:fixed; z-index:13; left:12px; bottom:150px; width:190px; display:none; flex-direction:row; flex-wrap:wrap-reverse; align-items:center; gap:6px; }
+body.flatOn #flatUI { display:flex; }
+#flatUI button, #flatBack { min-width:40px; height:40px; padding:0 8px; font:900 16px "Arial Black", sans-serif; color:var(--ink); background:#fff; border:3px solid var(--ink); border-radius:999px; box-shadow:0 3px 0 var(--ink); cursor:pointer; }
+#flatUI button:active, #flatBack:active { transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
+#flatUI .f3d { height:auto; padding:6px 12px; font-size:12px; background:#7FD3FF; }
+#flatBack { position:fixed; z-index:13; left:12px; bottom:150px; display:none; height:auto; padding:6px 12px; font-size:12px; background:#FFE36B; }
+body.flat3d.m-space:not(.intro):not(.directo) #flatBack { display:block; }
+body.cardOpen #flatUI, body.cardOpen #flatBack, body:has(.pmodal[style*="grid"]) #flatUI, body:has(.pmodal[style*="grid"]) #flatBack { display:none !important; }
+@media (max-width: 760px) { #flatUI { top:auto; bottom:162px; left:10px; width:180px; flex-direction:row; flex-wrap:wrap-reverse; } #flatUI button { min-width:38px; height:38px; font-size:15px; } #flatBack { top:auto; bottom:162px; left:10px; } }
