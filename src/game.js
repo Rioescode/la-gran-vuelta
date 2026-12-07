@@ -2829,7 +2829,8 @@ function tramoBuild(boxEl) {
   const flatL = new THREE.PlaneGeometry(1, 1, 1, 240), cubeL = new THREE.BoxGeometry(1, 1, 1, 1, 1, 240);   // (long pieces need many steps to bend in the curves)
   const LEN = 700, Z0 = 30;                                          // everything spans z = +30 (behind the camera) to -670
   const ground = (col, w, x, y) => { const m = new THREE.Mesh(flatL, new THREE.MeshBasicMaterial({ color: col })); m.rotation.x = -Math.PI / 2; m.scale.set(w, LEN, 1); m.position.set(x, y, Z0 - LEN / 2); sc.add(m); return m; };
-  const land = ground(0x86C95A, 1400, 0, -0.03);
+  const land = ground(0x86C95A, 1400, 0, -0.03);   // 🟩 the grass needs steps across too, or in curves and hills it bends differently from the track and pokes through it as green stripes
+  land.geometry = new THREE.PlaneGeometry(1, 1, 64, 240); land.material.polygonOffset = true; land.material.polygonOffsetFactor = 2; land.material.polygonOffsetUnits = 2;
   const track = ground(0xF2654A, 12, 0, 0);                         // 🛣️ 5 lanes of 2.2 m (lanes 2 and 4 a darker tone)
   const lane = ground(0xE95A40, 2.2, -2.2, 0.004); lane.material.polygonOffset = true; lane.material.polygonOffsetFactor = -1;
   const lane2 = new THREE.Mesh(flatL, lane.material); lane2.rotation.x = -Math.PI / 2; lane2.scale.set(2.2, LEN, 1); lane2.position.set(2.2, 0.004, Z0 - LEN / 2); sc.add(lane2); const rails = [];
@@ -3011,7 +3012,7 @@ function tramoWorld(r, special, TT, force) {
   const TRACK = { ciudad: [0x5B5F69, 0x50545E], desierto: [0xD98A4E, 0xC97C44], puente: [0x9AA3B0, 0x8D96A3], caribe: [0xC98F5A, 0xB98250], pacifico: [0xC98F5A, 0xB98250] }[T.look] || [0xF2654A, 0xE95A40];
   const ground = sea ? 0x3F9BE0 : { mexico: 0x86C95A, caribe: 0xF2D59A, desierto: 0xE8C27A, asia: 0x6FBF5A, pacifico: 0xF2D59A }[zone] || 0x86C95A;
   T.track.material.color.set(TRACK[0]); T.lane.material.color.set(TRACK[1]); T.land.material.color.set(ground);
-  T.land.position.y = sea ? -3.2 : -0.03; T.deck.visible = sea;
+  T.land.position.y = sea ? -3.2 : -0.12; T.deck.visible = sea;
   T.dust = { ciudad: 0xCFD2D8, desierto: 0xE8C27A, puente: 0xE6EAF0 }[T.look] || 0xF2C9B8; FX.list = [];
   T.ground = ground; T.palms = T.look === 'caribe' || T.look === 'pacifico';
   const night = special === 'noche' || (typeof nightNow !== 'undefined' && nightNow), wet = special === 'lluvia';
@@ -3469,7 +3470,7 @@ function runTramo(r, id, left) {
   const duel = !race && !gp && r.user === me ? duelGet() : null;
   if (duel && duel.user !== r.user) rpc('lgv_duel', { p_id: duel.id }).then((d) => { if (d && d.ghost) G.ghosts.duel = ghostOf(d.ghost, d.minutes, `⚔️ @${d.username} · ${d.minutes} min`, d.username); }).catch(() => {});
   G.circ = gp ? Object.assign({}, gp.c) : circPick(); G.course = lgvCircuit(gp ? 'gp_' + gp.c.id : G.circ.id === 'dia' ? cdmxDay(nowMin()) : G.circ.id, G.circ);   // 🏁 the circuit you chose (only the look: same obstacles for everyone)
-  if (TEST && race) window.__G = G;                                   // (#tramotest: to inspect the race)
+  if ((TEST || location.hash === '#tramodemo') && race) window.__G = G;                                   // (#tramotest: to inspect the race)
   if (id === 'demo') { window.__G = G; if (window.__SP !== undefined) G.special = window.__SP; }                                  // (demo only: to inspect the stretch)
   // 👻 ghosts: 2 letters per 0.1 s (lane+jump, speed) → replayed next to you
   const ghostOf = (str, m, label, user) => { if (!str || str.length < 40) return null; const gs = [], dist = []; let acc = 0;
@@ -3643,9 +3644,20 @@ function runTramo(r, id, left) {
       c.strokeStyle = '#1A0A10'; c.fillStyle = '#fff'; c.strokeText('@' + q.user, q.sx * W, q.sy * H); c.fillText('@' + q.user, q.sx * W, q.sy * H); }
     if (G.t >= 0 && !G.done && (G.magnet > 0 || G.rocket > 0 || G.shield)) { const t = [G.magnet > 0 && `🧲 ${Math.ceil(G.magnet)}`, G.rocket > 0 && `🚀 ${Math.ceil(G.rocket)}`, G.shield && '🛡️'].filter(Boolean).join('  ');
       c.font = `900 ${Math.round(Math.min(W, H) * 0.045)}px "Arial Black", sans-serif`; c.lineWidth = 6; c.strokeStyle = '#1A0A10'; c.fillStyle = '#fff'; c.strokeText(t, W / 2, H * 0.215); c.fillText(t, W / 2, H * 0.215); }
-    for (const k of Object.keys(G.ghosts)) { const gh = G.ghosts[k]; if (!gh || !gh.show) continue;
-      c.font = `900 ${Math.round(Math.min(W, H) * 0.028 + 4)}px "Arial Black", sans-serif`; c.lineWidth = 5; c.strokeStyle = '#1A0A10'; c.fillStyle = gh.css || (k === 'top' ? '#FFD23F' : k === 'duel' ? '#FF7A7A' : '#7FD3FF');
-      c.globalAlpha = 0.25 + 0.75 * (gh.fade == null ? 1 : gh.fade); c.strokeText(gh.label, gh.sx * W, gh.sy * H); c.fillText(gh.label, gh.sx * W, gh.sy * H); c.globalAlpha = 1; }
+    // 👻 rivals (creator: «los nombres bloquean la vista de lo que viene»): over each one only a small round badge (its initial, in the same colour as its row in the list, or its emoji); the names go in a small list at the side
+    { const gcol = (k, gh) => gh.css || (k === 'top' ? '#FFD23F' : k === 'duel' ? '#FF7A7A' : '#7FD3FF'), gtag = (gh) => (/^\d+º/.test(gh.label) && gh.user ? ((gh.user.match(/[a-z0-9]/i) || [gh.user[0]])[0]).toUpperCase() : [...gh.label][0]);
+      const R = Math.round(Math.min(W, H) * 0.026 + 3);
+      for (const k of Object.keys(G.ghosts)) { const gh = G.ghosts[k]; if (!gh || !gh.show || gh.sy * H < H * 0.2) continue; const x = gh.sx * W, y = gh.sy * H - R;
+        c.globalAlpha = 0.35 + 0.65 * (gh.fade == null ? 1 : gh.fade); c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fillStyle = gcol(k, gh); c.fill(); c.lineWidth = 3; c.strokeStyle = '#1A0A10'; c.stroke();
+        c.font = `900 ${Math.round(R * 1.05)}px "Arial Black", sans-serif`; c.fillStyle = '#1A0A10'; c.textBaseline = 'middle'; c.fillText(gtag(gh), x, y + 1); c.textBaseline = 'alphabetic'; c.globalAlpha = 1; }
+      if (G.t >= 0 && !G.done) { const f = Math.floor(G.t * 10), at = (gh) => gh.dist[Math.min(gh.n - 1, f)] || 0;
+        const rows = Object.keys(G.ghosts).filter((k) => G.ghosts[k]).map((k) => ({ c: gcol(k, G.ghosts[k]), n: '@' + (G.ghosts[k].user || '').slice(0, 13), d: at(G.ghosts[k]) }));
+        if (rows.length) { rows.push({ c: '#FFFFFF', n: 'TÚ', d: G.dist, me: 1 }); rows.sort((p, q) => q.d - p.d);
+          const fs = Math.round(Math.min(W, H) * 0.026 + 2), lh = fs * 1.45, r = fs * 0.5; let y = H * 0.215;
+          c.font = `900 ${fs}px "Arial Black", sans-serif`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.strokeStyle = '#1A0A10';
+          rows.slice(0, 8).forEach((q, i) => { c.globalAlpha = q.me ? 1 : 0.85; c.beginPath(); c.arc(16 + r, y, r, 0, Math.PI * 2); c.fillStyle = q.c; c.fill(); c.lineWidth = 2; c.stroke(); c.lineWidth = 4;
+            const t = `${i + 1}. ${q.n}`; c.fillStyle = q.me ? '#FFD23F' : '#fff'; c.strokeText(t, 16 + r * 2 + 6, y); c.fillText(t, 16 + r * 2 + 6, y); y += lh; });
+          c.globalAlpha = 1; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; } } }
     G.pops.forEach((q, i) => { const y = H * (0.25 - i * 0.07) - (1.2 - q.t) * 30; c.globalAlpha = Math.min(1, q.t * 2.5);
       c.font = `900 ${Math.round(Math.min(W, H) * 0.075)}px "Arial Black", sans-serif`; c.lineWidth = 10; c.strokeStyle = '#1A0A10'; c.fillStyle = q.col;
       c.strokeText(q.txt, W / 2, y, W - 20); c.fillText(q.txt, W / 2, y, W - 20); c.globalAlpha = 1; });
