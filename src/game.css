@@ -1138,7 +1138,7 @@ body:has(#tramoEnd[style*="grid"]) #clean, body:has(#tramoEnd[style*="grid"]) #f
 .cideas .itext{font-weight:bold;line-height:1.35;word-break:break-word;font-size:14px}.cideas .imeta{font-size:11px;color:#6A6094;margin-top:3px}
 
 /* 💡 IDEAS pill, under 🗼 Faro and 🤝 Comunidad; hidden wherever Comunidad hides */
-#ideasTop { position:fixed; left:12px; top:180px; z-index:26; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#1A0A10; background:#7CFF6A; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
+#ideasTop { position:fixed; left:12px; top:222px; z-index:26; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#1A0A10; background:#7CFF6A; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
 #ideasTop:active { transform:translateY(2px); box-shadow:0 1px 0 #1A0A10; }
 body.m-run #ideasTop, body.intro #ideasTop, body.clean #ideasTop, body.directo #ideasTop, body.cardOpen #ideasTop,
 body:has(.pmodal[style*="grid"]) #ideasTop, body:has(#tramoEnd[style*="grid"]) #ideasTop { display:none !important; }
@@ -1172,7 +1172,7 @@ body:has(.pmodal[style*="grid"]) #ideasTop, body:has(#tramoEnd[style*="grid"]) #
 #tramo:has(#tramoEnd[style*="grid"]) #tramoSign { display:none; }
 
 /* 🏎️ GRAN PREMIO */
-#gpTop { position:fixed; left:12px; top:222px; z-index:26; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#fff; background:#2F7BE0; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
+#gpTop { position:fixed; left:12px; top:180px; z-index:26; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#fff; background:#2F7BE0; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
 #gpTop:active { transform:translateY(2px); box-shadow:0 1px 0 #1A0A10; }
 body.m-run #gpTop, body.intro #gpTop, body.clean #gpTop, body.directo #gpTop, body.cardOpen #gpTop,
 body:has(.pmodal[style*="grid"]) #gpTop, body:has(#tramoEnd[style*="grid"]) #gpTop { display:none !important; }

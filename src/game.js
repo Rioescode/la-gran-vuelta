@@ -2831,9 +2831,9 @@ function tramoBuild(boxEl) {
   const land = ground(0x86C95A, 1400, 0, -0.03);
   const track = ground(0xF2654A, 12, 0, 0);                         // 🛣️ 5 lanes of 2.2 m (lanes 2 and 4 a darker tone)
   const lane = ground(0xE95A40, 2.2, -2.2, 0.004); lane.material.polygonOffset = true; lane.material.polygonOffsetFactor = -1;
-  const lane2 = new THREE.Mesh(flatL, lane.material); lane2.rotation.x = -Math.PI / 2; lane2.scale.set(2.2, LEN, 1); lane2.position.set(2.2, 0.004, Z0 - LEN / 2); sc.add(lane2);
+  const lane2 = new THREE.Mesh(flatL, lane.material); lane2.rotation.x = -Math.PI / 2; lane2.scale.set(2.2, LEN, 1); lane2.position.set(2.2, 0.004, Z0 - LEN / 2); sc.add(lane2); const rails = [];
   const deck = new THREE.Mesh(cubeL, toon(0xC4C8D2)); deck.scale.set(15.4, 1.2, LEN); deck.position.set(0, -0.62, Z0 - LEN / 2); sc.add(deck);
-  for (const y of [0.55, 1.0]) for (const sx of [-1, 1]) { const m = new THREE.Mesh(cubeL, toon(0xffffff)); m.scale.set(0.08, 0.08, LEN); m.position.set(sx * 7.4, y, Z0 - LEN / 2); sc.add(m); }   // fence rails
+  for (const y of [0.55, 1.0]) for (const sx of [-1, 1]) { const m = new THREE.Mesh(cubeL, toon(0xffffff)); m.scale.set(0.08, 0.08, LEN); m.position.set(sx * 7.4, y, Z0 - LEN / 2); sc.add(m); rails.push(m); }   // fence rails
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; sc.add(m); return m; };
   const banTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
     x.fillStyle = '#F2741E'; x.fillRect(0, 0, 512, 96); x.fillStyle = '#1A0A10'; x.fillRect(0, 0, 512, 7); x.fillRect(0, 89, 512, 7);
@@ -2939,22 +2939,27 @@ function tramoBuild(boxEl) {
   const ghost = (col) => { const g = new THREE.Group(); g.userData.col = col; g.visible = false; sc.add(g); return g; };
   const bubble = new THREE.Mesh(ball, M.shield); bubble.scale.setScalar(1.35); bubble.visible = false; sc.add(bubble);
   const fx = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), 400); fx.frustumCulled = false; fx.count = 0; fx.setColorAt(0, new THREE.Color()); sc.add(fx);
-  const T = { ren, sc, cam, land, track, lane, deck, P, skyMat, fx, items: new Map(), runner: null, look: '', mk, W: 1, H: 1, bubble, rivals: [],
+  const T = { ren, sc, cam, land, track, lane, lane2, rails, LW: 2.2, deck, P, skyMat, fx, items: new Map(), runner: null, look: '', mk, W: 1, H: 1, bubble, rivals: [],
     ghosts: { me: ghost(0x7FD3FF), top: ghost(0xFFD23F), duel: ghost(0xFF5A5A) }, newGhost: ghost,
     resize(w, h) { T.W = w; T.H = h; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = h > w ? 72 : 56; cam.updateProjectionMatrix(); } };
   return T;
 }
+// 🛣️ lane width: 2.2 m on foot; wider for the vehicles of the circuits (the whole track, kerbs, fence and crowd move out with it)
+function t3SetLW(T, lw) { T.LW = lw; const E = 2.5 * (lw - 2.2);
+  T.track.scale.x = 12 + 2 * E; T.lane.scale.x = T.lane2.scale.x = lw; T.lane.position.x = -lw; T.lane2.position.x = lw;
+  T.deck.scale.x = 15.4 + 2 * E; T.rails.forEach((m) => (m.position.x = Math.sign(m.position.x) * (7.4 + E))); }
+const t3LW = () => (T3 && T3.LW) || 2.2;
 const t3M = new THREE.Matrix4(), t3P = new THREE.Vector3(), t3S = new THREE.Vector3(), t3Q = new THREE.Quaternion(), t3C = new THREE.Color(), t3V = new THREE.Vector3();
 const t3Clear = (it, G) => (it.type === 'wall' ? (G.spring > 0 ? 1.6 : 99) : it.boss ? 1.15 : it.type === 'hurdle' ? 0.85 : it.type === 'log' ? 0.6 : it.type === 'tire' ? 0.95 : 0.5);   // how high you must be to pass over it
 const T3PICK = new Set(['can', 'water', 'gold', 'magnet', 'shield', 'rocket', 'turbo', 'spring']);
 // ✨ the stretch's particles: a burst when you grab something, dust from your feet and when you change lane
 const FX = { list: [],
   add(x, y, z, vx, vy, vz, t, col, s, g = 1) { if (FX.list.length < 400) FX.list.push({ x, y, z, vx, vy, vz, t, col, s, g }); },
-  burst(it, G) { if (!T3PICK.has(it.type)) return; const x = (it.lane - 2) * 2.2, cols = { can: [0xFFD23F, 0xFFFFFF, 0xFF9A1F], water: [0x7FD3FF, 0xFFFFFF, 0x2F7BE0], gold: [0xFFD23F, 0xFF5A5A, 0x2F7BE0, 0xFFFFFF] }[it.type] || [0xFF6B6B, 0xFFD23F, 0x6FD0FF];
+  burst(it, G) { if (!T3PICK.has(it.type)) return; const x = (it.lane - 2) * t3LW(), cols = { can: [0xFFD23F, 0xFFFFFF, 0xFF9A1F], water: [0x7FD3FF, 0xFFFFFF, 0x2F7BE0], gold: [0xFFD23F, 0xFF5A5A, 0x2F7BE0, 0xFFFFFF] }[it.type] || [0xFF6B6B, 0xFFD23F, 0x6FD0FF];
     const n = it.type === 'gold' ? 46 : it.type === 'can' ? 26 : 14;
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 4; FX.add(x, 1.1, -0.4, Math.cos(a) * v, 2 + Math.random() * 4, Math.sin(a) * v - G.speed * 0.6, 0.7 + Math.random() * 0.5, cols[i % cols.length], 0.11 + Math.random() * 0.1); }
     G.flash = { t: 0.22, col: it.type === 'gold' ? '255,210,63' : it.type === 'can' ? '255,190,40' : '127,211,255' }; },
-  dust(G) { const x = (G.lx - 2) * 2.2; for (let i = 0; i < 9; i++) FX.add(x + (Math.random() - 0.5) * 0.6, 0.15, 0.2, (Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, 1 + Math.random() * 2, 0.45, 0xF0E6D2, 0.18, 0.4); } };
+  dust(G) { const x = (G.lx - 2) * t3LW(); for (let i = 0; i < 9; i++) FX.add(x + (Math.random() - 0.5) * 0.6, 0.15, 0.2, (Math.random() - 0.5) * 3, 1 + Math.random() * 1.5, 1 + Math.random() * 2, 0.45, 0xF0E6D2, 0.18, 0.4); } };
 const t3Put = (im, n, x, y, z, sx, sy, sz, col) => { t3P.set(x, y, z); t3S.set(sx, sy, sz); im.setMatrixAt(n, t3M.compose(t3P, t3Q, t3S)); if (col !== undefined) im.setColorAt(n, t3C.set(col)); };
 // your runner (and the rivals) as the same 3D characters as in the race, turned to run away from the camera
 function t3Runner(r) {
@@ -3019,6 +3024,7 @@ function tramoWorld(r, special, TT, force) {
   // your runner: the same 3D character as in the race (outfit, number, hair), turned to run away from the camera
   if (T.runner) T.sc.remove(T.runner);
   if (T.veh) { T.sc.remove(T.veh); T.veh = null; }
+  t3SetLW(T, 2.2);
   const g = t3Runner(r); T.sc.add(g); T.runner = g;
   // 🏃 rivals: the 3 real runners closest ahead of you in the race, running at the edge of the track; you pass them
   T.rivals.forEach((q) => T.sc.remove(q.g)); T.rivals = [];
@@ -3065,33 +3071,34 @@ function tramoFrame(T, G) {
       circMap(C, d || 0); }
     else T3BEND.value.set(0, 0, 10); }
   const roll = (S, L, i) => { const m = (((i * S - d) % L) + L) % L; return 30 - m; };          // a slot that comes towards the camera as you run
+  const LW = T.LW || 2.2, E = 2.5 * (LW - 2.2), ox = (v) => v + Math.sign(v) * E;   // (wider lanes push everything beside the track out)
   let n = 0;
-  for (const x of [-3.3, -1.1, 1.1, 3.3]) for (let i = 0; i < 100; i++) t3Put(P.dash, n++, x, 0.012, roll(4, 400, i), 0.12, 0.02, 2);
+  for (const x of [-1.5 * LW, -0.5 * LW, 0.5 * LW, 1.5 * LW]) for (let i = 0; i < 100; i++) t3Put(P.dash, n++, x, 0.012, roll(4, 400, i), 0.12, 0.02, 2);
   P.dash.count = n; n = 0;
-  for (const x of [-6.05, 6.05]) for (let i = 0; i < 300; i++) t3Put(P.kerb, n++, x, 0.06, roll(2, 600, i), 0.55, 0.12, 2.02, i % 2 ? 0xFFD23F : 0xffffff);
+  for (const x of [-6.05 - E, 6.05 + E]) for (let i = 0; i < 300; i++) t3Put(P.kerb, n++, x, 0.06, roll(2, 600, i), 0.55, 0.12, 2.02, i % 2 ? 0xFFD23F : 0xffffff);
   P.kerb.count = n; n = 0;
-  for (const x of [-7.4, 7.4]) for (let i = 0; i < 200; i++) t3Put(P.posts, n++, x, 0.55, roll(3, 600, i), 0.1, 1.1, 0.1);
+  for (const x of [-7.4 - E, 7.4 + E]) for (let i = 0; i < 200; i++) t3Put(P.posts, n++, x, 0.55, roll(3, 600, i), 0.1, 1.1, 0.1);
   P.posts.count = n; n = 0;
-  for (const x of [-7.45, 7.45]) for (let i = 0; i < 43; i++) { const z = roll(14, 602, i); t3P.set(x, 0.78, z); t3S.set(4.2, 0.62, 1);
+  for (const x of [-7.45 - E, 7.45 + E]) for (let i = 0; i < 43; i++) { const z = roll(14, 602, i); t3P.set(x, 0.78, z); t3S.set(4.2, 0.62, 1);
     P.banners.setMatrixAt(n++, t3M.compose(t3P, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), x < 0 ? Math.PI / 2 : -Math.PI / 2), t3S)); }
   P.banners.count = n; n = 0;
   let nh = 0;                                                       // the crowd behind the fence, cheering (hands-up bounce)
   if (!sea && !T.calm) for (const sx of [-1, 1]) for (let i = 0; i < 300; i++) { const k = sx * 1000 + i, z = roll(2, 600, i) + hash('c' + k, 1) * 1.2;
     if (hash('c' + k, 2) < 0.2) continue; const row = hash('c' + k, 3) < 0.5 ? 0 : 1, h = 0.85 + hash('c' + k, 4) * 0.3, j = Math.max(0, Math.sin(now * 7 + i)) * 0.25;
-    const x = sx * (8.4 + row * 1.3 + hash('c' + k, 5) * 0.4);
+    const x = sx * (8.4 + E + row * 1.3 + hash('c' + k, 5) * 0.4);
     t3Put(P.people, nh, x, 0.75 * h + j, z, h, h, h, SHIRTS[Math.floor(hash('c' + k, 6) * SHIRTS.length)]); t3Put(P.heads, nh, x, 1.62 * h + j, z, h, h, h, SKINS[Math.floor(hash('c' + k, 7) * SKINS.length)]); nh++; }
   P.people.count = P.heads.count = nh;
   let nt = 0, nf = 0, nc = 0, nb = 0, np = 0;
-  for (const sx of [-1, 1]) for (let i = 0; i < 50; i++) { const k = sx * 500 + i, z = roll(12, 600, i) + hash('t' + k, 1) * 6, x = sx * (13.5 + hash('t' + k, 2) * 9);
+  for (const sx of [-1, 1]) for (let i = 0; i < 50; i++) { const k = sx * 500 + i, z = roll(12, 600, i) + hash('t' + k, 1) * 6, x = sx * (13.5 + E + hash('t' + k, 2) * 9);
     if (T.look === 'ciudad') { const Wd = 7 + hash('t' + k, 3) * 8, H = 8 + hash('t' + k, 4) * 26;
-      t3Put(P.blocks, nb++, sx * (15.5 + Wd / 2 + hash('t' + k, 5) * 6), H / 2, z, Wd, H, 9 + hash('t' + k, 6) * 4, [0xF2B66B, 0x8FB8E8, 0xE8E2D6, 0xF28A8A, 0xB9E0A5, 0xC9B6E8, 0xFFE08A][Math.floor(hash('t' + k, 7) * 7)]); }
+      t3Put(P.blocks, nb++, sx * (15.5 + E + Wd / 2 + hash('t' + k, 5) * 6), H / 2, z, Wd, H, 9 + hash('t' + k, 6) * 4, [0xF2B66B, 0x8FB8E8, 0xE8E2D6, 0xF28A8A, 0xB9E0A5, 0xC9B6E8, 0xFFE08A][Math.floor(hash('t' + k, 7) * 7)]); }
     else if (T.look === 'desierto') { if (hash('t' + k, 8) < 0.4) continue; const H = 2.4 + hash('t' + k, 9) * 2.4;
       t3Put(P.cacti, nc++, x, H / 2, z, 1, H, 1); t3Put(P.cacti, nc++, x - 0.9, H * 0.62, z, 0.55, H * 0.4, 0.55); t3Put(P.cacti, nc++, x + 0.9, H * 0.5, z, 0.55, H * 0.35, 0.55); }
     else if (!sea) { const kk = 0.85 + hash('t' + k, 10) * 0.5, H = (T.palms ? 7 : 4.6) * kk;
       t3Put(P.trunks, nt++, x, H / 2, z, kk, H, kk);
       if (T.palms) { t3Put(P.leaves, nf++, x, H + 0.3, z, 2.6 * kk, 0.55 * kk, 2.6 * kk, 0x3E9E4A); t3Put(P.leaves, nf++, x, H + 0.6, z, 1.5 * kk, 0.5 * kk, 1.5 * kk, 0x4FB55A); }
       else { t3Put(P.leaves, nf++, x, H + 1.1 * kk, z, 2.5 * kk, 2.1 * kk, 2.5 * kk, 0x3E9E4A); t3Put(P.leaves, nf++, x + 1.1 * kk, H + 0.4 * kk, z + 0.7 * kk, 1.7 * kk, 1.5 * kk, 1.7 * kk, 0x4FB55A); } } }
-  if (sea) for (const sx of [-1, 1]) for (let i = 0; i < 25; i++) t3Put(P.pillars, np++, sx * 6.2, -2.2, roll(24, 600, i), 1.6, 3.2, 1.6);
+  if (sea) for (const sx of [-1, 1]) for (let i = 0; i < 25; i++) t3Put(P.pillars, np++, sx * (6.2 + E), -2.2, roll(24, 600, i), 1.6, 3.2, 1.6);
   { let nh2 = 0, nc2 = 0, nm = 0, ns = 0, nbu = 0, ndo = 0, nfi = 0, ngu = 0, nfo = 0; const WY = -3.2;   // 🌊 life on the water
     const roll2 = (S, L, i, v) => 30 - ((((i * S - d - v * now) % L) + L) % L);                      // like roll, but it also moves by itself
     const rot = (im, n, x, y, z, rx, ry, rz, sx, sy, sz, col) => { t3P.set(x, y, z); t3S.set(sx, sy, sz); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz));
@@ -3129,7 +3136,7 @@ function tramoFrame(T, G) {
     if (T.special === 'lluvia') for (let i = 0; i < 260; i++) { const x = (hash('r' + i, 1) - 0.5) * 30, z = 8 - hash('r' + i, 2) * 70, y = 12 - (((now * 22 + hash('r' + i, 3) * 12) % 12));
       t3Put(P.rain, nr++, x, y, z, 0.03, 0.7, 0.03); }
     if ((T.night && !sea) || T.calm) for (const sx of [-1, 1]) for (let i = 0; i < 50; i++) { const z = T.calm ? roll(22, 1100, i) : roll(12, 600, i);   // (calm view: street lamps along the track, day and night)
-      t3Put(P.poles, nl, sx * 7.8, 1.7, z, 0.12, 3.4, 0.12); t3Put(P.lamps, nl++, sx * 7.5, 3.45, z, 0.3, 0.22, 0.3); }
+      t3Put(P.poles, nl, sx * (7.8 + E), 1.7, z, 0.12, 3.4, 0.12); t3Put(P.lamps, nl++, sx * (7.5 + E), 3.45, z, 0.3, 0.22, 0.3); }
     P.rain.count = nr; P.poles.count = P.lamps.count = nl; }
   { let nw = 0; const fast = Math.max(0, (G.speed || 0) - 17);                   // 💨 speed streaks once you go fast
     for (let i = 0; i < Math.min(60, Math.round(fast * 5)); i++) { const sx = hash('w' + i, 1) < 0.5 ? -1 : 1;
@@ -3137,16 +3144,16 @@ function tramoFrame(T, G) {
     P.wind.count = nw; }
   for (const [im, c] of [[P.trunks, nt], [P.leaves, nf], [P.cacti, nc], [P.blocks, nb], [P.pillars, np]]) im.count = c;
   (T.signs || []).forEach((s, i) => { const z = roll(39, 624, i) - (i % 3) * 4; s.g.visible = z < 12 && z > -180; if (!s.g.visible) return;   // 🪧 the fans bounce their signs
-    const j = Math.max(0, Math.sin(now * 5 + s.ph)) * 0.28; s.g.position.set(s.sx * 6.75, j, z); s.g.rotation.y = -s.sx * 0.3; s.board.rotation.z = Math.sin(now * 3 + s.ph) * 0.12; });
+    const j = Math.max(0, Math.sin(now * 5 + s.ph)) * 0.28; s.g.position.set(s.sx * (6.75 + E), j, z); s.g.rotation.y = -s.sx * 0.3; s.board.rotation.z = Math.sin(now * 3 + s.ph) * 0.12; });
   for (const im of Object.values(P)) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   // obstacles and items
   const seen = new Set();
   for (const it of G.items) {
     if ((it.done && T3PICK.has(it.type)) || it.d > 190) continue;
     let m = T.items.get(it); if (!m) { m = T.mk(it.type, it); t3BendAll(m); T.items.set(it, m); }
-    seen.add(it); const x = (it.lane - 2) * 2.2, z = -it.d;
+    seen.add(it); const x = (it.lane - 2) * LW, z = -it.d;
     if (T3PICK.has(it.type)) { m.position.set(x, (it.type === 'can' || it.type === 'water' ? 0.95 : 1.25) + Math.sin(now * 5 + it.d) * 0.12, z); m.rotation.y = now * 3; }
-    else { m.position.set(x, 0, z); m.rotation.set(0, 0, 0);
+    else { m.position.set(x, 0, z); m.rotation.set(0, 0, 0); if (it.type !== 'dog') m.scale.x = LW / 2.2;   // (obstacles as wide as the lane)
       if (it.type === 'dog') { const U = m.userData, ph = now * (it.hit ? 22 : 15); m.rotation.y = it.dir > 0 ? 0 : Math.PI; m.position.y = Math.abs(Math.sin(ph)) * 0.16;
         U.body.rotation.z = Math.sin(ph) * 0.12; U.legs.forEach((l, j) => (l.rotation.z = Math.sin(ph + (j < 2 ? 0 : Math.PI) + (j % 2) * 0.5) * 0.85));
         U.tail.rotation.z = 0.6 + Math.sin(now * 24) * 0.55; U.ears.forEach((e, j) => (e.rotation.z = -0.3 + Math.sin(ph + j) * 0.45)); U.head.rotation.z = it.bark > 0.8 ? 0.25 : Math.sin(ph * 0.5) * 0.08;
@@ -3156,12 +3163,12 @@ function tramoFrame(T, G) {
   }
   for (const [it, m] of T.items) if (!seen.has(it)) { T.sc.remove(m); T.items.delete(it); }
   { const dt = Math.min(0.05, now - (T.fxT || now)); T.fxT = now; const fx = T.fx, L = FX.list; let n = 0;   // ✨ particles
-    if (G.t >= 0 && !G.done && G.y <= 0.01 && Math.random() < dt * 14) FX.add((G.lx - 2) * 2.2 + (Math.random() - 0.5) * 0.4, 0.1, 0.3, (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), 2 + Math.random() * 2, 0.5, T.dust || 0xE8D8C0, 0.16);
+    if (G.t >= 0 && !G.done && G.y <= 0.01 && Math.random() < dt * 14) FX.add((G.lx - 2) * LW + (Math.random() - 0.5) * 0.4, 0.1, 0.3, (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), 2 + Math.random() * 2, 0.5, T.dust || 0xE8D8C0, 0.16);
     for (const q of L) { q.t -= dt; q.vy -= 9 * dt * q.g; q.x += q.vx * dt; q.y = Math.max(0.03, q.y + q.vy * dt); q.z += (q.vz + (G.speed || 0)) * dt;
       if (q.t > 0 && n < 400) { const s = q.s * Math.min(1, q.t * 3); t3P.set(q.x, q.y, q.z); t3S.set(s, s, s); t3Q.setFromEuler(new THREE.Euler(q.t * 7, q.t * 5, 0)); fx.setMatrixAt(n, t3M.compose(t3P, t3Q, t3S)); fx.setColorAt(n++, t3C.set(q.col)); } }
     t3Q.identity(); FX.list = L.filter((q) => q.t > 0); fx.count = n; fx.instanceMatrix.needsUpdate = true; if (fx.instanceColor) fx.instanceColor.needsUpdate = true; }
   // your runner: lane, jump, stride, stumble
-  const g = T.runner, air = G.y > 0.02, a = t3Stride(g, d * (G.rocket > 0 ? 1.4 : 1), air), x = (G.lx - 2) * 2.2;
+  const g = T.runner, air = G.y > 0.02, a = t3Stride(g, d * (G.rocket > 0 ? 1.4 : 1), air), x = (G.lx - 2) * LW;
   g.position.set(x, G.y * 0.9 + (air ? 0 : Math.abs(a) * 0.07) + (G.rocket > 0 ? 0.35 : 0), 0);
   T.bubble.visible = !!G.shield; T.bubble.position.set(x, g.position.y + 1.05, 0); T.bubble.scale.setScalar(1.35 + Math.sin(now * 6) * 0.04);
   for (const q of T.rivals) { const rz = -(q.d0 + q.v * Math.max(0, G.t) - d); q.z = rz; q.g.visible = rz < 8 && rz > -170;
@@ -3178,7 +3185,8 @@ function tramoFrame(T, G) {
   if (T.camFn) T.camFn(T, now); else {
   const fov = (T.H > T.W ? 72 : 56) + sp * 0.55; if (Math.abs(T.cam.fov - fov) > 0.05) { T.cam.fov = fov; T.cam.updateProjectionMatrix(); }   // faster = wider view
   const tilt = (G.lane - G.lx) * 0.06;                                                  // leans into a lane change
-  T.cam.position.set(x * 0.6 + jx, (T.H > T.W ? 5.0 : 3.9) + jy, T.H > T.W ? 9.0 : 7.0);
+  const ck = 1 + (LW / 2.2 - 1) * 0.55;                                               // (wider track: the camera steps back to see it all)
+  T.cam.position.set(x * 0.6 + jx, (T.H > T.W ? 5.0 : 3.9) * ck + jy, (T.H > T.W ? 9.0 : 7.0) * ck);
   T.cam.lookAt(x * 0.8 + jx * 0.5, 1.1, -12); T.cam.rotation.z += tilt - (G.bx || 0) * 16; }   // (leans into the curves)
   T.cam.updateMatrixWorld();
   for (const q of T.rivals) if (q.g.visible) { t3Proj(t3V.set(q.x, 2.7, q.z), T.cam); q.sx = (t3V.x + 1) / 2; q.sy = (1 - t3V.y) / 2; }
@@ -3190,7 +3198,7 @@ function tramoFrame(T, G) {
     const ln = gh.s[i].lane + (gh.s[j].lane - gh.s[i].lane) * Math.min(1, (f - i) * 2);
     if (!m.userData.body && !m.userData.halo || m.userData.user !== gh.user) t3GhostDress(m, gh.user);
     const U = m.userData, air = !!gh.s[i].air, pul = 0.5 + 0.5 * Math.sin(now * 5 + (k === 'top' ? 1 : k === 'duel' ? 2 : 0));
-    m.visible = true; gh.show = true; m.position.set((ln - 2) * 2.2 + (k === 'top' ? 0.3 : k === 'duel' ? 0 : k === 'me' ? -0.3 : ((+k.slice(1) || 0) % 3 - 1) * 0.3), (air ? 0.85 : 0.18 + Math.sin(now * 3 + i) * 0.06), z);   // floats a little above the track
+    m.visible = true; gh.show = true; m.position.set((ln - 2) * LW + (k === 'top' ? 0.3 : k === 'duel' ? 0 : k === 'me' ? -0.3 : ((+k.slice(1) || 0) % 3 - 1) * 0.3), (air ? 0.85 : 0.18 + Math.sin(now * 3 + i) * 0.06), z);   // floats a little above the track
     if (U.body) t3Stride(U.body, gh.dist[i] * 1.6 + now * 0.5, air);
     if (U.halo) { U.halo.material.opacity = 0.35 + 0.25 * pul; U.halo.scale.set(3 + 0.3 * pul, 3.75 + 0.35 * pul, 1); }
     (U.trail || []).forEach((s, q) => { s.position.x = Math.sin(now * 4 + q * 0.9) * 0.18; s.material.opacity = (0.3 - q * 0.065) * (0.8 + 0.2 * pul); });
@@ -3572,6 +3580,7 @@ function runTramo(r, id, left) {
   if (race || gp) { T3.rivals.forEach((q) => T3.sc.remove(q.g)); T3.rivals = []; }
   if (gp) { const tn = gp.c.tint || {}; if (tn.land) { T3.land.material.color.set(tn.land); T3.ground = tn.land; } if (tn.track) { T3.track.material.color.set(tn.track[0]); T3.lane.material.color.set(tn.track[1]); }
     if (gp.v.id !== 'pie') { T3.veh = t3Vehicle(gp.v.id); T3.sc.add(T3.veh); t3BendAll(T3.veh); }
+    t3SetLW(T3, { bici: 2.5, patin: 2.4, moto: 2.6, kart: 2.9, carro: 3.3, f1: 3.2 }[gp.v.id] || 2.2);   // 🛣️ lanes as wide as what you ride
     G.place = `${gp.c.n} · ${gp.v.e} ${gp.v.n}`; }      // (in the race the others are today's players)
   document.querySelector('#tramoBar span').textContent = race ? '🏁 CARRERA' : gp ? '🏎️ GP' : 'IMPULSO';
   const ov = cv, REC = tramoRecorder(T3, ov, `⚡ TRAMO TURBO · @${r.user} · lagranvuelta.com`);
