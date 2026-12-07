@@ -1112,3 +1112,35 @@ body.cardOpen #faroBtn, body.cardOpen #commTop { display:none !important; }
 .crewCard .ccPitch{margin:6px 0 2px;font-size:14px;font-style:italic}.crewCard .ccPitch small{font-style:normal;opacity:.7}
 .crewCard .ccFacts{margin:4px 0 0;font-size:13px}.crewCard .ccWho{margin:2px 0 0;font-size:12px;opacity:.7;word-break:break-word}
 #crewPitch{width:100%;box-sizing:border-box;border:3px solid #1A0A10;border-radius:10px;padding:6px;font:14px sans-serif;margin:6px 0}
+
+/* ✅ retos, 🎨 equipos en vivo, 💬 chat del equipo */
+.retos{margin:6px 0;font-size:13px}.retos div{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:4px}
+.retos span{border:2px solid #1A0A10;border-radius:999px;padding:2px 8px;background:#fff;font-weight:800}.retos span.ok{background:#7CFF6A}
+.tTeams{border:3px solid #1A0A10;border-radius:12px;padding:6px 8px;margin:6px 0;background:#fff;text-align:left;font-size:13px}
+.tTeam{display:grid;grid-template-columns:1fr 70px auto;gap:6px;align-items:center;margin-top:3px}.tTeam span{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tTeam i{height:10px;border:2px solid #1A0A10;border-radius:6px;overflow:hidden;background:#EEF2F6}.tTeam i u{display:block;height:100%}.tTeam.me{background:#FFF4C2;border-radius:6px}
+.qchat{border:3px solid #1A0A10;border-radius:14px;padding:8px;margin:8px 0;background:#F4FBFF;text-align:left}
+.qbtns{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.qbtns .ebtn{font-size:12px;padding:5px 8px}
+.qm{margin:3px 0;font-size:13px}.qm small{opacity:.6}
+
+/* nothing floats over an open window (the 🧹 / Faro / Comunidad buttons covered the ✕ on small phones) */
+body:has(.pmodal[style*="grid"]) #clean, body:has(.pmodal[style*="grid"]) #faroBtn, body:has(.pmodal[style*="grid"]) #commTop,
+body:has(#tramoEnd[style*="grid"]) #clean, body:has(#tramoEnd[style*="grid"]) #faroBtn, body:has(#tramoEnd[style*="grid"]) #commTop { display:none !important; }
+/* the end screen scrolls on short phones instead of cutting the buttons */
+#tramoEnd .te { max-height:calc(100dvh - 20px); overflow-y:auto; overscroll-behavior:contain; }
+#tramoEnd .retos { margin:2px 0; font-size:12px; } #tramoEnd .retos span { padding:1px 7px; font-size:12px; }
+
+/* 💡 ideas inside Comunidad (same look as the old box) */
+.cideas{text-align:left}.cideas textarea{width:100%;box-sizing:border-box;min-height:64px;border:3px solid var(--ink);border-radius:12px;padding:8px;font:14px Verdana,sans-serif;resize:vertical}
+.cideas .cisend{width:100%;margin:6px 0 4px}
+.cideas .irow{display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding:8px 10px;background:#FFF4C8;border:3px solid var(--ink);border-radius:14px}
+.cideas .irow.done{background:#E9FBF1}.cideas .irow.doing{background:#E6F2FF}
+.cideas .vote{flex:none;min-width:52px;padding:6px 4px;font:900 14px "Arial Black",sans-serif;border:3px solid var(--ink);border-radius:12px;background:#fff;cursor:pointer;line-height:1.1;color:var(--ink)}
+.cideas .vote.mine{background:var(--orange);color:#fff}.cideas .vote:disabled{cursor:default;opacity:.85}
+.cideas .itext{font-weight:bold;line-height:1.35;word-break:break-word;font-size:14px}.cideas .imeta{font-size:11px;color:#6A6094;margin-top:3px}
+
+/* 💡 IDEAS pill, under 🗼 Faro and 🤝 Comunidad; hidden wherever Comunidad hides */
+#ideasTop { position:fixed; left:12px; top:180px; z-index:26; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#1A0A10; background:#7CFF6A; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
+#ideasTop:active { transform:translateY(2px); box-shadow:0 1px 0 #1A0A10; }
+body.m-run #ideasTop, body.intro #ideasTop, body.clean #ideasTop, body.directo #ideasTop, body.cardOpen #ideasTop,
+body:has(.pmodal[style*="grid"]) #ideasTop, body:has(#tramoEnd[style*="grid"]) #ideasTop { display:none !important; }

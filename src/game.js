@@ -2881,12 +2881,16 @@ function tramoBuild(boxEl) {
         const l = new THREE.Mesh(G3.leg, fur); l.position.y = -0.24; outline(l, 1.1); q.add(l); const pw = new THREE.Mesh(ball, M.white); pw.scale.set(0.1, 0.06, 0.09); pw.position.set(0.03, -0.47, 0); q.add(pw); body.add(q); return q; });
       g.userData.tail = new THREE.Group(); g.userData.tail.position.set(-0.52, 0.74, 0); body.add(g.userData.tail);
       { const t = new THREE.Mesh(G3.leg, fur); t.scale.set(0.8, 0.75, 0.8); t.position.y = 0.17; outline(t, 1.1); g.userData.tail.add(t); g.userData.tail.rotation.z = 0.6; }
-      g.scale.setScalar(1.25); }
+      g.scale.setScalar(it && it.boss ? 3.1 : 1.25); }
     else if (type === 'magnet') { const a = add(G3.arc, M.mag, 0, 0.05, 0, 1, 1, 1, 1.1); a.rotation.z = Math.PI;
       for (const sx of [-1, 1]) add(cube, M.steel, sx * 0.3, -0.12, 0, 0.2, 0.16, 0.2, 1.1); }
     else if (type === 'shield') { add(ball, M.shield, 0, 0, 0, 0.42, 0.42, 0.42); add(cube, M.cap, 0, 0, 0, 0.34, 0.4, 0.08, 1.1); add(cube, M.white, 0, 0.02, 0.05, 0.08, 0.26, 0.02); }
     else if (type === 'rocket') { add(G3.body, M.rocket, 0, 0, 0, 1, 1, 1, 1.1); add(G3.nose, M.mag, 0, 0.46, 0, 1, 1, 1, 1.1);
       for (const sx of [-1, 1]) add(cube, M.mag, sx * 0.2, -0.22, 0, 0.14, 0.22, 0.05); add(G3.nose, M.flame, 0, -0.42, 0, 0.8, -0.8, 0.8); }
+    else if (type === 'turbo') { const a = add(cube, M.gold, 0.06, 0.18, 0, 0.16, 0.42, 0.12, 1.12); a.rotation.z = -0.5; const b = add(cube, M.gold, -0.06, -0.18, 0, 0.16, 0.42, 0.12, 1.12); b.rotation.z = -0.5;
+      add(cube, M.gold, 0, 0, 0, 0.36, 0.1, 0.12, 1.12); }                                                                    // ⚡ a lightning bolt
+    else if (type === 'spring') { for (let i = 0; i < 4; i++) { const c = add(G3.collar, M.shield, 0, -0.3 + i * 0.17, 0, 1.3, 1.3, 1.3, 1.1); c.rotation.x = Math.PI / 2; }
+      add(cube, M.mag, 0, 0.36, 0, 0.5, 0.07, 0.5, 1.1); }                                                                    // 🦘 a spring
     else if (type === 'gold') { const md = add(G3.medal, M.gold, 0, 0, 0, 1, 1, 1, 1.12); md.rotation.x = Math.PI / 2;
       add(cube, M.rib1, -0.12, 0.45, 0, 0.13, 0.5, 0.04); add(cube, M.rib2, 0.12, 0.45, 0, 0.13, 0.5, 0.04); }
     else { add(G3.bottle, M.water, 0, 0, 0, 1, 1, 1, 1.08); add(G3.neck, M.water, 0, 0.39, 0); add(G3.capG, M.cap, 0, 0.5, 0); }
@@ -2902,7 +2906,8 @@ function tramoBuild(boxEl) {
   return T;
 }
 const t3M = new THREE.Matrix4(), t3P = new THREE.Vector3(), t3S = new THREE.Vector3(), t3Q = new THREE.Quaternion(), t3C = new THREE.Color(), t3V = new THREE.Vector3();
-const T3PICK = new Set(['can', 'water', 'gold', 'magnet', 'shield', 'rocket']);
+const t3Clear = (it, G) => (it.type === 'wall' ? (G.spring > 0 ? 1.6 : 99) : it.boss ? 1.15 : it.type === 'hurdle' ? 0.85 : 0.5);   // how high you must be to pass over it
+const T3PICK = new Set(['can', 'water', 'gold', 'magnet', 'shield', 'rocket', 'turbo', 'spring']);
 // ✨ the stretch's particles: a burst when you grab something, dust from your feet and when you change lane
 const FX = { list: [],
   add(x, y, z, vx, vy, vz, t, col, s, g = 1) { if (FX.list.length < 400) FX.list.push({ x, y, z, vx, vy, vz, t, col, s, g }); },
@@ -3380,6 +3385,9 @@ function runTramo(r, id, left) {
   if (race) rpc('lgv_race_day', { p_token: token || null }).then((d) => { if (!d) return; G.raceDay = d;
     (d.ghosts || []).forEach((x, i) => { if (x.u === r.user || i > 6) return; const gh = ghostOf(x.g, x.d, `${i + 1}º @${x.u}`, x.u); if (gh) G.ghosts['r' + i] = Object.assign(gh, { col: RCOL[i], css: '#' + RCOL[i].toString(16).padStart(6, '0') }); });
     if (d.mine && d.mine.g) { const gh = ghostOf(d.mine.g, d.mine.d, '👻 TU MEJOR', r.user); if (gh) G.ghosts.me = Object.assign(gh, { css: '#7FD3FF' }); } }).catch(() => {});
+  // 🤝 your team's best runs of today run next to you, in green (creator, 2026-12-06)
+  if (race && token && me && typeof crewOf === 'function' && crewOf(me)) rpc('lgv_race_team', { p_token: token }, true).then((L) => { (Array.isArray(L) ? L : []).slice(0, 4).forEach((x, i) => {
+    if (!x || x.u === r.user.toLowerCase()) return; const gh = ghostOf(x.g, x.d, `🤝 @${x.u}`, x.u); if (gh) G.ghosts['t' + i] = Object.assign(gh, { col: 0x5CFF8A, css: '#5CFF8A' }); }); }).catch(() => {});
   if (!race) rpc('lgv_ghost_top', { p_token: (r.user === me && token) || null }).then((t) => { if (!t) return;
     if (t.ghost && t.username !== r.user) G.ghosts.top = ghostOf(t.ghost, t.minutes, `👑 @${t.username} · ${t.minutes} min`, t.username);
     const m = t.mine; if (m && m.ghost && (!G.ghosts.me || m.minutes >= G.ghosts.me.m)) G.ghosts.me = ghostOf(m.ghost, m.minutes, `👻 TU RÉCORD · ${m.minutes} min`, r.user); }).catch(() => {});
@@ -3392,7 +3400,7 @@ function runTramo(r, id, left) {
   TR.on = true; box.style.display = 'block'; document.getElementById('tramoEnd').style.display = 'none';
   document.getElementById('tramoHint').style.display = localStorage.getItem('lgv_tut') !== '1' ? 'none' : 'block';   // (first time: an animated hand shows how)
   const emote = (e) => { G.emo = e; G.emoT = 0.9; };
-  const jump = () => { if (G.t < 0 || G.done) return; if (G.y <= 0.01) { G.vy = 9.2; SND.hop(); } };
+  const jump = () => { if (G.t < 0 || G.done) return; if (G.y <= 0.01) { G.vy = G.spring > 0 ? 11.6 : 9.2; SND.hop(); } };   // 🦘 higher with the spring
   const move = (d) => { if (G.t < 0 || G.done) return; const was = G.lane; G.lane = Math.max(0, Math.min(4, G.lane + d)); if (G.lane !== was) { SND.swish && SND.swish(); FX.dust(G); } else G.shake = Math.max(G.shake, 0.12); };
   let p0 = null;
   cv.onpointerdown = (e) => { p0 = { x: e.clientX, y: e.clientY }; SND.wake(); };
@@ -3420,7 +3428,7 @@ function runTramo(r, id, left) {
       if (G.t > 6 && two && a.type !== 'big' && b.type !== 'big' && !(a.type === 'wall' && b.type === 'wall')) put(b);
       if (G.t > 16 && two && three && ![a, b, cc].some((q) => q.type === 'big' || q.type === 'dog') && [a, b, cc].filter((q) => q.type === 'wall').length < 2) put(cc);
       if (RND() < 0.5) { const l = lanes[4]; for (let i = 0; i < 4; i++) G.items.push({ d: D + 6 + i * 3.2, lane: l, type: 'water', row: 1 }); } }   // 💧 a line of bottles in the free lane
-    else if (k < 0.66 && G.t > 6 && G.powers < 3) { G.powers++; G.items.push({ d: D, lane: lanes[0], type: ['magnet', 'shield', 'rocket'][Math.floor(RND() * 3)] }); }
+    else if (k < 0.66 && G.t > 6 && G.powers < 3) { G.powers++; G.items.push({ d: D, lane: lanes[0], type: ['magnet', 'shield', 'rocket', 'turbo', 'spring'][Math.floor(RND() * 5)] }); }
     else if (k < 0.82 || G.canSpawns >= 4) G.items.push({ d: D, lane: lanes[0], type: 'water' });
     else { G.items.push({ d: D, lane: lanes[0], type: 'can' }); G.canSpawns++; }
     G.next = G.t + Math.max(0.42, 1.05 - G.t * 0.013) + RND() * 0.35;
@@ -3435,9 +3443,12 @@ function runTramo(r, id, left) {
     if (G.t >= TLEN) return finish();
     G.stumble -= dt; G.emoT -= dt; G.shake = Math.max(0, G.shake - dt * 1.6); G.ease = Math.max(0, G.ease - dt * 0.012);
     G.magnet = Math.max(0, G.magnet - dt); G.rocket = Math.max(0, G.rocket - dt); if (G.rocket > 0) G.imp += dt * 1.5;
+    G.turbo = Math.max(0, (G.turbo || 0) - dt); G.spring = Math.max(0, (G.spring || 0) - dt);
+    // 🐕‍🦺 JEFE DEL DÍA (creator, 2026-12-06): at 30 s a giant dog crosses the track; jump it at the right time or get out of its way (same for everyone)
+    if (!G.bossOn && G.t >= 30) { G.bossOn = true; G.items.push({ d: 110, lane: -0.6, dir: 1, type: 'dog', fur: 2, boss: true }); G.pops.push({ txt: '⚠️ ¡JEFE DEL DÍA: PERRO GIGANTE! salta o esquiva', col: '#FF5A5A', t: 2.4 }); try { SND.woof(); } catch (e) {} }
     for (const q of T3.rivals) if (!q.passed && q.z > 1.5) { q.passed = true; G.passed++; G.pops.push({ txt: `🏃 ¡Rebasaste a @${q.user}!`, col: '#7CFF6A', t: 1.4 }); SND.combo(1); }
     G.pops.forEach((q) => (q.t -= dt)); G.pops = G.pops.filter((q) => q.t > 0);
-    const want = G.rocket > 0 ? 42 : G.stumble > 0 ? 5 : 14 + G.t * 0.34; G.speed += (want - G.speed) * Math.min(1, dt * 3);   // faster and faster: ~29 at the end
+    const want = G.rocket > 0 ? 42 : G.stumble > 0 ? 5 : 14 + G.t * 0.34 + (G.turbo > 0 ? 2.2 : 0); G.speed += (want - G.speed) * Math.min(1, dt * 3);   // faster and faster: ~29 at the end
     G.dist += G.speed * dt;
     while (G.recN <= G.t * 10 && G.recN < 460) { G.rec += String.fromCharCode(97 + G.lane * 2 + (G.y > 0.3 ? 1 : 0)) + Math.max(0, Math.min(35, Math.round(G.speed))).toString(36); G.recN++; }
     if (G.y <= 0.01 && G.stumble <= 0) { G.stepD += G.speed * dt; if (G.stepD > 4.2) { G.stepD = 0; SND.step(); } }
@@ -3448,7 +3459,7 @@ function runTramo(r, id, left) {
       it.d -= G.speed * dt;
       if (it.type === 'dog') {
         if (it.chase && !it.hit && it.d < 60 && it.d > 6) { const to = Math.sign(G.lx - it.lane); if (to) it.dir = to; }   // 🐕 this one comes after you
-        it.lane += it.dir * dt * (it.hit ? 4 : it.chase ? 1.5 : 1.15);
+        it.lane += it.dir * dt * (it.hit ? 4 : it.chase ? 1.5 : it.boss ? 0.9 : 1.15);
         if (!it.hit && (it.lane < -0.3 || it.lane > 4.3)) { it.dir *= -1; it.lane = Math.max(-0.3, Math.min(4.3, it.lane)); }
         if (!it.barked && it.d < 45) { it.barked = true; it.bark = 1.2; SND.woof(); }
         it.bark = Math.max(0, (it.bark || 0) - dt); }
@@ -3456,7 +3467,7 @@ function runTramo(r, id, left) {
       // (creator, 2026-12-06: «a la par hay un obstáculo y siempre se tropieza»): when you already swiped away from it, what counts is the
       // lane you are going to, not where the runner still is mid-slide; a late dodge is a dodge
       const px = Math.abs(G.lane - G.lx) > 0.02 && Math.abs(G.lane - it.lane) >= (it.type === 'big' ? 1.0 : 0.6) && !T3PICK.has(it.type) ? G.lane : G.lx;
-      if (it.done || it.d > 0.9 || it.d < -0.6 || Math.abs(px - it.lane) > (it.type === 'big' ? 1.0 : 0.42)) continue;
+      if (it.done || it.d > (it.boss ? 1.8 : 0.9) || it.d < (it.boss ? -1.4 : -0.6) || Math.abs(px - it.lane) > (it.type === 'big' || it.boss ? 1.0 : 0.42)) continue;
       it.done = true;
       FX.burst(it, G); if (it.type === 'can') { G.cans++; pick(9, '⚡'); SND.bling(); }
       else if (it.type === 'water') { pick(4, '💧'); SND.water(); }
@@ -3464,17 +3475,20 @@ function runTramo(r, id, left) {
       else if (it.type === 'magnet') { G.magnet = 6; pick(2, '🧲'); SND.gold(); G.pops.push({ txt: '🧲 ¡IMÁN! 6 s', col: '#FF6B6B', t: 1.4 }); }
       else if (it.type === 'shield') { G.shield = true; pick(2, '🛡️'); SND.gold(); G.pops.push({ txt: '🛡️ ¡ESCUDO! aguanta 1 choque', col: '#6FD0FF', t: 1.4 }); }
       else if (it.type === 'rocket') { G.rocket = 3; pick(2, '🚀'); SND.gold(); G.shake = 0.3; G.pops.push({ txt: '🚀 ¡COHETE!', col: '#FFD23F', t: 1.4 }); }
-      else if ((G.rocket > 0 || G.shield) && G.y < (it.type === 'wall' ? 99 : it.type === 'hurdle' ? 0.85 : 0.5)) {   // 🚀/🛡️ smash through
+      else if (it.type === 'turbo') { G.turbo = 4; pick(2, '⚡'); SND.gold(); G.pops.push({ txt: '⚡ ¡TURBO! 4 s', col: '#FFE36B', t: 1.4 }); }
+      else if (it.type === 'spring') { G.spring = 8; pick(2, '🦘'); SND.gold(); G.pops.push({ txt: '🦘 ¡SÚPER SALTO! 8 s · saltas hasta las vallas grandes', col: '#7CFF6A', t: 1.8 }); }
+      else if ((G.rocket > 0 || G.shield) && G.y < t3Clear(it, G)) {   // 🚀/🛡️ smash through
         it.hit = true; if (it.type === 'dog') it.dir = it.lane < 2 ? -1 : 1; else if (it.type !== 'puddle' && it.type !== 'big') { it.fly = true; it.ft = performance.now() / 1000; it.fx = Math.random() < 0.5 ? -1 : 1; }
         if (G.rocket <= 0) { G.shield = false; G.pops.push({ txt: '🛡️ ¡El escudo te salvó!', col: '#6FD0FF', t: 1.2 }); } G.shake = 0.3; SND.hit(); }
-      else if (G.y < (it.type === 'wall' ? 99 : it.type === 'hurdle' ? 0.85 : 0.5)) {           // 💥 crash
+      else if (G.y < t3Clear(it, G)) {           // 💥 crash
         it.hit = true; const wet = it.type === 'puddle' || it.type === 'big';
         if (it.type === 'dog') it.dir = it.lane < 2 ? -1 : 1;                                 // the dog runs off
         else if (!wet) { it.fly = true; it.ft = performance.now() / 1000; it.fx = Math.random() < 0.5 ? -1 : 1; }
         G.stumble = it.type === 'wall' ? 1.1 : 0.85; G.hits++; G.imp = Math.max(0, G.imp - 7); G.shake = 0.55; G.ease = Math.min(0.45, G.ease + 0.12);
         if (G.combo >= 3) G.pops.push({ txt: '💔 combo perdido', col: '#ffffff', t: 1 }); G.combo = 0; G.mult = 1;
         emote(wet ? '💦' : '😣'); SND.hit(); if (navigator.vibrate) navigator.vibrate(120); G.flash = { t: 0.3, col: '229,57,53' }; FX.dust(G); }
-      else { pick(1.5, '💪'); if (it.type === 'wall' || it.type === 'dog' || it.type === 'hurdle') G.pops.push({ txt: it.type === 'dog' ? '🐕 ¡LO ESQUIVASTE!' : '😮 ¡POR POQUITO!', col: '#7FD3FF', t: 0.9 }); }
+      else { pick(it.boss ? 6 : 1.5, '💪'); if (it.boss) { G.bossOk = true; G.pops.push({ txt: '🏆 ¡LE GANASTE AL JEFE!', col: '#FFD23F', t: 1.6 }); }
+        else if (it.type === 'wall' || it.type === 'dog' || it.type === 'hurdle') G.pops.push({ txt: it.type === 'dog' ? '🐕 ¡LO ESQUIVASTE!' : '😮 ¡POR POQUITO!', col: '#7FD3FF', t: 0.9 }); }
     }
     G.items = G.items.filter((it) => it.d > -4);
     G.imp = Math.min(100, G.imp);
@@ -3545,7 +3559,7 @@ function runTramo(r, id, left) {
     SND.cheer(); try { localStorage.setItem('lgv_tut', '1'); } catch (e) {}
     if (REC) setTimeout(() => REC.stop(), 900);
     T3.frame(G); const shot = document.createElement('canvas'); shot.width = T3.ren.domElement.width; shot.height = T3.ren.domElement.height; shot.getContext('2d').drawImage(T3.ren.domElement, 0, 0);
-    if (race) return raceEnd(r, G, close);
+    if (race) return raceEnd(r, G, close, REC);
     const gk = 'lgv_ghost_' + r.user, prev = (() => { try { return JSON.parse(localStorage.getItem(gk) || 'null'); } catch (e) { return null; } })();
     if (G.rec.length > 100 && (!prev || mins > prev.m)) try { localStorage.setItem(gk, JSON.stringify({ m: mins, g: G.rec })); } catch (e) {}
     const vsTxt = [G.ghosts.me && (mins > G.ghosts.me.m ? `👻 ¡Nuevo récord! Antes: ${G.ghosts.me.m} min` : `👻 Tu récord sigue en ${G.ghosts.me.m} min`),
@@ -5967,7 +5981,7 @@ worldTexture().then((tex) => { globe.material.map = tex; globe.material.needsUpd
 // The server counts the metres from your recording and keeps your best run of the day; you can play as many times as you want.
 const raceM = (g) => { let d = 0; for (let i = 3; i < (g || '').length; i += 2) d += (parseInt(g[i], 36) || 0) * 0.1; return Math.round(d * 10) / 10; };
 const MEDAL3 = ['🥇', '🥈', '🥉'];
-async function raceEnd(r, G, close) {
+async function raceEnd(r, G, close, REC) {
   const end = document.getElementById('tramoEnd'), m = raceM(G.rec), pl = G.place1 || 1, of = G.of || 1;
   end.style.display = 'grid'; end.innerHTML = `<div class="te"><div class="tt">🏁 ¡META!</div><p>Guardando tu carrera…</p></div>`;
   let res = null, err = '';
@@ -5978,9 +5992,11 @@ async function raceEnd(r, G, close) {
     <div class="tb">${big}</div><p>en esta carrera · <b>${fmt(Math.round(m))} m</b> en 45 s</p>
     ${res ? `<p class="ts"><b>${res.new ? (res.rank <= 3 ? `${MEDAL3[res.rank - 1]} ¡Vas ${res.rank}º de hoy!` : `🏆 Vas ${res.rank}º de ${res.n} hoy`) : `Tu mejor de hoy sigue en ${fmt(Math.round(res.best))} m (${res.rank}º de ${res.n})`}</b></p>` : `<p class="ts">😕 ${escH(err || 'No se pudo guardar')}</p>`}
     <p class="ts">${G.hits ? `😣 Tropezaste ${G.hits} ${G.hits === 1 ? 'vez' : 'veces'}` : '🏆 ¡Sin tropezar!'} · 🔥 mejor combo: ${G.best}</p>
+    ${G.bossOn ? `<p class="ts">${G.bossOk ? '🐕‍🦺 ¡Le ganaste al jefe del día!' : '🐕‍🦺 El jefe del día te ganó esta vez'}</p>` : ''}
+    <div class="rRetos">${retosHtml(retosDone())}</div><div class="rRacha"></div>
     <div class="rTor">${torneoRaceLine()}</div>
     <button id="rAgain" class="ebtn big">🔁 CORRER OTRA VEZ</button>
-    <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button id="rTable" class="ebtn">🏆 TABLA DE HOY</button><button id="rShare" class="ebtn">📸 PRESUMIR</button></div>
+    <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button id="rTable" class="ebtn">🏆 TABLA DE HOY</button><button id="rShare" class="ebtn">📸 PRESUMIR</button>${REC ? '<button id="rVid" class="ebtn" disabled>🎬 VIDEO…</button>' : ''}</div>
     <button id="rBack" class="ebtn">VOLVER A LA CARRERA</button></div>`;
   try { SND.cheer(); } catch (e) {}
   document.getElementById('rAgain').onclick = () => { close(); runTramo(r, 'race', 0); };
@@ -5989,12 +6005,40 @@ async function raceEnd(r, G, close) {
   if (res && typeof TORNEO !== 'undefined' && TORNEO && tPhase() === 'juego' && TORNEO.me_in) loadTorneo().then(() => { const el = end.querySelector('.rTor'); if (el) el.innerHTML = torneoRaceLine(); });
   end.querySelectorAll('[data-tor]').forEach((x) => (x.onclick = () => { close(); openComm('torneo'); }));
   document.getElementById('rShare').onclick = () => raceShare(r, res ? res.best : m, res && res.rank, res && res.n);
+  // 🎬 the video of this run (and kept on this phone if it is your best of today)
+  const vb = document.getElementById('rVid');
+  if (vb) { const ok = () => { vb.disabled = false; vb.textContent = '🎬 VIDEO'; vb.onclick = () => shareFile(REC.blob, 'carrera-del-dia.' + REC.ext, `🏁 Hice ${fmt(Math.round(m))} m en la CARRERA DEL DÍA de La Gran Vuelta. ¿Me ganas? https://lagranvuelta.com @lagranvuelta_`);
+      if (res && res.new) bestVidSave({ day: raceDayKey(), m, blob: REC.blob, ext: REC.ext }); };
+    if (REC.blob) ok(); else REC.ready = ok; }
+  if (res) { // ✅ today's challenges (+15 min each, once a day) and 🔥 the race streak
+    const got = [];
+    if (!G.hits) got.push('limpio'); if (G.best >= 10) got.push('combo'); if ((res.best || m) >= RETO_META) got.push('meta');
+    const done = retosDone(), fresh = got.filter((k) => !done.includes(k));
+    for (const k of fresh) { try { const j = await rpc('lgv_reto_claim', { p_token: token, p_k: k }, true); if (j && j.ok) { done.push(k); retosMark(done); toast(`✅ ¡Reto cumplido: ${RETOS[k][1]}! +15 min (llegan en unos minutos)`, 4500); } } catch (e) {} }
+    const el = end.querySelector('.rRetos'); if (el) el.innerHTML = retosHtml(done);
+    try { const st = await rpc('lgv_race_streak', { p_token: token }, true); RACHA_C = st; const rc = end.querySelector('.rRacha'); if (rc) rc.innerHTML = rachaHtml(st); if (st && st.prize) toast(`🔥 ¡Racha de ${st.streak} días en la carrera! +${st.prize >= 1 ? st.prize + ' h' : Math.round(st.prize * 60) + ' min'}`, 5000); } catch (e) {}
+  }
 }
+// ✅ RETOS DEL DÍA (creator, 2026-12-06): three small goals, +15 min each, once a day (lgv_reto_claim)
+const RETO_META = 800;
+const RETOS = { limpio: ['😇', 'Sin tropezar'], combo: ['🔥', 'Combo de 10'], meta: ['📏', 'Llega a ' + RETO_META + ' m'] };
+const raceDayKey = () => cdmxDay(nowMin());
+function retosDone() { try { const j = JSON.parse(localStorage.getItem('lgv_retos') || 'null'); return j && j.d === raceDayKey() ? j.k : []; } catch (e) { return []; } }
+function retosMark(k) { try { localStorage.setItem('lgv_retos', JSON.stringify({ d: raceDayKey(), k })); } catch (e) {} }
+function retosHtml(done) { return '<div class="retos"><b>✅ RETOS DE HOY</b> <small>+15 min cada uno</small><div>' + Object.entries(RETOS).map(([k, [e, t]]) => `<span class="${done.includes(k) ? 'ok' : ''}">${done.includes(k) ? '✅' : e} ${t}</span>`).join('') + '</div></div>'; }
+// 🔥 RACHA DE CARRERA: days in a row playing the Carrera del Día (lgv_race_streak), prizes at 3, 7, 14 and 30 days
+var RACHA_C = null;
+function rachaHtml(st) { if (!st || !st.streak) return ''; const nx = [3, 7, 14, 30].find((n) => n > st.streak);
+  return `<p class="ts">🔥 <b>Racha: ${st.streak} día${st.streak === 1 ? '' : 's'}</b> seguidos en la carrera${nx ? ` · a los ${nx} días ganas ${{ 3: '30 min', 7: '1 h', 14: '2 h', 30: '3 h' }[nx]}` : ''}</p>`; }
+// 🎬 your best run of today, kept on this phone (IndexedDB) to share later
+const bestVidDB = () => new Promise((ok, no) => { try { const q = indexedDB.open('lgv', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); } catch (e) { no(e); } });
+async function bestVidSave(v) { try { const db = await bestVidDB(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, 'bestRace'); } catch (e) {} }
+async function bestVidGet() { try { const db = await bestVidDB(); return await new Promise((ok) => { const q = db.transaction('kv').objectStore('kv').get('bestRace'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } }
 // 🏆 your place in the tournament, for the race screens
 function torneoRaceLine() { const T = typeof TORNEO !== 'undefined' && TORNEO; if (!T) return ''; const ph = tPhase();
   if (ph === 'ins') return '<button class="p6row tRace" data-tor="1"><i>🏆</i><span>TORNEO DEL PUENTE · ' + (T.me_in ? '✅ ya estás inscrito' : 'INSCRÍBETE') + '<small>se compite aquí, en la Carrera del Día · la inscripción cierra en ' + tLeft(T.reg_end - tNow()) + '</small></span></button>';
   if (ph !== 'juego' || !T.me_in) return '';
-  const M = T.mine; return '<div class="p6row tRace" data-tor="1"><i>🏆</i><span>TORNEO: ' + (M ? 'vas <b>#' + M.rank + '</b> con ' + fmt(Math.round(M.best)) + ' m' : 'aún no corres') + '<small>'
+  const M = T.mine; return torneoTeamsMini() + '<div class="p6row tRace" data-tor="1"><i>🏆</i><span>TORNEO: ' + (M ? 'vas <b>#' + M.rank + '</b> con ' + fmt(Math.round(M.best)) + ' m' : 'aún no corres') + '<small>'
     + (M && M.next ? '📈 te faltan ' + fmt(Math.ceil(M.next - M.best + 1)) + ' m para el #' + (M.rank - 1) : M && M.rank === 1 ? '¡vas ganando!' : 'corre ahora: cuenta tu mejor') + ' · termina en ' + tLeft(T.end - tNow()) + '</small></span></div>'; }
 // 📸 a picture for your stories: your metres, your place and a challenge
 async function raceShare(r, m, rk, n) {
@@ -6030,9 +6074,14 @@ async function openRace() {
     box.querySelector('.px').onclick = () => (box.style.display = 'none'); box.onclick = (e) => { if (e.target === box) box.style.display = 'none'; }; }
   const b = box.querySelector('.rb'); box.style.display = 'grid';
   b.innerHTML = `<p class="small">45 segundos en la misma pista para todos (cambia cada día). Corres contra los <b>7 mejores de hoy</b>: salta, cambia de carril y no tropieces. Gana quien llegue más lejos. Juega las veces que quieras: cuenta tu mejor.</p>
-    <p class="rTheme">${raceTheme().label}</p>${torneoRaceLine()}
-    <button class="ebtn big" id="raceGo">🏁 ¡CORRER AHORA!</button><div class="rlist"><p class="small">Cargando la tabla…</p></div>`;
+    <p class="rTheme">${raceTheme().label}</p>
+    <button class="ebtn big" id="raceGo">🏁 ¡CORRER AHORA!</button><div class="rVidBest"></div>${torneoRaceLine()}${retosHtml(retosDone())}<div class="rRacha">${rachaHtml(RACHA_C)}</div>
+    <p class="small">⚡ Nuevos: <b>turbo</b> y <b>súper salto</b> · a los 30 s llega el 🐕‍🦺 <b>jefe del día</b></p><div class="rlist"><p class="small">Cargando la tabla…</p></div>`;
   b.querySelectorAll('[data-tor]').forEach((x) => (x.onclick = () => { box.style.display = 'none'; openComm('torneo'); }));
+  bestVidGet().then((v) => { const el = b.querySelector('.rVidBest'); if (!el || !v || v.day !== raceDayKey()) return;
+    el.innerHTML = `<button class="ebtn" id="rBestVid">🎬 MI MEJOR CARRERA DE HOY · ${fmt(Math.round(v.m))} m</button>`;
+    el.querySelector('#rBestVid').onclick = () => shareFile(v.blob, 'mi-mejor-carrera.' + v.ext, `🏁 Mi mejor carrera de hoy: ${fmt(Math.round(v.m))} m en la CARRERA DEL DÍA de La Gran Vuelta. ¿Me ganas? https://lagranvuelta.com @lagranvuelta_`); });
+  if (token && me && !RACHA_C) rpc('lgv_race_streak', { p_token: token }, true).then((st) => { RACHA_C = st; const el = b.querySelector('.rRacha'); if (el) el.innerHTML = rachaHtml(st); }).catch(() => {});
   b.querySelector('#raceGo').onclick = () => { const r = me && RUN.find((x) => x.user === me);
     if (!r) return toast(me ? 'Tu corredor aún no aparece: comenta en el último video' : '🔎 Búscate arriba y verifica tu @ para competir', 4500);
     box.style.display = 'none'; runTramo(r, 'race', 0); };
@@ -6306,6 +6355,8 @@ document.getElementById('dock')?.addEventListener('click', () => { if (document.
 // 🤝 COMUNIDAD right under 🗼 VER EL FARO (creator, 2026-12-06): during the tournament it opens on 🏆 Torneo
 { const cb = document.createElement('button'); cb.id = 'commTop'; cb.textContent = '🤝 COMUNIDAD';
   cb.onclick = () => openComm(typeof TORNEO !== 'undefined' && TORNEO && tPhase() !== 'fin' ? 'torneo' : 'hito'); document.body.appendChild(cb); }
+// 💡 IDEAS under Comunidad and the Faro (creator, 2026-12-06): one tap to see and vote the players' ideas
+{ const ib = document.createElement('button'); ib.id = 'ideasTop'; ib.textContent = '💡 IDEAS'; ib.onclick = () => openComm('ideas'); document.body.appendChild(ib); }
 function faroBtn() { if (document.getElementById('faroBtn')) return; const b = document.createElement('button'); b.id = 'faroBtn'; b.textContent = '🗼 VER EL FARO'; b.onclick = faroGo; document.body.appendChild(b); }
 setTimeout(placeMonuments, 4000); setInterval(placeMonuments, 120000);
 // the community panel (reuses the 🎉 MÁS panel box)
@@ -6314,7 +6365,7 @@ const lastPlaceOf = (km) => { const k = km % LAP; let p = null; for (const q of 
 const nextPlaceOf = (km) => { const k = km % LAP; return PLACES.find((q) => q[0] > k) || PLACES[0]; };
 async function openComm(tab = 'hito') {
   const r = me && RUN.find((x) => x.user === me), H = hitos(), cur = H[H.length - 1];
-  const tabs = [['hito', '🧱 Meta'], ['torneo', '🏆 Torneo'], ['crew', '🤝 Equipo'], ['muro', '💬 Muro'], ['pelo', '🚌 Pelotones'], ['resc', '🛟 Rescates']];
+  const tabs = [['hito', '🧱 Meta'], ['ideas', '💡 Ideas'], ['torneo', '🏆 Torneo'], ['crew', '🤝 Equipo'], ['muro', '💬 Muro'], ['pelo', '🚌 Pelotones'], ['resc', '🛟 Rescates']];
   const head = `<div class="ctabs">${tabs.map(([k, t]) => `<button data-ct="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   let html = '';
   if (tab === 'hito') {
@@ -6334,6 +6385,7 @@ async function openComm(tab = 'hito') {
         <div class="p6add"><input readonly value="lagranvuelta.com/?equipo=${c.code}"><button class="ebtn" id="crewShare">📤 INVITAR</button></div>
         ${c.members.map((u) => { const x = RUN.find((q) => q.user.toLowerCase() === u); return `<div class="p6row ${u === me.toLowerCase() ? 'me' : ''}"><i>🏃</i><span>@${escH(u)}<small>${x ? (isRunning(x) ? 'corriendo' : 'caminando') + ' · #' + x.pos : 'aún no corre'}</small></span></div>`; }).join('')}
         ${crewCardHtml(c.code, c, false)}
+        <div class="qchat"><b>💬 CHAT DEL EQUIPO</b> <small>un toque y les llega a tu equipo</small><div class="qbtns">${QUICK.map((q, i) => `<button class="ebtn" data-q="${i}">${q}</button>`).join('')}</div><div class="qlist"><p class="small">Cargando…</p></div></div>
         <details class="crewColD"><summary>💬 ¿Por qué unirse a ${escH(c.name)}? (lo escribe quien lo creó)</summary><textarea id="crewPitch" maxlength="120" rows="2" placeholder="Ej.: Corremos todos los días a las 8 pm y vamos por el Puente 🔥">${escH(c.pitch || '')}</textarea><button class="ebtn" id="crewPitchGo">GUARDAR MENSAJE</button></details>
         <details class="crewColD"><summary>🎨 Cambiar el color del equipo</summary>${crewPalHtml(c.color)}<button class="ebtn" id="crewRecolor">GUARDAR COLOR</button><p class="small">Solo quien creó el equipo puede cambiarlo.</p></details>
         <button class="ebtn" id="crewLeave" style="margin-top:8px">Salir del equipo</button>`
@@ -6358,6 +6410,7 @@ async function openComm(tab = 'hito') {
     html = `<p class="small">Si corres a <b>menos de 2 km</b> de otros que también corren, todo el grupo va más rápido: <b>+5 km/h por cada uno</b> (hasta +20, o sea 60 km/h). Los que caminan no cuentan: ¡avísales que comenten!</p>`
       + (gs.length ? gs.slice(0, 12).map((g) => { const lead = g[g.length - 1], mine = g.some((x) => x.user === me); return `<button class="p6row ${mine ? 'me' : ''}" data-u="${escH(lead.user)}"><i>🚌</i><span>Pelotón de @${escH(lead.user)}<small>${g.length} corredores · cerca de ${placeTxt(placeAt(kmNow(lead)))}</small></span><b>+${Math.min(CONV_MAX, CONV_PLUS * (g.length - 1))}</b></button>`; }).join('') : '<p class="p6big">Ahora no hay pelotones. ¡Junta a tus amigos!</p>');
   }
+  if (tab === 'ideas') html = '<p class="small">💡 Propón cosas para el juego y <b>vota las de los demás</b> (toca ▲). La más votada se hace. Tocar otra vez quita tu voto.</p><div class="cideas"><div class="ciform"></div><div class="cilist"><p class="small">Cargando ideas…</p></div></div>';
   if (tab === 'resc') {
     if (token) try { RESC = await rpc('lgv_rescued', { p_token: token }); } catch (e) {}
     try { HERO = await rpc('lgv_rescue_board', {}); } catch (e) {}
@@ -6372,6 +6425,7 @@ async function openComm(tab = 'hito') {
   }
   const b = tab === 'muro' ? document.querySelector('#p6 .p6b') : commPanel('🤝 COMUNIDAD', head + html);
   b.querySelectorAll('[data-ct]').forEach((x) => (x.onclick = () => openComm(x.dataset.ct)));
+  if (tab === 'ideas') commIdeas(b);
   b.querySelectorAll('[data-u]').forEach((x) => (x.onclick = () => { document.getElementById('p6').style.display = 'none'; select(x.dataset.u); setMode('run'); }));
   b.querySelectorAll('.tjoin').forEach((x) => (x.onclick = async () => { if (!token) { toast('🔐 Primero verifica tu @ (toca «Este es tu corredor» en tu ficha)', 5000); return; }
     if (!crewOf(me)) { toast('🤝 Primero únete a un equipo', 4000); openComm('crew'); return; }
@@ -6388,6 +6442,8 @@ async function openComm(tab = 'hito') {
     catch (e) { toast('💬 ' + soon(e, 'El muro'), 4500); } };
   b.querySelectorAll('.cpal button').forEach((x) => (x.onclick = () => { if (x.disabled) return; x.parentNode.querySelectorAll('button').forEach((y) => y.classList.toggle('on', y === x)); x.parentNode.dataset.v = x.dataset.c; }));
   b.querySelectorAll('[data-join]').forEach((x) => (x.onclick = () => joinCrew(x.dataset.join)));
+  b.querySelectorAll('[data-q]').forEach((x) => (x.onclick = async () => { x.disabled = true; try { await rpc('lgv_crew_say', { p_token: token, p_k: +x.dataset.q }); toast('💬 ¡Enviado a tu equipo!', 2500); qchatLoad(b); } catch (e) { toast('💬 ' + soon(e, 'El chat del equipo'), 4000); } setTimeout(() => (x.disabled = false), 4000); }));
+  if (b.querySelector('.qlist')) qchatLoad(b);
   if (q('crewPitchGo')) q('crewPitchGo').onclick = async () => { try { await rpc('lgv_crew_pitch', { p_token: token, p_pitch: q('crewPitch').value }); await loadCrews(); openComm('crew'); toast('💬 ¡Mensaje guardado! Lo verán en la lista de equipos', 4000); } catch (e) { toast('💬 ' + soon(e, 'El mensaje del equipo'), 4500); } };
   if (q('crewRecolor')) q('crewRecolor').onclick = async () => { const v = b.querySelector('.crewColD .cpal').dataset.v; if (!v) return toast('🎨 Elige un color', 3000);
     try { await rpc('lgv_crew_color', { p_token: token, p_color: v }); await loadCrews(); openComm('crew'); toast('🎨 ¡Color cambiado!', 3500); } catch (e) { toast('🎨 ' + soon(e, 'Cambiar el color'), 4500); } };
@@ -6541,6 +6597,16 @@ function ghAllOpen() { try { const t = nowMin(), mr = me && RUN.find((x) => x.us
 var TORNEO = null, TORNEO_TRIED = false;
 const loadTorneo = async () => { if (!ONLINE) return; TORNEO_TRIED = true; try { const j = await rpc('lgv_torneo', { p_token: token || null }, true); if (j && j.id) { TORNEO = j; TORNEO._t = Date.now() / 1000; } } catch (e) {} };
 setTimeout(loadTorneo, 3500); setInterval(loadTorneo, 300000);
+// 📊 TABLA EN VIVO DE EQUIPOS (creator, 2026-12-06): while the tournament is on, every minute; tell when a team passes another
+var T_ORDER = null;
+setInterval(async () => { if (tPhase() !== 'juego' || document.visibilityState !== 'visible') return; await loadTorneo();
+  const ord = torneoCrews().map((c) => c[0]); if (T_ORDER) { const myc = me && crewOf(me);
+    for (let i = 0; i < ord.length; i++) { const was = T_ORDER.indexOf(ord[i]); if (was > i && was >= 0) { const a = CREWS[ord[i]], b = CREWS[ord[i + 1]];
+      if (a && b && i < 5) { toast(`🎨 ¡${a.name} rebasó a ${b.name} en el Torneo! ${myc && myc.code === ord[i] ? '🔥 ¡Ese es tu equipo!' : myc && myc.code === ord[i + 1] ? '😱 ¡A correr!' : ''}`, 5000); break; } } } }
+  T_ORDER = ord; }, 60000);
+function torneoTeamsMini() { const cr = torneoCrews(); if (!cr.length) return ''; const myc = me && crewOf(me), top = Math.max(1, cr[0][2]);
+  const rows = cr.slice(0, 3).concat(myc && !cr.slice(0, 3).some((c) => c[0] === myc.code) ? cr.filter((c) => c[0] === myc.code) : []);
+  return '<div class="tTeams"><b>🎨 EQUIPOS EN VIVO</b>' + rows.map(([code, cc, m]) => `<div class="tTeam${myc && myc.code === code ? ' me' : ''}"><span style="color:${escH(cc.color)}">#${cr.findIndex((c) => c[0] === code) + 1} ${escH(cc.name)}</span><i><u style="width:${Math.round(100 * m / top)}%;background:${escH(cc.color)}"></u></i><b>${fmt(Math.round(m))} m</b></div>`).join('') + '</div>'; }
 const tNow = () => (TORNEO ? TORNEO.now + (Date.now() / 1000 - TORNEO._t) : Date.now() / 1000);
 const tPhase = () => (!TORNEO ? '' : TORNEO.closed || tNow() >= TORNEO.end ? 'fin' : tNow() < TORNEO.reg_end ? 'ins' : 'juego');
 const tLeft = (sec) => { sec = Math.max(0, Math.round(sec)); const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
@@ -6611,3 +6677,34 @@ function crewCardHtml(code, c, join) { const st = crewStats(c), m = c.members ||
     + (c.pitch ? `<p class="ccPitch">💬 «${escH(c.pitch)}»<small> — @${escH(c.owner || m[0] || '')}</small></p>` : '')
     + `<p class="ccFacts">${facts}</p><p class="ccWho">${m.map((u) => '@' + escH(u)).join(' ')}</p></div>`; }
 function crewTag(u) { const c = crewOf(u); return c ? ` <small style="color:${escH(c.color)};font-weight:900">· ${escH(c.name)}</small>` : ''; }
+
+// 💬 CHAT RÁPIDO DEL EQUIPO (creator, 2026-12-06): fixed messages only (nothing to moderate), lgv_crew_say / lgv_crew_msgs
+const QUICK = ['🔥 ¡Corre ya!', '🏁 ¡Vamos por el Puente!', '💪 ¡Superé mi récord!', '⏰ Corro en la noche', '👏 ¡Bien hecho, equipo!', '🆘 ¡Necesitamos metros!', '🙌 ¡Ya me inscribí!', '😴 Mañana corro'];
+const qAgo = (s) => { const m = Math.max(0, Math.round((Date.now() / 1000 - s) / 60)); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
+async function qchatLoad(b) { const el = b.querySelector('.qlist'); if (!el || !token) return; let L = [];
+  try { L = await rpc('lgv_crew_msgs', { p_token: token }, true); } catch (e) { el.innerHTML = '<p class="small">💬 ' + escH(soon(e, 'El chat del equipo')) + '</p>'; return; }
+  L = Array.isArray(L) ? L : []; el.innerHTML = L.length ? L.slice(0, 12).map(([u, k, ts]) => `<p class="qm"><b>@${escH(u)}</b> ${QUICK[k] || ''} <small>${qAgo(ts)}</small></p>`).join('') : '<p class="small">Nadie ha escrito todavía. ¡Anima a tu equipo!</p>';
+  if (L[0]) try { localStorage.setItem('lgv_qseen', String(L[0][2])); } catch (e) {} }
+// a new message from your team: a toast (checked every 2 min while the page is open)
+setInterval(async () => { if (!ONLINE || !token || !me || document.visibilityState !== 'visible' || !crewOf(me)) return; let L = [];
+  try { L = await rpc('lgv_crew_msgs', { p_token: token }, true); } catch (e) { return; } if (!Array.isArray(L) || !L[0]) return;
+  const seen = +(localStorage.getItem('lgv_qseen') || 0), nw = L.filter(([u, , ts]) => ts > seen && u !== me.toLowerCase()); try { localStorage.setItem('lgv_qseen', String(L[0][2])); } catch (e) {}
+  if (seen && nw.length) toast(`🤝 @${nw[0][0]}: ${QUICK[nw[0][1]] || ''}${nw.length > 1 ? ` (+${nw.length - 1})` : ''}`, 5000); }, 120000);
+
+// 💡 IDEAS inside COMUNIDAD (creator, 2026-12-06): everyone sees the ideas and votes them (same lgv_ideas / lgv_idea_add / lgv_idea_vote as the old box in the menu)
+async function commIdeas(b) {
+  const form = b.querySelector('.ciform'), list = b.querySelector('.cilist'); if (!form || !list) return;
+  form.innerHTML = token ? `<textarea class="citext" maxlength="180" placeholder="Mi idea es… (por ejemplo: carreras por equipos)"></textarea><button class="ebtn cisend">💡 ENVIAR MI IDEA</button>`
+    : '<p class="small">🔒 Para proponer y votar, <b>verifica tu @</b> (en tu ficha: «✋ SOY YO · VERIFICARME»). Ver las ideas es para todos.</p>';
+  const sb = form.querySelector('.cisend');
+  if (sb) sb.onclick = async () => { const t = form.querySelector('.citext').value.trim(); if (t.length < 8) return toast('✍️ Escribe un poquito más', 2500); sb.disabled = true;
+    try { await rpc('lgv_idea_add', { p_token: token, p_text: t }); toast('💡 ¡Idea enviada! Ya la pueden votar los demás', 3500); openComm('ideas'); } catch (e) { toast('⚠️ ' + e.message, 4000); sb.disabled = false; } };
+  let items; try { items = await rpc('lgv_ideas', { p_token: token || null }, true); } catch (e) { list.innerHTML = '<p class="small">Las ideas abren muy pronto 🙌</p>'; return; }
+  if (!Array.isArray(items) || !items.length) { list.innerHTML = '<p class="small">Todavía no hay ideas. ¡Sé el primero!</p>'; return; }
+  const ST = { haciendo: '⚙️ en proceso', hecha: '✅ ¡ya está en el juego!' };
+  list.innerHTML = `<p class="small"><b>${items.length} idea${items.length === 1 ? '' : 's'}</b> · las más votadas arriba</p>` + items.map((i) => `<div class="irow ${i.status === 'hecha' ? 'done' : i.status === 'haciendo' ? 'doing' : ''}">
+      <button class="vote ${i.mine ? 'mine' : ''}" data-iv="${i.id}" ${!token || i.status === 'hecha' ? 'disabled' : ''}>▲<br>${i.votes}</button>
+      <div><div class="itext">${escH(i.text)}</div><div class="imeta">@${escH(i.username)}${ST[i.status] ? ' · ' + ST[i.status] : ''}${i.mine ? ' · 🧡 votaste' : ''}</div></div></div>`).join('');
+  list.querySelectorAll('[data-iv]').forEach((x) => (x.onclick = async () => { x.disabled = true;
+    try { const j = await rpc('lgv_idea_vote', { p_token: token, p_idea: +x.dataset.iv }); toast(j && j.voted === false ? 'Quitaste tu voto' : '🧡 ¡Votaste!', 2000); } catch (e) { toast('⚠️ ' + e.message, 3500); } commIdeas(b); }));
+}
