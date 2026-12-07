@@ -632,7 +632,7 @@
 
   /* 📱 phone runner card: everything at a glance, no scrolling — header, 2×2 stat tiles, progress, pills, buttons in pairs */
   #card[style*="block"] { display:grid !important; grid-template-columns:1fr 1fr; gap:5px; align-content:start;
-      padding:9px 10px 10px; border-radius:16px; background:linear-gradient(180deg,#FFFFFF 0%,#FBF8FF 100%); max-height:none !important; overflow:visible !important; }
+      padding:9px 10px 10px; border-radius:16px; background:linear-gradient(180deg,#FFFFFF 0%,#FBF8FF 100%); overflow-x:hidden !important; overflow-y:auto !important; overscroll-behavior:contain; }   /* (2026-12-07: the card grew, so it scrolls and stops above the bottom bar) */
   @media (max-width: 760px) {
     body.cardOpen #bottom > :not(#dock) { display:none !important; }   /* the card needs the room; they come back when it closes */
     @media (max-height: 720px) { body.cardOpen #bottom { display:none !important; } }   /* short phones: the card gets the whole screen below the tab */
@@ -1170,3 +1170,14 @@ body:has(.pmodal[style*="grid"]) #ideasTop, body:has(#tramoEnd[style*="grid"]) #
 #tramoSign { position:absolute; right:8px; top:162px; z-index:3; pointer-events:none; padding:4px 8px; border:3px solid #1A0A10; border-radius:10px; background:#1A0A10; font:900 12px "Arial Black", sans-serif; opacity:0; transform:translateX(20px); transition:opacity .2s, transform .2s; white-space:nowrap; }
 #tramoSign.on { opacity:1; transform:none; }
 #tramo:has(#tramoEnd[style*="grid"]) #tramoSign { display:none; }
+
+/* 🏎️ GRAN PREMIO */
+#gpTop { position:fixed; left:12px; top:222px; z-index:26; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#fff; background:#2F7BE0; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
+#gpTop:active { transform:translateY(2px); box-shadow:0 1px 0 #1A0A10; }
+body.m-run #gpTop, body.intro #gpTop, body.clean #gpTop, body.directo #gpTop, body.cardOpen #gpTop,
+body:has(.pmodal[style*="grid"]) #gpTop, body:has(#tramoEnd[style*="grid"]) #gpTop { display:none !important; }
+.gpV .gpE { font-size:44px; line-height:75px; height:75px; } .gpTot { font:900 16px "Arial Black", sans-serif; margin:6px 0; }
+.gpInfo { background:#FFF8D6; border:3px solid #1A0A10; border-radius:14px; padding:8px 10px; margin:8px 0; text-align:left; font-size:13px; line-height:1.35; }
+.gpStars { font-size:34px; letter-spacing:4px; } .gpNew { background:#7CFF6A; border:3px solid #1A0A10; border-radius:12px; padding:5px 8px; font-size:13px; }
+
+@media (max-width: 760px) { #card { overflow-y:auto !important; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; } }

@@ -1637,6 +1637,8 @@ function layoutTop() {
       if (!who) layoutTop.who = who; else if (!moving) { if (mode !== 'run') document.body.classList.add('cardOpen'); layoutTop.who = who; } }   // watching them run: the runner stays in view, 👤 FICHA opens it tab.textContent = document.body.classList.contains('cardOpen') ? '🏆 VAN PRIMERO' : '👤 FICHA';
     const bb = document.body.classList.contains('cardOpen') || getComputedStyle(document.getElementById('board')).display === 'none' ? below - 6 : document.getElementById('board').getBoundingClientRect().bottom;   // card open: the tab takes the board's place
     tab.classList.toggle('has', card.style.display === 'block'); tab.style.top = (bb + 6) + 'px'; card.style.top = (bb + 12 + tab.offsetHeight) + 'px'; card.style.maxHeight = Math.max(160, innerHeight - (bb + 12 + tab.offsetHeight) - (document.getElementById('bottom')?.offsetHeight || 150) - 14) + 'px';
+    if (card.style.display === 'block') { const ct = card.getBoundingClientRect().top, bo = document.getElementById('bottom'), btm = bo && bo.offsetHeight ? bo.getBoundingClientRect().top : innerHeight - 150;   // (creator, 2026-12-07: «no se ve todo en la ficha»): the card ends above the bottom bar and scrolls
+      card.style.maxHeight = Math.max(160, btm - ct - 10) + 'px'; }
     const cl = document.getElementById('clean'), under = tab.classList.contains('has') ? bb + 12 + tab.offsetHeight : bb + 6;
     cl.style.top = (document.body.classList.contains('cardOpen') && card.style.display === 'block' ? card.getBoundingClientRect().bottom + 6 : under) + 'px';
     if (document.body.classList.contains('clean')) cl.style.top = '48px'; }   // (all hidden: right under the ☰)
@@ -2879,12 +2881,15 @@ function tramoBuild(boxEl) {
     can: toon(0xffffff, { map: bolt }), lid: toon(0xC9CDD6), water: new THREE.MeshToonMaterial({ color: 0x7FD3FF, gradientMap: ramp, transparent: true, opacity: 0.75 }), cap: toon(0x2F7BE0),
     puddle: new THREE.MeshBasicMaterial({ color: 0x3C8CE6, transparent: true, opacity: 0.8, depthWrite: false }), shine: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }),
     dog: toon(0xC98A4E), furs: [toon(0xC98A4E), toon(0xF2F2EC), toon(0x3A2E2A), toon(0xE8B65A)], furDk: [toon(0x8A5A30), toon(0x3A2E2A), toon(0x1E1715), toon(0xB57F2E)], tongue: toon(0xFF6F8E), gold: toon(0xFFC21F), mag: toon(0xE53935), steel: toon(0xD9DDE4), rocket: toon(0xF2F2F2), flame: new THREE.MeshBasicMaterial({ color: 0xFF9A1F }),
-    shield: new THREE.MeshBasicMaterial({ color: 0x6FD0FF, transparent: true, opacity: 0.35, depthWrite: false }), rib1: toon(0xE53935), rib2: toon(0x2F7BE0), red: new THREE.MeshBasicMaterial({ color: 0xE53935, side: THREE.DoubleSide }) };
+    shield: new THREE.MeshBasicMaterial({ color: 0x6FD0FF, transparent: true, opacity: 0.35, depthWrite: false }), rib1: toon(0xE53935), rib2: toon(0x2F7BE0), red: new THREE.MeshBasicMaterial({ color: 0xE53935, side: THREE.DoubleSide }),
+    rock: toon(0x8A8A96), wood: toon(0x8A5A34), ring: toon(0xE8C08A), tyre: toon(0x26262E), lava: new THREE.MeshBasicMaterial({ color: 0xFF5A1F, transparent: true, opacity: 0.92, depthWrite: false }),
+    ice: new THREE.MeshBasicMaterial({ color: 0xCFF1FF, transparent: true, opacity: 0.9, depthWrite: false }), oil: new THREE.MeshBasicMaterial({ color: 0x14121A, transparent: true, opacity: 0.85, depthWrite: false }) };
   const G3 = { cone: new THREE.ConeGeometry(0.34, 0.85, 18), band: new THREE.CylinderGeometry(0.2, 0.24, 0.14, 18), canB: new THREE.CylinderGeometry(0.24, 0.24, 0.55, 20),
     canT: new THREE.CylinderGeometry(0.2, 0.24, 0.05, 20), bottle: new THREE.CylinderGeometry(0.16, 0.18, 0.62, 16), neck: new THREE.CylinderGeometry(0.08, 0.15, 0.16, 12),
     capG: new THREE.CylinderGeometry(0.085, 0.085, 0.09, 12), circle: new THREE.CircleGeometry(1, 28), medal: new THREE.CylinderGeometry(0.36, 0.36, 0.08, 26), arc: new THREE.TorusGeometry(0.3, 0.1, 10, 24, Math.PI),
     nose: new THREE.ConeGeometry(0.17, 0.32, 16), body: new THREE.CylinderGeometry(0.17, 0.17, 0.6, 16),
-    collar: new THREE.TorusGeometry(0.2, 0.04, 8, 20), leg: new THREE.CapsuleGeometry(0.065, 0.34, 3, 8) };
+    collar: new THREE.TorusGeometry(0.2, 0.04, 8, 20), leg: new THREE.CapsuleGeometry(0.065, 0.34, 3, 8),
+    barrel: new THREE.CylinderGeometry(0.4, 0.4, 0.95, 18), hoop: new THREE.CylinderGeometry(0.41, 0.41, 0.1, 18), rock: new THREE.DodecahedronGeometry(1, 0), log: new THREE.CylinderGeometry(0.3, 0.3, 1.95, 14), tire: new THREE.TorusGeometry(0.42, 0.17, 10, 20) };
   const mk = (type, it) => { const g = new THREE.Group(); const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, ol) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); if (ol) outline(m, ol); g.add(m); return m; };
     if (type === 'cone') { add(cube, M.ink, 0, 0.03, 0, 0.8, 0.06, 0.8); add(G3.cone, M.orange, 0, 0.47, 0, 1, 1, 1, 1.08); add(G3.band, M.white, 0, 0.5, 0); }
     else if (type === 'puddle') { const a = add(G3.circle, M.puddle, 0, 0.02, 0, 0.95, 0.6, 1); a.rotation.x = -Math.PI / 2; const b = add(G3.circle, M.shine, -0.25, 0.025, -0.1, 0.25, 0.08, 1); b.rotation.x = -Math.PI / 2; }
@@ -2920,6 +2925,11 @@ function tramoBuild(boxEl) {
       add(cube, M.gold, 0, 0, 0, 0.36, 0.1, 0.12, 1.12); }                                                                    // ⚡ a lightning bolt
     else if (type === 'spring') { for (let i = 0; i < 4; i++) { const c = add(G3.collar, M.shield, 0, -0.3 + i * 0.17, 0, 1.3, 1.3, 1.3, 1.1); c.rotation.x = Math.PI / 2; }
       add(cube, M.mag, 0, 0.36, 0, 0.5, 0.07, 0.5, 1.1); }                                                                    // 🦘 a spring
+    else if (type === 'barrel') { add(G3.barrel, M.orange, 0, 0.48, 0, 1, 1, 1, 1.07); for (const y of [0.3, 0.68]) add(G3.hoop, M.white, 0, y, 0); }   // 🏎️ GP obstacles
+    else if (type === 'rock') { const a = add(G3.rock, M.rock, 0, 0.42, 0, 0.62, 0.5, 0.55, 1.07); a.rotation.set(0.4, 0.7, 0.2); }
+    else if (type === 'log') { const a = add(G3.log, M.wood, 0, 0.32, 0, 1, 1, 1, 1.06); a.rotation.z = Math.PI / 2; for (const sx of [-1, 1]) { const e = add(G3.capG, M.ring, sx * 0.99, 0.32, 0, 3.4, 0.3, 3.4); e.rotation.z = Math.PI / 2; } }
+    else if (type === 'tire') { for (let i = 0; i < 3; i++) { const a = add(G3.tire, M.tyre, 0, 0.16 + i * 0.3, 0, 1, 1, 1, 1.06); a.rotation.x = Math.PI / 2; } }
+    else if (type === 'lava' || type === 'ice' || type === 'oil') { const a = add(G3.circle, M[type], 0, 0.02, 0, 1.0, 0.65, 1); a.rotation.x = -Math.PI / 2; const b = add(G3.circle, M.shine, -0.25, 0.025, -0.1, 0.25, 0.08, 1); b.rotation.x = -Math.PI / 2; }
     else if (type === 'gold') { const md = add(G3.medal, M.gold, 0, 0, 0, 1, 1, 1, 1.12); md.rotation.x = Math.PI / 2;
       add(cube, M.rib1, -0.12, 0.45, 0, 0.13, 0.5, 0.04); add(cube, M.rib2, 0.12, 0.45, 0, 0.13, 0.5, 0.04); }
     else { add(G3.bottle, M.water, 0, 0, 0, 1, 1, 1, 1.08); add(G3.neck, M.water, 0, 0.39, 0); add(G3.capG, M.cap, 0, 0.5, 0); }
@@ -2935,7 +2945,7 @@ function tramoBuild(boxEl) {
   return T;
 }
 const t3M = new THREE.Matrix4(), t3P = new THREE.Vector3(), t3S = new THREE.Vector3(), t3Q = new THREE.Quaternion(), t3C = new THREE.Color(), t3V = new THREE.Vector3();
-const t3Clear = (it, G) => (it.type === 'wall' ? (G.spring > 0 ? 1.6 : 99) : it.boss ? 1.15 : it.type === 'hurdle' ? 0.85 : 0.5);   // how high you must be to pass over it
+const t3Clear = (it, G) => (it.type === 'wall' ? (G.spring > 0 ? 1.6 : 99) : it.boss ? 1.15 : it.type === 'hurdle' ? 0.85 : it.type === 'log' ? 0.6 : it.type === 'tire' ? 0.95 : 0.5);   // how high you must be to pass over it
 const T3PICK = new Set(['can', 'water', 'gold', 'magnet', 'shield', 'rocket', 'turbo', 'spring']);
 // ✨ the stretch's particles: a burst when you grab something, dust from your feet and when you change lane
 const FX = { list: [],
@@ -3008,6 +3018,7 @@ function tramoWorld(r, special, TT, force) {
   T.P.hills.count = n; T.P.hills.instanceMatrix.needsUpdate = true; if (T.P.hills.instanceColor) T.P.hills.instanceColor.needsUpdate = true;
   // your runner: the same 3D character as in the race (outfit, number, hair), turned to run away from the camera
   if (T.runner) T.sc.remove(T.runner);
+  if (T.veh) { T.sc.remove(T.veh); T.veh = null; }
   const g = t3Runner(r); T.sc.add(g); T.runner = g;
   // 🏃 rivals: the 3 real runners closest ahead of you in the race, running at the edge of the track; you pass them
   T.rivals.forEach((q) => T.sc.remove(q.g)); T.rivals = [];
@@ -3155,7 +3166,13 @@ function tramoFrame(T, G) {
   T.bubble.visible = !!G.shield; T.bubble.position.set(x, g.position.y + 1.05, 0); T.bubble.scale.setScalar(1.35 + Math.sin(now * 6) * 0.04);
   for (const q of T.rivals) { const rz = -(q.d0 + q.v * Math.max(0, G.t) - d); q.z = rz; q.g.visible = rz < 8 && rz > -170;
     if (q.g.visible) { q.g.position.set(q.x, 0, rz); t3Stride(q.g, q.d0 + q.v * G.t, false); } }
-  g.rotation.z = G.stumble > 0 ? Math.sin(G.stumble * 18) * 0.25 : -(G.bx || 0) * 60;   // (leans into the curve) g.rotation.x = G.stumble > 0 ? 0.25 : G.rocket > 0 ? -0.3 : -0.08;
+  g.rotation.z = G.stumble > 0 ? Math.sin(G.stumble * 18) * 0.25 : -(G.bx || 0) * 60;
+  if (T.veh) { const V = T.veh, U = V.userData, gu = g.userData; V.position.set(x, G.y * 0.9 + (G.rocket > 0 ? 0.35 : 0), 0); V.rotation.z = g.rotation.z * (U.ride === 'car' ? 0.5 : 1); V.rotation.y = G.spin > 0 ? G.spin * 9 : 0;
+    U.wheels.forEach((w) => (w.rotation.x = -d * 2.4));
+    if (U.flames) U.flames.forEach((f) => { const k = (G.turbo > 0 || G.rocket > 0 ? 1.8 : 0.7) + Math.random() * 0.5; f.scale.set(1, k, 1); f.position.z = 1.58 + 0.15 * k; f.material.color.setHex(G.turbo > 0 || G.rocket > 0 ? 0x6FD0FF : 0xFF9A1F); }); g.position.y = V.position.y + U.seat; g.rotation.y = Math.PI + V.rotation.y;   // 🏎️ riding: the runner sits on the vehicle
+    if (gu.legs) { const p = Math.sin(d * 1.4); if (U.ride === 'bike') { gu.legs[0].rotation.x = 0.9 + p * 0.5; gu.legs[1].rotation.x = 0.9 - p * 0.5; } else if (U.ride === 'stand') { gu.legs[0].rotation.x = 0.25; gu.legs[1].rotation.x = -0.25; } else { gu.legs[0].rotation.x = gu.legs[1].rotation.x = 1.35; }
+      gu.legs.forEach((l) => (l.visible = U.ride !== 'car')); }
+    if (gu.arms && U.ride !== 'stand') { gu.arms[0].rotation.x = gu.arms[1].rotation.x = -1.25; } }   // (leans into the curve) g.rotation.x = G.stumble > 0 ? 0.25 : G.rocket > 0 ? -0.3 : -0.08;
   // camera: behind and above, following the lane a little
   const sp = Math.max(0, (G.speed || 15) - 15), sh = Math.max(0, G.shake || 0), jx = (Math.random() - 0.5) * sh * 0.9, jy = (Math.random() - 0.5) * sh * 0.6;
   if (T.camFn) T.camFn(T, now); else {
@@ -3411,11 +3428,13 @@ function runTramo(r, id, left) {
   const G = { lane: 2, lx: 2, y: 0, vy: 0, dist: 0, speed: 0, t: first ? -5 : -3, items: [], next: 0.6, imp: 0, cans: 0, canSpawns: 0, hits: 0, stumble: 0, emo: '', emoT: 0, done: false,
     combo: 0, mult: 1, best: 0, shake: 0, goldT: 10 + RND() * 22, gold: false, pops: [], rec: 'v5', recN: 0, ghosts: {}, stepD: 0, beepN: first ? 6 : 4, place: '',
     ease: 0, powers: 0, magnet: 0, shield: false, rocket: 0, passed: 0, first, special: dow === 'Sat' ? 'noche' : dow === 'Sun' ? 'lluvia' : '' };
-  const race = id === 'race'; G.race = race;                       // 🏁 CARRERA DEL DÍA: the same stretch, against the best recordings of today
+  const race = id === 'race'; G.race = race;
+  const gp = id === 'gp' ? GPRUN : null; G.gp = gp; if (gp && location.hash === '#gpdemo') window.__G = G;                 // 🏎️ GRAN PREMIO: a themed circuit (own obstacles and reto) on foot or in a vehicle, practice only
+  if (gp) { G.special = gp.c.night ? 'noche' : ''; G.vk = gp.v.v; }                       // 🏁 CARRERA DEL DÍA: the same stretch, against the best recordings of today
   if (race) { G.theme = raceTheme(); G.special = G.theme.sp || ''; }   // 🎨 the theme of the day (same for everybody)
-  const duel = !race && r.user === me ? duelGet() : null;
+  const duel = !race && !gp && r.user === me ? duelGet() : null;
   if (duel && duel.user !== r.user) rpc('lgv_duel', { p_id: duel.id }).then((d) => { if (d && d.ghost) G.ghosts.duel = ghostOf(d.ghost, d.minutes, `⚔️ @${d.username} · ${d.minutes} min`, d.username); }).catch(() => {});
-  G.circ = circPick(); G.course = lgvCircuit(G.circ.id === 'dia' ? cdmxDay(nowMin()) : G.circ.id, G.circ);   // 🏁 the circuit you chose (only the look: same obstacles for everyone)
+  G.circ = gp ? Object.assign({}, gp.c) : circPick(); G.course = lgvCircuit(gp ? 'gp_' + gp.c.id : G.circ.id === 'dia' ? cdmxDay(nowMin()) : G.circ.id, G.circ);   // 🏁 the circuit you chose (only the look: same obstacles for everyone)
   if (TEST && race) window.__G = G;                                   // (#tramotest: to inspect the race)
   if (id === 'demo') { window.__G = G; if (window.__SP !== undefined) G.special = window.__SP; }                                  // (demo only: to inspect the stretch)
   // 👻 ghosts: 2 letters per 0.1 s (lane+jump, speed) → replayed next to you
@@ -3423,7 +3442,7 @@ function runTramo(r, id, left) {
     const off = str.startsWith('v5') ? 0 : 1; if (!off) str = str.slice(2);                     // (old 3-lane runs: v5 marks the 5-lane ones)
     for (let i = 0; i + 1 < str.length; i += 2) { const a = str.charCodeAt(i) - 97, v = parseInt(str[i + 1], 36) || 0; gs.push({ lane: Math.max(0, Math.min(4, (a >> 1) + off)), air: a & 1 }); dist.push(acc); acc += v * 0.1; }
     return { s: gs, dist, n: gs.length, m, label, user }; };
-  if (!race) try { const mine = JSON.parse(localStorage.getItem('lgv_ghost_' + r.user) || 'null'); if (mine) G.ghosts.me = ghostOf(mine.g, mine.m, `👻 TU RÉCORD · ${mine.m} min`, r.user); } catch (e) {}
+  if (!race && !gp) try { const mine = JSON.parse(localStorage.getItem('lgv_ghost_' + r.user) || 'null'); if (mine) G.ghosts.me = ghostOf(mine.g, mine.m, `👻 TU RÉCORD · ${mine.m} min`, r.user); } catch (e) {}
   // from the database: today's #1 and your best ever (on any phone or computer where you're verified); the phone copy is only a backup
   const RCOL = [0xFFD23F, 0xFF5A5A, 0x7CFF6A, 0xB48CE8, 0xFF9A3A, 0x3EC4B4, 0xF27A9A];
   if (race) rpc('lgv_race_day', { p_token: token || null }).then((d) => { if (!d) return; G.raceDay = d;
@@ -3433,7 +3452,7 @@ function runTramo(r, id, left) {
   { const rd = rduelGet(); if (race && rd && rd.u !== (me || '').toLowerCase()) rpc('lgv_race_ghost', { p_user: rd.u }, true).then((x) => { if (!x || !x.g) return; const gh = ghostOf(x.g, x.d, `⚔️ @${rd.u}`, rd.u); if (gh) { G.ghosts.duel = Object.assign(gh, { css: '#FF5A5A' }); G.duelU = rd.u; G.duelD = x.d; } }).catch(() => {}); }
   if (race && token && me && typeof crewOf === 'function' && crewOf(me)) rpc('lgv_race_team', { p_token: token }, true).then((L) => { (Array.isArray(L) ? L : []).slice(0, 4).forEach((x, i) => {
     if (!x || x.u === r.user.toLowerCase()) return; const gh = ghostOf(x.g, x.d, `🤝 @${x.u}`, x.u); if (gh) G.ghosts['t' + i] = Object.assign(gh, { col: 0x5CFF8A, css: '#5CFF8A' }); }); }).catch(() => {});
-  if (!race) rpc('lgv_ghost_top', { p_token: (r.user === me && token) || null }).then((t) => { if (!t) return;
+  if (!race && !gp) rpc('lgv_ghost_top', { p_token: (r.user === me && token) || null }).then((t) => { if (!t) return;
     if (t.ghost && t.username !== r.user) G.ghosts.top = ghostOf(t.ghost, t.minutes, `👑 @${t.username} · ${t.minutes} min`, t.username);
     const m = t.mine; if (m && m.ghost && (!G.ghosts.me || m.minutes >= G.ghosts.me.m)) G.ghosts.me = ghostOf(m.ghost, m.minutes, `👻 TU RÉCORD · ${m.minutes} min`, r.user); }).catch(() => {});
   SND.wake();
@@ -3461,7 +3480,8 @@ function runTramo(r, id, left) {
   // what comes at you: more kinds of obstacles as the stretch goes on (dogs from 8 s, big puddles from 14 s, barriers from 20 s)
   const spawn = () => {
     const lanes = [0, 1, 2, 3, 4].map((l) => [l, RND()]).sort((a, b) => a[1] - b[1]).map((q) => q[0]), k = RND(), D = 110;
-    const pool = ['cone', 'puddle', 'hurdle', 'cone', 'puddle', 'hurdle'].concat(G.t > 8 ? ['dog'] : [], G.t > 14 ? ['big'] : [], G.t > 20 ? ['wall', 'wall'] : [],
+    const pool = gp ? gp.c.obs.filter((o) => (o !== 'dog' || G.t > 6) && (o !== 'wall' || G.t > 12) && (o !== 'big' || G.t > 8))
+      : ['cone', 'puddle', 'hurdle', 'cone', 'puddle', 'hurdle'].concat(G.t > 8 ? ['dog'] : [], G.t > 14 ? ['big'] : [], G.t > 20 ? ['wall', 'wall'] : [],
       G.special === 'lluvia' ? ['puddle', 'puddle', 'big'] : [], G.theme && G.theme.add ? G.theme.add(G.t) : []);
     const ob = (lane) => { const type = pool[Math.floor(RND() * pool.length)], f = RND();
       if (type === 'big') return { d: D, lane: Math.max(0.5, Math.min(3.5, lane + (f < 0.5 ? -0.5 : 0.5))), type };   // covers 2 lanes
@@ -3490,10 +3510,11 @@ function runTramo(r, id, left) {
     G.magnet = Math.max(0, G.magnet - dt); G.rocket = Math.max(0, G.rocket - dt); if (G.rocket > 0) G.imp += dt * 1.5;
     G.turbo = Math.max(0, (G.turbo || 0) - dt); G.spring = Math.max(0, (G.spring || 0) - dt);
     // 🐕‍🦺 JEFE DEL DÍA (creator, 2026-12-06): at 30 s a giant dog crosses the track; jump it at the right time or get out of its way (same for everyone)
-    if (!G.bossOn && G.t >= 30) { G.bossOn = true; G.items.push({ d: 110, lane: -0.6, dir: 1, type: 'dog', fur: 2, boss: true }); G.pops.push({ txt: '⚠️ ¡JEFE DEL DÍA: PERRO GIGANTE! salta o esquiva', col: '#FF5A5A', t: 2.4 }); try { SND.woof(); } catch (e) {} }
+    if (!G.bossOn && G.t >= 30 && (!gp || gp.c.boss)) { G.bossOn = true; G.items.push({ d: 110, lane: -0.6, dir: 1, type: 'dog', fur: 2, boss: true }); G.pops.push({ txt: '⚠️ ¡JEFE DEL DÍA: PERRO GIGANTE! salta o esquiva', col: '#FF5A5A', t: 2.4 }); try { SND.woof(); } catch (e) {} }
     for (const q of T3.rivals) if (!q.passed && q.z > 1.5) { q.passed = true; G.passed++; G.pops.push({ txt: `🏃 ¡Rebasaste a @${q.user}!`, col: '#7CFF6A', t: 1.4 }); SND.combo(1); }
     G.pops.forEach((q) => (q.t -= dt)); G.pops = G.pops.filter((q) => q.t > 0);
-    const want = G.rocket > 0 ? 42 : G.stumble > 0 ? 5 : 14 + G.t * 0.34 + (G.turbo > 0 ? 2.2 : 0); G.speed += (want - G.speed) * Math.min(1, dt * 3);   // faster and faster: ~29 at the end
+    const want = (G.rocket > 0 ? 42 : G.stumble > 0 ? 5 : 14 + G.t * 0.34 + (G.turbo > 0 ? 2.2 : 0)) * (G.vk || 1); G.speed += (want - G.speed) * Math.min(1, dt * 3);
+    G.spin = Math.max(0, (G.spin || 0) - dt);   // faster and faster: ~29 at the end
     G.dist += G.speed * dt;
     while (G.recN <= G.t * 10 && G.recN < 460) { G.rec += String.fromCharCode(97 + G.lane * 2 + (G.y > 0.3 ? 1 : 0)) + Math.max(0, Math.min(35, Math.round(G.speed))).toString(36); G.recN++; }
     if (G.y <= 0.01 && G.stumble <= 0) { G.stepD += G.speed * dt; if (G.stepD > 4.2) { G.stepD = 0; SND.step(); } }
@@ -3517,19 +3538,23 @@ function runTramo(r, id, left) {
       const hitR = T3PICK.has(it.type) ? 0.42 : it.type === 'big' ? 0.85 : it.boss ? 0.8 : it.type === 'dog' ? 0.3 : 0.32;
       if (it.done || it.d > (it.boss ? 1.4 : T3PICK.has(it.type) ? 0.9 : 0.6) || it.d < (it.boss ? -1.0 : T3PICK.has(it.type) ? -0.6 : -0.35) || Math.abs(px - it.lane) > hitR) continue;
       it.done = true;
+      if (['magnet', 'shield', 'rocket', 'turbo', 'spring'].includes(it.type)) G.powUsed = (G.powUsed || 0) + 1;
       FX.burst(it, G); if (it.type === 'can') { G.cans++; pick(9, '⚡'); SND.bling(); }
       else if (it.type === 'water') { pick(4, '💧'); SND.water(); }
       else if (it.type === 'gold') { pick(17, '🏅'); SND.gold(); G.pops.push({ txt: '🏅 ¡MEDALLA DE ORO!', col: '#FFD23F', t: 1.6 }); }
+      else if (it.type === 'ice' && G.y < 0.5 && !(G.rocket > 0 || G.shield)) { it.hit = true; const d0 = G.lane <= 0 ? 1 : G.lane >= 4 ? -1 : (Math.random() < 0.5 ? -1 : 1); G.lane += d0; G.shake = 0.25; G.combo = 0; G.mult = 1; G.hits++;   // 🧊 slips you one lane
+        G.pops.push({ txt: '🧊 ¡TE RESBALASTE!', col: '#CFF1FF', t: 1 }); SND.swish && SND.swish(); }
       else if (it.type === 'magnet') { G.magnet = 6; pick(2, '🧲'); SND.gold(); G.pops.push({ txt: '🧲 ¡IMÁN! 6 s', col: '#FF6B6B', t: 1.4 }); }
       else if (it.type === 'shield') { G.shield = true; pick(2, '🛡️'); SND.gold(); G.pops.push({ txt: '🛡️ ¡ESCUDO! aguanta 1 choque', col: '#6FD0FF', t: 1.4 }); }
       else if (it.type === 'rocket') { G.rocket = 3; pick(2, '🚀'); SND.gold(); G.shake = 0.3; G.pops.push({ txt: '🚀 ¡COHETE!', col: '#FFD23F', t: 1.4 }); }
       else if (it.type === 'turbo') { G.turbo = 4; pick(2, '⚡'); SND.gold(); G.pops.push({ txt: '⚡ ¡TURBO! 4 s', col: '#FFE36B', t: 1.4 }); }
       else if (it.type === 'spring') { G.spring = 8; pick(2, '🦘'); SND.gold(); G.pops.push({ txt: '🦘 ¡SÚPER SALTO! 8 s · saltas hasta las vallas grandes', col: '#7CFF6A', t: 1.8 }); }
       else if ((G.rocket > 0 || G.shield) && G.y < t3Clear(it, G)) {   // 🚀/🛡️ smash through
-        it.hit = true; if (it.type === 'dog') it.dir = it.lane < 2 ? -1 : 1; else if (it.type !== 'puddle' && it.type !== 'big') { it.fly = true; it.ft = performance.now() / 1000; it.fx = Math.random() < 0.5 ? -1 : 1; }
+        it.hit = true; if (it.type === 'dog') it.dir = it.lane < 2 ? -1 : 1; else if (!['puddle', 'big', 'lava', 'oil', 'ice'].includes(it.type)) { it.fly = true; it.ft = performance.now() / 1000; it.fx = Math.random() < 0.5 ? -1 : 1; }
         if (G.rocket <= 0) { G.shield = false; G.pops.push({ txt: '🛡️ ¡El escudo te salvó!', col: '#6FD0FF', t: 1.2 }); } G.shake = 0.3; SND.hit(); }
       else if (G.y < t3Clear(it, G)) {           // 💥 crash
-        it.hit = true; const wet = it.type === 'puddle' || it.type === 'big';
+        it.hit = true; const wet = ['puddle', 'big', 'lava', 'oil', 'ice'].includes(it.type);
+        if (it.type === 'oil') { G.spin = 0.7; G.pops.push({ txt: '🛢️ ¡ACEITE! das vueltas', col: '#ffffff', t: 1 }); } else if (it.type === 'lava') G.pops.push({ txt: '🌋 ¡QUEMA!', col: '#FF7A3A', t: 1 });
         if (it.type === 'dog') it.dir = it.lane < 2 ? -1 : 1;                                 // the dog runs off
         else if (!wet) { it.fly = true; it.ft = performance.now() / 1000; it.fx = Math.random() < 0.5 ? -1 : 1; }
         G.stumble = it.type === 'wall' ? 1.1 : 0.85; G.hits++; G.imp = Math.max(0, G.imp - 7); G.shake = 0.55; G.ease = Math.min(0.45, G.ease + 0.12);
@@ -3544,10 +3569,13 @@ function runTramo(r, id, left) {
   };
   // ---- drawing: the real track in 3D (the same look as VERLO CORRER for where your runner is), your runner from behind
   tramoWorld(r, G.circ && G.circ.night ? 'noche' : G.special, null, G.circ && G.circ.look); T3.resize(W, H);
-  if (race) { T3.rivals.forEach((q) => T3.sc.remove(q.g)); T3.rivals = []; }      // (in the race the others are today's players)
-  document.querySelector('#tramoBar span').textContent = race ? '🏁 CARRERA' : 'IMPULSO';
+  if (race || gp) { T3.rivals.forEach((q) => T3.sc.remove(q.g)); T3.rivals = []; }
+  if (gp) { const tn = gp.c.tint || {}; if (tn.land) { T3.land.material.color.set(tn.land); T3.ground = tn.land; } if (tn.track) { T3.track.material.color.set(tn.track[0]); T3.lane.material.color.set(tn.track[1]); }
+    if (gp.v.id !== 'pie') { T3.veh = t3Vehicle(gp.v.id); T3.sc.add(T3.veh); t3BendAll(T3.veh); }
+    G.place = `${gp.c.n} · ${gp.v.e} ${gp.v.n}`; }      // (in the race the others are today's players)
+  document.querySelector('#tramoBar span').textContent = race ? '🏁 CARRERA' : gp ? '🏎️ GP' : 'IMPULSO';
   const ov = cv, REC = tramoRecorder(T3, ov, `⚡ TRAMO TURBO · @${r.user} · lagranvuelta.com`);
-  G.place = `📍 ${placeAt(kmNow(r))} · ${{ ciudad: 'pista de asfalto', desierto: 'pista de tierra', puente: 'sobre el puente', caribe: 'pista de madera', pacifico: 'pista de madera' }[T3.look] || 'pista de tartán'}`;
+  if (!gp) G.place = `📍 ${placeAt(kmNow(r))} · ${{ ciudad: 'pista de asfalto', desierto: 'pista de tierra', puente: 'sobre el puente', caribe: 'pista de madera', pacifico: 'pista de madera' }[T3.look] || 'pista de tartán'}`;
   const draw = () => {
     T3.frame(G);
     c.clearRect(0, 0, W, H);
@@ -3558,8 +3586,9 @@ function runTramo(r, id, left) {
       c.font = `900 ${Math.round(Math.min(W, H) * 0.045)}px "Arial Black", sans-serif`; c.lineWidth = 7; c.fillStyle = '#fff'; c.strokeText(G.place, W / 2, H * 0.5, W - 20); c.fillText(G.place, W / 2, H * 0.5, W - 20);
       const vs = [G.ghosts.duel && '⚔️ gánale a tu retador', G.ghosts.me && '👻 gánale a tu récord', G.ghosts.top && '👑 gánale al #1 de hoy'].filter(Boolean).join(' · ');
       const sub = (t, y, col) => { c.font = `900 ${Math.round(Math.min(W, H) * 0.035)}px "Arial Black", sans-serif`; c.lineWidth = 6; c.fillStyle = col; c.strokeText(t, W / 2, y, W - 20); c.fillText(t, W / 2, y, W - 20); };
+      if (gp) sub(`🎯 Reto: ${gpRetoTxt(gp.c.reto, gp.v.v)}`, H * 0.56, '#7CFF6A');
       if (G.race) sub(`🏁 CARRERA DEL DÍA · ${Object.keys(G.ghosts).filter((k) => k[0] === 'r').length + 1} corredores`, H * 0.505 + Math.min(W, H) * 0.0, '#7CFF6A');
-      sub(G.theme ? G.theme.label : G.special === 'noche' ? '🌙 Sábado: tramo nocturno' : G.special === 'lluvia' ? '🌧️ Domingo de lluvia: más charcos' : '🗓️ Desafío del día: la misma pista para todos', H * 0.555, '#FFE81F');
+      if (!gp) sub(G.theme ? G.theme.label : G.special === 'noche' ? '🌙 Sábado: tramo nocturno' : G.special === 'lluvia' ? '🌧️ Domingo de lluvia: más charcos' : '🗓️ Desafío del día: la misma pista para todos', H * 0.555, '#FFE81F');
       if (vs) sub(vs, H * 0.605, '#7FD3FF');
       if (G.first) { const ph = (-G.t) % 2, hx = W / 2 + Math.sin(performance.now() / 260) * Math.min(W, H) * 0.16;           // 🖐️ first time: how to play
         c.font = `${Math.round(Math.min(W, H) * 0.11)}px system-ui, sans-serif`; c.fillText(ph > 1 ? '👆' : '🖐️', ph > 1 ? W / 2 : hx, H * 0.8);
@@ -3594,8 +3623,8 @@ function runTramo(r, id, left) {
       if (G.lastPl && pl < G.lastPl) { G.reb = (G.reb || 0) + (G.lastPl - pl); pick(3, '🏃'); G.pops.push({ txt: pl === 1 ? '🥇 ¡VAS PRIMERO! +3' : `🏃 ¡REBASASTE! ${pl}º · +3`, col: '#7CFF6A', t: 1.1 }); SND.combo(1); } G.lastPl = pl; }   // (creator: «que cada que rebasas te dé algo»)
     const m = Math.round(G.imp * 0.3);
     document.getElementById('tramoTime').textContent = `⏱ ${Math.max(0, Math.ceil(TLEN - Math.max(0, G.t)))}`;
-    document.getElementById('tramoFill').style.width = (G.race ? Math.min(100, Math.max(0, G.t) / TLEN * 100) : G.imp) + '%';
-    document.getElementById('tramoMin').textContent = G.race ? `🏁 ${Math.round(G.dist)} m` : `≈ ${m} min a ${tramoKmh()} km/h`;
+    document.getElementById('tramoFill').style.width = (G.race || gp ? Math.min(100, Math.max(0, G.t) / TLEN * 100) : G.imp) + '%';
+    document.getElementById('tramoMin').textContent = G.race || gp ? `${gp ? gp.v.e : '🏁'} ${Math.round(G.dist)} m` : `≈ ${m} min a ${tramoKmh()} km/h`;
     document.getElementById('tramoCans').textContent = `⚡ ×${G.cans}`;
     if (REC) { if (!G.recOn && G.t >= TLEN - 15 && !G.done) { G.recOn = true; REC.start(); } REC.frame(); }
   };
@@ -3608,6 +3637,7 @@ function runTramo(r, id, left) {
     if (REC) setTimeout(() => REC.stop(), 900);
     T3.frame(G); const shot = document.createElement('canvas'); shot.width = T3.ren.domElement.width; shot.height = T3.ren.domElement.height; shot.getContext('2d').drawImage(T3.ren.domElement, 0, 0);
     if (race) return raceEnd(r, G, close, REC);
+    if (gp) return gpEnd(r, G, close, REC);
     const gk = 'lgv_ghost_' + r.user, prev = (() => { try { return JSON.parse(localStorage.getItem(gk) || 'null'); } catch (e) { return null; } })();
     if (G.rec.length > 100 && (!prev || mins > prev.m)) try { localStorage.setItem(gk, JSON.stringify({ m: mins, g: G.rec })); } catch (e) {}
     const vsTxt = [G.ghosts.me && (mins > G.ghosts.me.m ? `👻 ¡Nuevo récord! Antes: ${G.ghosts.me.m} min` : `👻 Tu récord sigue en ${G.ghosts.me.m} min`),
@@ -6884,3 +6914,177 @@ if (location.hash === '#tramodemo' || location.hash === '#commdemo') { window.__
 // ↰↱ the curve sign under the circuit map (it doesn't cover the middle of the screen)
 function circSign(t, col) { let el = document.getElementById('tramoSign'); if (!el) { el = document.createElement('div'); el.id = 'tramoSign'; document.getElementById('tramo').appendChild(el); }
   el.textContent = t; el.style.color = col; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(circSign.t); circSign.t = setTimeout(() => el.classList.remove('on'), 1600); }
+
+// 🏎️ GRAN PREMIO · CIRCUITOS (creator, 2026-12-07: «más circuitos diferentes, diferentes retos, obstáculos… carreras de carro, moto,
+// bicicletas, todo tipo de carrera, bloqueados, que se desbloqueen según la carrera principal pero también por algunos circuitos»).
+// Free practice on 10 themed circuits with their own obstacles and reto, on foot or in 6 vehicles. Nothing goes to the server
+// (it never counts for the Carrera del Día): stars and records are kept on this phone (localStorage lgv_gp).
+const GP_VEH = [
+  { id: 'pie', e: '🏃', n: 'A pie', v: 1, d: 'como siempre' },
+  { id: 'bici', e: '🚲', n: 'Bicicleta', v: 1.2, req: { races: 1 }, d: 'pedalea rápido' },
+  { id: 'patin', e: '🛹', n: 'Patineta', v: 1.15, req: { gp: 'parque' }, d: 'ligera y ágil' },
+  { id: 'moto', e: '🏍️', n: 'Moto', v: 1.45, req: { best: 700 }, d: 'muy rápida' },
+  { id: 'kart', e: '🛞', n: 'Kart', v: 1.5, req: { gp: 'bosque' }, d: 'pegado al piso' },
+  { id: 'carro', e: '🚗', n: 'Carro de carreras', v: 1.6, req: { jefe: 1 }, d: 'el más pesado' },
+  { id: 'f1', e: '🏎️', n: 'Fórmula', v: 1.8, req: { stars: 15 }, d: 'el más rápido de todos' }];
+const GP_OBS = { cone: '🔶 conos', puddle: '💧 charcos', hurdle: '🚧 vallas', log: '🪵 troncos', rock: '🪨 rocas', dog: '🐕 perros', barrel: '🛢️ barriles', wall: '⛔ barreras',
+  big: '🌊 charcos grandes', ice: '🧊 hielo (te resbalas)', lava: '🌋 lava', tire: '⚫ llantas', oil: '🛢️ aceite (te hace girar)' };
+const GP_CIRCS = [
+  { id: 'parque', n: '🌳 Parque Central', look: 'mexico', nPts: 8, obs: ['cone', 'puddle', 'hurdle'], reto: { k: 'latas', n: 6 } },
+  { id: 'bosque', n: '🌲 Bosque de Troncos', look: 'mexico', wild: true, nPts: 9, obs: ['log', 'log', 'puddle', 'rock', 'dog'], reto: { k: 'choques', n: 2 }, req: { races: 1 }, tint: { land: 0x3F8F3A } },
+  { id: 'obras', n: '🚧 Zona de Obras', look: 'ciudad', shape: 'cuadro', obs: ['cone', 'cone', 'barrel', 'barrel', 'wall'], reto: { k: 'dist', n: 850 }, req: { gp: 'parque' } },
+  { id: 'playa', n: '🏖️ Playa Loca', look: 'caribe', nPts: 9, obs: ['puddle', 'big', 'rock', 'cone'], reto: { k: 'power', n: 2 }, req: { stars: 3 } },
+  { id: 'desierto', n: '🌵 Rally del Desierto', look: 'desierto', nPts: 10, wild: true, obs: ['rock', 'rock', 'barrel', 'big'], reto: { k: 'latas', n: 8 }, req: { best: 600 } },
+  { id: 'hielo', n: '❄️ Pista de Hielo', look: 'mexico', nPts: 8, obs: ['ice', 'ice', 'cone', 'tire'], reto: { k: 'choques', n: 1 }, req: { stars: 6 }, tint: { land: 0xEAF4FF, track: [0xA8DCF5, 0x98CCE8] } },
+  { id: 'volcan', n: '🌋 Volcán', look: 'desierto', hills: 2.2, nPts: 8, obs: ['lava', 'lava', 'rock', 'wall'], reto: { k: 'dist', n: 900 }, req: { jefe: 1 }, tint: { land: 0x5A4A48, track: [0x3A3034, 0x332A2E] } },
+  { id: 'autodromo', n: '🏁 Autódromo', look: 'ciudad', shape: 'ovalo', obs: ['tire', 'tire', 'oil', 'cone'], reto: { k: 'choques', n: 0 }, req: { gp: 'obras' } },
+  { id: 'medianoche', n: '🌃 GP de Medianoche', look: 'ciudad', night: true, wild: true, nPts: 8, obs: ['tire', 'oil', 'wall', 'barrel', 'dog'], reto: { k: 'latas', n: 10 }, req: { reb: 15 } },
+  { id: 'estrellas', n: '⭐ GP de las Estrellas', look: 'puente', night: true, wild: true, nPts: 10, obs: ['tire', 'oil', 'lava', 'ice', 'log', 'rock', 'barrel', 'wall', 'dog'], boss: true, reto: { k: 'dist', n: 950 }, req: { stars: 18 } }];
+const gpGet = () => { try { return JSON.parse(localStorage.getItem('lgv_gp') || '{}') || {}; } catch (e) { return {}; } };
+const gpStars = () => Object.values(gpGet()).reduce((a, q) => a + (q.s || 0), 0);
+function gpOk(q) { if (!q) return true; const P = progGet();
+  return q.races ? (P.races || 0) >= q.races : q.best ? (P.best || 0) >= q.best : q.jefe ? (P.jefe || 0) >= q.jefe : q.reb ? (P.reb || 0) >= q.reb
+    : q.stars ? gpStars() >= q.stars : q.gp ? ((gpGet()[q.gp] || {}).s || 0) >= 1 : true; }
+function gpReq(q) { if (!q) return ''; const P = progGet(), c = q.gp && GP_CIRCS.find((x) => x.id === q.gp);
+  return q.races ? `🏁 corre ${q.races} Carrera${q.races > 1 ? 's' : ''} del Día` : q.best ? `🏁 llega a ${q.best} m en la Carrera del Día (${Math.round(P.best || 0)})`
+    : q.jefe ? '🐕‍🦺 vence al jefe en la Carrera del Día' : q.reb ? `🏃 ${q.reb} rebases en la Carrera del Día (${P.reb || 0})`
+    : q.stars ? `⭐ junta ${q.stars} estrellas (${gpStars()})` : c ? `termina ${c.n}` : ''; }
+const gpRetoTxt = (q, v = 1) => q.k === 'latas' ? `🥫 junta ${q.n} latas` : q.k === 'choques' ? (q.n ? `💥 choca ${q.n} vez${q.n > 1 ? 'es' : ''} o menos` : '💎 cero choques') : q.k === 'dist' ? `📏 llega a ${Math.round(q.n * v)} m` : `⚡ agarra ${q.n} poderes`;
+const gpRetoOk = (q, G, v = 1) => q.k === 'latas' ? G.cans >= q.n : q.k === 'choques' ? G.hits <= q.n : q.k === 'dist' ? G.dist >= q.n * v : (G.powUsed || 0) >= q.n;
+var GPRUN = null;
+// 3D vehicles (forward = -z, the camera looks from +z): the runner rides on top
+function t3Vehicle(id) {
+  const g = new THREE.Group(), cube = new THREE.BoxGeometry(1, 1, 1), wheels = [];
+  const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, ol = 1.06) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); if (ol) outline(m, ol); g.add(m); return m; };
+  const tyre = new THREE.MeshToonMaterial({ color: 0x24242C, gradientMap: ramp }), rim = toon(0xD9DDE4), ink = new THREE.MeshBasicMaterial({ color: 0x1A0A10 });
+  const wheel = (x, y, z, r, w) => { const q = new THREE.Group(); q.position.set(x, y, z); const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 18), tyre); t.rotation.z = Math.PI / 2; outline(t, 1.05); q.add(t);
+    const h = new THREE.Mesh(new THREE.BoxGeometry(w * 1.05, r * 0.5, r * 0.5), rim); q.add(h); g.add(q); wheels.push(q); return q; };
+  let seat = 0, ride = 'sit';
+  if (id === 'carro') {   // 🏎️ (creator, 2026-12-07: «mejora el carro») a low racing car: rounded body, fenders, open cockpit, stripes, big wing, rear lights and exhausts with flames
+    const red = toon(0xE53935), dk = toon(0xA81E22), wh = toon(0xffffff), gold = toon(0xFFC21F), blk = toon(0x22222A);
+    const ballG = new THREE.SphereGeometry(1, 20, 14), cyl = new THREE.CylinderGeometry(1, 1, 1, 18);
+    const plate = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 48; const x = c.getContext('2d'); x.fillStyle = '#FFE36B'; x.fillRect(0, 0, 128, 48);
+      x.strokeStyle = '#1A0A10'; x.lineWidth = 6; x.strokeRect(3, 3, 122, 42); x.fillStyle = '#1A0A10'; x.font = '900 30px "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('LGV 1', 64, 26);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map: t }); })();
+    const num = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill();
+      x.fillStyle = '#1A0A10'; x.font = '900 40px "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('1', 32, 35);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map: t, transparent: true }); })();
+    add(ballG, red, 0, 0.5, -0.1, 0.78, 0.32, 1.65, 1.05);                                   // the rounded body
+    add(cube, red, 0, 0.42, 0.2, 1.36, 0.34, 2.3);                                           // the low chassis
+    add(ballG, red, 0, 0.55, -1.15, 0.7, 0.26, 0.75, 1.05);                                  // the nose
+    add(cube, blk, 0, 0.2, -1.75, 1.6, 0.12, 0.35); add(cube, blk, 0, 0.26, 1.42, 1.62, 0.22, 0.22);   // front splitter, rear diffuser
+    for (const sx of [-1, 1]) add(cube, wh, sx * 0.2, 0.83, -0.55, 0.12, 0.03, 1.5, 0);   // racing stripes, over the top and down the back
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(ballG, dk, sx * 0.76, 0.5, sz * 0.98, 0.2, 0.16, 0.46, 1.05);   // rounded fenders over the wheels
+    for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), num); m.position.set(sx * 0.69, 0.48, 0.05); m.rotation.y = sx * Math.PI / 2; g.add(m); }   // the number on the doors
+    for (const sx of [-1, 1]) add(cube, red, sx * 0.55, 0.74, 0.25, 0.14, 0.26, 1.1);        // cockpit sides (the runner sits between them)
+    add(cube, toon(0x7FD3FF, { transparent: true, opacity: 0.55 }), 0, 0.98, -0.42, 1.0, 0.26, 0.05, 0);   // small windscreen
+    for (const sx of [-1, 1]) add(cube, blk, sx * 0.45, 0.95, 1.15, 0.07, 0.4, 0.12, 0);      // the wing: posts, plane, end plates
+    add(cube, blk, 0, 1.18, 1.22, 1.8, 0.09, 0.4); for (const sx of [-1, 1]) add(cube, red, sx * 0.92, 1.1, 1.22, 0.06, 0.3, 0.46);
+    for (const sx of [-1, 1]) { add(cube, new THREE.MeshBasicMaterial({ color: 0xFF2A2A }), sx * 0.42, 0.5, 1.36, 0.34, 0.12, 0.03, 0); add(cube, new THREE.MeshBasicMaterial({ color: 0xFFF2A8 }), sx * 0.55, 0.5, -1.62, 0.28, 0.1, 0.05, 0); }   // rear lights, headlights
+    { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.19), plate); m.position.set(0, 0.36, 1.54); g.add(m); }
+    const flames = []; for (const sx of [-1, 1]) { const p = add(cyl, toon(0xB0B4BC), sx * 0.3, 0.24, 1.48, 0.08, 0.3, 0.08); p.rotation.x = Math.PI / 2;
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 12), new THREE.MeshBasicMaterial({ color: 0xFF9A1F, transparent: true, opacity: 0.9 })); f.rotation.x = Math.PI / 2; f.position.set(sx * 0.3, 0.24, 1.78); g.add(f); flames.push(f); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = wheel(sx * 0.84, 0.36, sz * 0.98, 0.36, 0.34); const rimG = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.38, 14), gold); rimG.rotation.z = Math.PI / 2; w.add(rimG); }
+    g.userData.flames = flames; g.scale.setScalar(1.15);
+    seat = 0.28; ride = 'car'; }
+  else if (id === 'kart') { const gr = toon(0x3CC85A);
+    add(cube, gr, 0, 0.28, 0, 1.3, 0.16, 2.1); add(cube, toon(0xFFD23F), 0, 0.42, -0.95, 1.1, 0.2, 0.25); add(cube, ink, 0, 0.5, 0.5, 0.7, 0.5, 0.12, 0);
+    add(cube, toon(0x2A2A34), 0, 0.85, -0.55, 0.5, 0.06, 0.06, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) wheel(sx * 0.75, 0.28, sz * 0.75, 0.28, 0.3);
+    seat = 0.2; ride = 'car'; }
+  else if (id === 'f1') { const bl = toon(0x2F7BE0), wh = toon(0xffffff);
+    add(cube, bl, 0, 0.42, 0.1, 0.9, 0.42, 2.2); add(cube, bl, 0, 0.32, -1.45, 0.45, 0.24, 1.4); add(cube, wh, 0, 0.16, -2.15, 2.0, 0.07, 0.4);
+    add(cube, wh, 0, 1.0, 1.25, 1.6, 0.08, 0.35); for (const sx of [-1, 1]) add(cube, bl, sx * 0.8, 0.75, 1.25, 0.06, 0.55, 0.35);
+    for (const sx of [-1, 1]) add(cube, bl, sx * 0.6, 0.4, 0.2, 0.35, 0.32, 1.0);
+    for (const sx of [-1, 1]) { wheel(sx * 0.98, 0.42, -1.25, 0.36, 0.42); wheel(sx * 1.0, 0.45, 0.95, 0.45, 0.5); }
+    seat = 0.25; ride = 'car'; }
+  else if (id === 'moto') { const or = toon(0xFF7A1A);
+    wheel(0, 0.45, -0.85, 0.45, 0.2); wheel(0, 0.45, 0.85, 0.45, 0.2);
+    add(cube, or, 0, 0.82, 0, 0.42, 0.42, 1.3); add(cube, toon(0x2A2A34), 0, 1.06, 0.35, 0.36, 0.12, 0.7); add(cube, or, 0, 1.12, -0.35, 0.46, 0.22, 0.5);
+    add(cube, ink, 0, 1.3, -0.62, 0.95, 0.07, 0.07, 0); add(cube, toon(0xD9DDE4), 0, 0.8, -0.72, 0.08, 0.7, 0.08, 0); add(cube, toon(0xB0B4BC), 0.22, 0.5, 0.55, 0.12, 0.12, 0.7);
+    seat = 0.62; ride = 'moto'; }
+  else if (id === 'bici') { const fr = toon(0x3CC8C8);
+    for (const z of [-0.78, 0.78]) { const q = new THREE.Group(); q.position.set(0, 0.45, z); const t = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 24), tyre); t.rotation.y = Math.PI / 2; q.add(t);
+      for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(cube, rim); s.scale.set(0.02, 0.8, 0.02); s.rotation.x = i * Math.PI / 3; q.add(s); } g.add(q); wheels.push(q); }
+    const bar = (x0, y0, z0, x1, y1, z1, mat = fr) => { const m = new THREE.Mesh(cube, mat), L = Math.hypot(x1 - x0, y1 - y0, z1 - z0); m.scale.set(0.07, L, 0.07); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      m.lookAt(x1, y1, z1); m.rotateX(Math.PI / 2); g.add(m); };
+    bar(0, 0.45, 0.78, 0, 0.95, 0.15); bar(0, 0.95, 0.15, 0, 1.0, -0.55); bar(0, 0.45, 0.78, 0, 0.5, 0.05); bar(0, 0.5, 0.05, 0, 0.95, 0.15); bar(0, 0.5, 0.05, 0, 1.0, -0.55); bar(0, 1.0, -0.55, 0, 0.45, -0.78);
+    add(cube, ink, 0, 1.18, -0.6, 0.8, 0.06, 0.06, 0); add(cube, toon(0x2A2A34), 0, 1.0, 0.2, 0.22, 0.07, 0.35, 0);
+    seat = 0.55; ride = 'bike'; }
+  else if (id === 'patin') { const pk = toon(0xB048C8);
+    add(cube, pk, 0, 0.2, 0, 0.62, 0.08, 1.6); for (const sz of [-1, 1]) { add(cube, pk, 0, 0.26, sz * 0.82, 0.62, 0.08, 0.2); for (const sx of [-1, 1]) wheel(sx * 0.22, 0.09, sz * 0.55, 0.09, 0.1); }
+    seat = 0.24; ride = 'stand'; }
+  g.userData = { wheels, seat, ride, flames: g.userData.flames };
+  return g;
+}
+function gpCircDraw(cv, c, ok) { if (!cv) return; const C = lgvCircuit('gp_' + c.id, c), x = cv.getContext('2d'), W = cv.width, H = cv.height, sc = Math.min(W, H) - 22;
+  x.clearRect(0, 0, W, H); x.lineJoin = x.lineCap = 'round'; x.beginPath(); C.pts.forEach((q, i) => { const X = W / 2 + q[0] * sc, Y = H / 2 - q[1] * sc; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath();
+  x.strokeStyle = '#1A0A10'; x.lineWidth = 10; x.stroke();
+  x.strokeStyle = ok ? ({ parque: '#7CFF6A', bosque: '#3E9E4A', obras: '#FFB01F', playa: '#7FD3FF', desierto: '#F2B36B', hielo: '#CFF1FF', volcan: '#FF5A3A', autodromo: '#FF7A1A', medianoche: '#B48CE8', estrellas: '#FFD23F' }[c.id] || '#FF7A1A') : '#8A8A96';
+  x.lineWidth = 5; x.stroke(); if (c.night) { x.fillStyle = '#FFE36B'; x.beginPath(); x.arc(W - 14, 13, 6, 0, 7); x.fill(); } }
+function openGP() {
+  let box = document.getElementById('gpP');
+  if (!box) { box = document.createElement('div'); box.id = 'gpP'; box.className = 'pmodal';
+    box.innerHTML = '<div class="box chip"><button class="px">✕</button><h2>🏎️ CIRCUITOS · GRAN PREMIO</h2><div class="gb"></div></div>'; document.body.appendChild(box);
+    box.querySelector('.px').onclick = () => (box.style.display = 'none'); box.onclick = (e) => { if (e.target === box) box.style.display = 'none'; }; }
+  const b = box.querySelector('.gb'); box.style.display = 'grid';
+  let vSel = localStorage.getItem('lgv_gpv') || 'pie', cSel = localStorage.getItem('lgv_gpc') || 'parque';
+  if (!gpOk((GP_VEH.find((v) => v.id === vSel) || {}).req)) vSel = 'pie'; if (!gpOk((GP_CIRCS.find((c) => c.id === cSel) || {}).req)) cSel = 'parque';
+  const S = gpGet(), stars = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
+  const render = () => {
+    const c = GP_CIRCS.find((q) => q.id === cSel), v = GP_VEH.find((q) => q.id === vSel);
+    b.innerHTML = `<p class="small">Corre en <b>10 circuitos</b> con sus propios obstáculos y su reto, a pie o en <b>bici, patineta, moto, kart, carro o Fórmula</b>. Cada circuito da hasta <b>3 ⭐</b> (terminar · cumplir el reto · cero choques). Se desbloquean con la <b>Carrera del Día</b> y con estrellas de otros circuitos. <i>(Es práctica: no cuenta para la tabla de hoy.)</i></p>
+      <p class="gpTot">⭐ ${gpStars()} / ${GP_CIRCS.length * 3} estrellas</p>
+      <div class="circSel"><b>🚦 TU VEHÍCULO</b><div class="circRow">${GP_VEH.map((q) => { const ok = gpOk(q.req);
+        return `<button class="circC gpV${q.id === vSel ? ' on' : ''}${ok ? '' : ' lock'}" data-v="${q.id}"><span class="gpE">${q.e}</span><b>${q.n}</b><small>${ok ? q.d : '🔒 ' + gpReq(q.req)}</small></button>`; }).join('')}</div></div>
+      <div class="circSel"><b>🗺️ TU CIRCUITO</b><div class="circRow">${GP_CIRCS.map((q) => { const ok = gpOk(q.req), s = (S[q.id] || {}).s || 0;
+        return `<button class="circC${q.id === cSel ? ' on' : ''}${ok ? '' : ' lock'}" data-c="${q.id}"><canvas width="120" height="90"></canvas><b>${q.n}</b><small>${ok ? `${stars(s)}${S[q.id] && S[q.id].b ? `<br>récord ${fmt(Math.round(S[q.id].b))} m` : ''}` : '🔒 ' + gpReq(q.req)}</small></button>`; }).join('')}</div></div>
+      <div class="gpInfo"><b>${c.n}</b> con ${v.e} ${v.n}<br><small>Obstáculos: ${[...new Set(c.obs)].map((o) => GP_OBS[o]).join(' · ')}${c.boss ? ' · 🐕‍🦺 jefe' : ''}</small><br><small>🎯 Reto: <b>${gpRetoTxt(c.reto, v.v)}</b></small></div>
+      <button class="ebtn big" id="gpGo">🏁 ¡ARRANCAR!</button>`;
+    b.querySelectorAll('[data-c]').forEach((x) => { const q = GP_CIRCS.find((k) => k.id === x.dataset.c), ok = gpOk(q.req); gpCircDraw(x.querySelector('canvas'), q, ok);
+      x.onclick = () => { if (!ok) return toast(`🔒 ${q.n}: ${gpReq(q.req)}`, 4000); cSel = q.id; try { localStorage.setItem('lgv_gpc', cSel); } catch (e) {} render(); }; });
+    b.querySelectorAll('[data-v]').forEach((x) => { const q = GP_VEH.find((k) => k.id === x.dataset.v);
+      x.onclick = () => { if (!gpOk(q.req)) return toast(`🔒 ${q.e} ${q.n}: ${gpReq(q.req)}`, 4000); vSel = q.id; try { localStorage.setItem('lgv_gpv', vSel); } catch (e) {} render(); }; });
+    b.querySelector('#gpGo').onclick = () => gpStart(cSel, vSel, box);
+    const sel = b.querySelectorAll('.circC.on'); sel.forEach((x) => x.scrollIntoView({ block: 'nearest', inline: 'center' }));
+  };
+  render();
+}
+function gpStart(cid, vid, box) {
+  const c = GP_CIRCS.find((q) => q.id === cid), v = GP_VEH.find((q) => q.id === vid);
+  let r = me && RUN.find((x) => x.user === me);
+  if (!r) { const any = RUN[RUN.length - 1]; if (!any) return toast('Cargando la carrera… inténtalo en unos segundos', 3000); r = Object.assign({}, any, { user: me || 'tú', look: null, pos: 999 }); }
+  if (box) box.style.display = 'none';
+  GPRUN = { c, v }; runTramo(r, 'gp', 0);
+}
+function gpEnd(r, G, close, REC) {
+  const end = document.getElementById('tramoEnd'), gp = G.gp, c = gp.c, v = gp.v;
+  const before = { v: GP_VEH.filter((q) => gpOk(q.req)).map((q) => q.id), c: GP_CIRCS.filter((q) => gpOk(q.req)).map((q) => q.id) };
+  const reto = gpRetoOk(c.reto, G, v.v), clean = G.hits === 0, s = 1 + (reto ? 1 : 0) + (clean ? 1 : 0);
+  const S = gpGet(), old = S[c.id] || {}, rec = G.dist > (old.b || 0);
+  S[c.id] = { s: Math.max(old.s || 0, s), b: Math.max(old.b || 0, G.dist) }; try { localStorage.setItem('lgv_gp', JSON.stringify(S)); } catch (e) {}
+  const nv = GP_VEH.filter((q) => gpOk(q.req) && !before.v.includes(q.id)), nc = GP_CIRCS.filter((q) => gpOk(q.req) && !before.c.includes(q.id));
+  const idx = GP_CIRCS.indexOf(c), next = GP_CIRCS.slice(idx + 1).find((q) => gpOk(q.req));
+  end.style.display = 'grid';
+  end.innerHTML = `<div class="te"><div class="tt">🏁 ${c.n}</div><div class="gpStars">${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}</div>
+    <div class="tb">${fmt(Math.round(G.dist))} m</div><p>${v.e} ${v.n}${rec ? ' · <b>🏆 ¡nuevo récord!</b>' : old.b ? ` · récord ${fmt(Math.round(old.b))} m` : ''}</p>
+    <p class="ts">✅ terminaste · ${reto ? '✅' : '❌'} ${gpRetoTxt(c.reto, v.v)} · ${clean ? '✅ cero choques' : `❌ chocaste ${G.hits} ${G.hits === 1 ? 'vez' : 'veces'}`}</p>
+    ${nv.map((q) => `<p class="gpNew">🔓 ¡Nuevo vehículo! ${q.e} <b>${q.n}</b></p>`).join('')}${nc.map((q) => `<p class="gpNew">🔓 ¡Nuevo circuito! <b>${q.n}</b></p>`).join('')}
+    <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">${REC ? '<button id="gVid" class="ebtn" disabled>🎬 VIDEO…</button>' : ''}<button id="gAgain" class="ebtn">🔁 OTRA VEZ</button></div>
+    ${next && next !== c ? `<button id="gNext" class="ebtn big">➡️ SIGUIENTE: ${next.n}</button>` : ''}
+    <button id="gMenu" class="ebtn">🏎️ CIRCUITOS</button><button id="gBack" class="ebtn">VOLVER A LA CARRERA</button></div>`;
+  SND.cheer();
+  if (nv.length || nc.length) setTimeout(() => toast(`🔓 ¡Desbloqueaste ${[...nv.map((q) => q.e + ' ' + q.n), ...nc.map((q) => q.n)].join(' y ')}!`, 5000), 600);
+  const q = (id) => document.getElementById(id);
+  q('gAgain').onclick = () => { close(); gpStart(c.id, v.id); };
+  if (q('gNext')) q('gNext').onclick = () => { close(); try { localStorage.setItem('lgv_gpc', next.id); } catch (e) {} gpStart(next.id, v.id); };
+  q('gMenu').onclick = () => { close(); openGP(); };
+  q('gBack').onclick = () => { close(); };
+  const vb = q('gVid'); if (vb) { const ok = () => { vb.disabled = false; vb.textContent = '🎬 VIDEO'; vb.onclick = () => shareFile(REC.blob, 'gran-premio.' + REC.ext, `🏁 ${c.n} en ${v.e} ${v.n}: ${fmt(Math.round(G.dist))} m y ${s} ⭐ en La Gran Vuelta. ¿Me ganas? https://lagranvuelta.com @lagranvuelta_`); };
+    if (REC.blob) ok(); else REC.ready = ok; }
+}
+window.openGP = openGP;
+{ const gb = document.createElement('button'); gb.id = 'gpTop'; gb.textContent = '🏎️ CIRCUITOS'; gb.onclick = () => openGP(); document.body.appendChild(gb); }
+window.__more = [['gp', '🏎️', 'Circuitos', 'Carros, motos, bicis y 10 circuitos con retos'], ...(window.__more || [])];
+{ const prev = window.__hubGo; window.__hubGo = (id) => (id === 'gp' ? openGP() : prev && prev(id)); }
+if (location.hash === '#gpdemo') setTimeout(() => { window.__gp = { GP_VEH, GP_CIRCS, gpStart, openGP, TR }; openGP(); }, 2500);
