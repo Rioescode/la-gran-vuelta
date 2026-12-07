@@ -6372,6 +6372,7 @@ async function openComm(tab = 'hito') {
   b.querySelectorAll('[data-ct]').forEach((x) => (x.onclick = () => openComm(x.dataset.ct)));
   b.querySelectorAll('[data-u]').forEach((x) => (x.onclick = () => { document.getElementById('p6').style.display = 'none'; select(x.dataset.u); setMode('run'); }));
   b.querySelectorAll('.tjoin').forEach((x) => (x.onclick = async () => { if (!token) { toast('🔐 Primero verifica tu @ (toca «Este es tu corredor» en tu ficha)', 5000); return; }
+    if (!crewOf(me)) { toast('🤝 Primero únete a un equipo', 4000); openComm('crew'); return; }
     x.disabled = true; let j = null; try { j = await rpc('lgv_torneo_join', { p_token: token }, true); } catch (e) { j = { error: e.message }; }
     if (j && j.error) toast('⚠️ ' + j.error, 4500); else if (j) { TORNEO = j; TORNEO._t = Date.now() / 1000; toast('🏆 ¡Inscrito en el Torneo del Puente!', 4000); } openComm('torneo'); }));
   b.querySelectorAll('.tplay').forEach((x) => (x.onclick = () => { document.getElementById('p6').style.display = 'none'; window.__hubGo && window.__hubGo('race'); }));
@@ -6399,7 +6400,7 @@ async function openComm(tab = 'hito') {
 const weekStartMin = () => { const d = new Date(Date.now() - 6 * 3600e3), off = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - off) / 60000 + 360; };
 async function loadCrews() { if (!ONLINE) return; try { const j = await rpc('lgv_crews', {}); if (j && typeof j === 'object' && !Array.isArray(j)) CREWS = j; } catch (e) {} }
 async function joinCrew(code) { if (!me || !token) { toast('🔎 Verifica tu @ para entrar a un equipo', 4500); return; }
-  try { await rpc('lgv_crew_join', { p_token: token, p_code: String(code || '').trim() }); await loadCrews(); openComm('crew'); toast('🤝 ¡Ya estás en el equipo!', 4500); }
+  try { await rpc('lgv_crew_join', { p_token: token, p_code: String(code || '').trim() }); await loadCrews(); const tor = typeof TORNEO !== 'undefined' && TORNEO && tPhase() === 'ins' && !TORNEO.me_in; openComm(tor ? 'torneo' : 'crew'); toast(tor ? '🤝 ¡Ya estás en el equipo! Ahora inscríbete al torneo 🏆' : '🤝 ¡Ya estás en el equipo!', 4500); }
   catch (e) { toast('🤝 ' + soon(e, 'Los equipos'), 4500); } }
 setTimeout(loadCrews, 3000); setInterval(loadCrews, 300000);
 { const q = new URLSearchParams(location.search).get('equipo'); if (q) setTimeout(() => joinCrew(q), 6000); }
@@ -6552,7 +6553,9 @@ function torneoHtml() { const T = TORNEO; if (!T) return '<p class="small">El to
     + '<div class="tSteps"><span class="' + (ph === 'ins' ? 'on' : '') + '">1 · INSCRÍBETE</span><span class="' + (ph === 'juego' ? 'on' : '') + '">2 · COMPITE</span><span class="' + (ph === 'fin' ? 'on' : '') + '">3 · GANADOR</span></div>';
   if (ph === 'ins') h += '<p class="tClock">⏳ La inscripción cierra en <b>' + tLeft(T.reg_end - tNow()) + '</b></p>'
     + '<p class="small">Luego compites el <b>' + tDay(T.play_from) + '</b> y el <b>' + tDay(T.play_to) + '</b>, a la hora que quieras: juega la 🏁 CARRERA DEL DÍA las veces que quieras y cuenta tu mejor distancia.</p>'
-    + (T.me_in ? '<p class="tIn">✅ Ya estás inscrito. ¡Practica en la Carrera del Día!</p>' : '<button class="p6row tjoin"><i>✍️</i><span>INSCRÍBETE AL TORNEO<small>gratis · necesitas tu @ verificado</small></span></button>')
+    + (T.me_in ? '<p class="tIn">✅ Ya estás inscrito' + (crewOf(mine) ? ' con <b style="color:' + escH(crewOf(mine).color) + '">' + escH(crewOf(mine).name) + '</b>' : '') + '. ¡Practica en la Carrera del Día!</p>'
+      : mine && !crewOf(mine) ? '<p class="small">🤝 <b>Para inscribirte necesitas un equipo</b>: el torneo es por equipos (el que más metros sume pinta el Puente).</p><button class="p6row" data-ct="crew"><i>🤝</i><span>ÚNETE O CREA UN EQUIPO<small>con un toque · luego vuelve aquí a inscribirte</small></span></button>'
+      : '<button class="p6row tjoin"><i>✍️</i><span>INSCRÍBETE AL TORNEO<small>gratis · necesitas tu @ verificado y un equipo</small></span></button>')
     + '<p class="small">👥 Inscritos: <b>' + fmt(T.n) + '</b></p>';
   if (ph === 'juego') h += '<p class="tClock">🏁 ¡A competir! Termina en <b>' + tLeft(T.end - tNow()) + '</b></p>'
     + (T.me_in ? '<button class="p6row tplay"><i>🏁</i><span>JUGAR LA CARRERA DEL DÍA<small>a la hora que quieras · cuenta tu mejor distancia</small></span></button>' : '<p class="small">La inscripción ya cerró: este torneo solo lo juegan los ' + fmt(T.n) + ' inscritos. ¡Inscríbete al próximo!</p>');
