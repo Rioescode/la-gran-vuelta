@@ -6149,7 +6149,7 @@ function commLine(r) {
   else if (isRunning(r)) { const n = nowMin(), k = kmAbs(r, n); let best = null;
     for (const x of RUN) { if (x === r || x.fant || x.noche || !isRunning(x)) continue; const d = Math.abs(kmAbs(x, n) - k); if (d < 8 && (!best || d < best[0])) best = [d, x]; }
     if (best) s += `<br><small>🚌 @${escH(best[1].user)} corre a ${kmTxt(best[0])}: a menos de 2 km forman un pelotón y van +5 km/h</small>`; }
-  const c = crewOf(r.user); if (c) s += `<br><small>🤝 Equipo <b style="color:${escH(c.color)}">${escH(c.name)}</b></small>`;
+  const c = crewOf(r.user); if (c) s += `<br><small>🤝 Equipo <b style="color:${escH(c.color)}">${escH(c.name)}</b> · ${(c.members || []).length}/5</small>`;
   if (me && token && r.user !== me && !isRunning(r) && !r.fant && !r.noche) s += `<br><button class="ebtn" data-rescue="${escH(r.user)}" style="margin-top:6px;width:100%;font-size:12px">🛟 RESCATAR · regálale 1 hora (gratis, 1 al día)</button>`;
   return s;
 }
@@ -6330,14 +6330,16 @@ async function openComm(tab = 'hito') {
   if (tab === 'crew') {
     const c = r && crewOf(r.user), ws = weekStartMin(), score = (cc) => (cc.members || []).reduce((a, u) => { const x = RUN.find((q) => q.user.toLowerCase() === u); if (!x) return a; try { return a + Math.max(0, kmAbs(x, nowMin()) - kmAbs(x, ws)); } catch (e) { return a; } }, 0);
     const rank = Object.entries(CREWS).map(([code, cc]) => [code, cc, score(cc)]).sort((p, q) => q[2] - p[2]);
-    html = c ? `<p class="p6big" style="color:${escH(c.color)}">🤝 ${escH(c.name)}</p><p class="small">Sus km de esta semana se suman. Código para invitar: <b>${c.code}</b> (máx. 5)</p>
+    html = c ? `<p class="p6big" style="color:${escH(c.color)}">🤝 ${escH(c.name)}</p><p class="small">Sus km de esta semana se suman. Son <b>${c.members.length}/5</b> · código para invitar: <b>${c.code}</b></p>
         <div class="p6add"><input readonly value="lagranvuelta.com/?equipo=${c.code}"><button class="ebtn" id="crewShare">📤 INVITAR</button></div>
         ${c.members.map((u) => { const x = RUN.find((q) => q.user.toLowerCase() === u); return `<div class="p6row ${u === me.toLowerCase() ? 'me' : ''}"><i>🏃</i><span>@${escH(u)}<small>${x ? (isRunning(x) ? 'corriendo' : 'caminando') + ' · #' + x.pos : 'aún no corre'}</small></span></div>`; }).join('')}
+        <details class="crewColD"><summary>🎨 Cambiar el color del equipo</summary>${crewPalHtml(c.color)}<button class="ebtn" id="crewRecolor">GUARDAR COLOR</button><p class="small">Solo quien creó el equipo puede cambiarlo.</p></details>
         <button class="ebtn" id="crewLeave" style="margin-top:8px">Salir del equipo</button>`
       : `<p class="small">Arma un equipo de hasta <b>5 corredores</b>: sus km de la semana se suman y compiten contra los demás equipos. ¡Cada lunes empieza de nuevo!</p>
-        <div class="p6add"><input id="crewName" maxlength="20" placeholder="Nombre del equipo"><input id="crewCol" type="color" value="#ff5a1f" style="flex:0 0 46px;padding:2px"></div><button class="ebtn big" id="crewNew">🤝 CREAR EQUIPO</button>
+        ${crewOpenHtml(null)}<p class="p6big" style="margin-top:10px">➕ O crea el tuyo</p>
+        <div class="p6add"><input id="crewName" maxlength="20" placeholder="Nombre del equipo"></div>${crewPalHtml('')}<button class="ebtn big" id="crewNew">🤝 CREAR EQUIPO</button>
         <div class="p6add"><input id="crewCode" maxlength="5" placeholder="Código de un amigo" style="text-transform:uppercase"><button class="ebtn" id="crewJoin">ENTRAR</button></div>`;
-    html += `<p class="p6big">🏆 Equipos de la semana</p>` + (rank.length ? rank.slice(0, 10).map(([code, cc, k], i) => `<div class="p6row ${c && c.code === code ? 'me' : ''}"><i>${i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1)}</i><span><b style="color:${escH(cc.color)}">${escH(cc.name)}</b><small>${(cc.members || []).map((u) => '@' + escH(u)).join(' ')}</small></span><b>${fmt(k)} km</b></div>`).join('') : '<p class="small">Todavía no hay equipos. ¡Crea el primero!</p>');
+    html += `<p class="p6big">🏆 Equipos de la semana</p>` + (rank.length ? rank.slice(0, 10).map(([code, cc, k], i) => `<div class="p6row ${c && c.code === code ? 'me' : ''}"><i>${i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1)}</i><span><b style="color:${escH(cc.color)}">${escH(cc.name)}</b><small>${(cc.members || []).length}/5 · ${(cc.members || []).map((u) => '@' + escH(u)).join(' ')}</small></span><b>${fmt(k)} km</b></div>`).join('') : '<p class="small">Todavía no hay equipos. ¡Crea el primero!</p>');
   }
   if (tab === 'muro') {
     const k = r ? kmNow(r) : 0, nxt = nextPlaceOf(k), last = r ? lastPlaceOf(k) : null;
@@ -6381,8 +6383,13 @@ async function openComm(tab = 'hito') {
   const q = (id) => b.querySelector('#' + id);
   if (q('wallGo')) q('wallGo').onclick = async () => { try { await rpc('lgv_wall_post', { p_token: token, p_place: b.dataset.place, p_msg: q('wallT').value }); toast('✍️ ¡Mensaje dejado! Lo leerán los que vienen detrás', 4500); q('wallT').value = ''; }
     catch (e) { toast('💬 ' + soon(e, 'El muro'), 4500); } };
+  b.querySelectorAll('.cpal button').forEach((x) => (x.onclick = () => { if (x.disabled) return; x.parentNode.querySelectorAll('button').forEach((y) => y.classList.toggle('on', y === x)); x.parentNode.dataset.v = x.dataset.c; }));
+  b.querySelectorAll('[data-join]').forEach((x) => (x.onclick = () => joinCrew(x.dataset.join)));
+  if (q('crewRecolor')) q('crewRecolor').onclick = async () => { const v = b.querySelector('.crewColD .cpal').dataset.v; if (!v) return toast('🎨 Elige un color', 3000);
+    try { await rpc('lgv_crew_color', { p_token: token, p_color: v }); await loadCrews(); openComm('crew'); toast('🎨 ¡Color cambiado!', 3500); } catch (e) { toast('🎨 ' + soon(e, 'Cambiar el color'), 4500); } };
   if (q('crewNew')) q('crewNew').onclick = async () => { if (!token) return toast('🔎 Verifica tu @ primero', 4000);
-    try { await rpc('lgv_crew_create', { p_token: token, p_name: q('crewName').value, p_color: q('crewCol').value }); await loadCrews(); openComm('crew'); toast('🤝 ¡Equipo creado! Invita a 4 amigos con el código', 5000); }
+    const col = (b.querySelector('.cpal') || {}).dataset; if (!col || !col.v) return toast('🎨 Elige un color para tu equipo', 3500);
+    try { await rpc('lgv_crew_create', { p_token: token, p_name: q('crewName').value, p_color: col.v }); await loadCrews(); openComm('crew'); toast('🤝 ¡Equipo creado! Invita a 4 amigos con el código', 5000); }
     catch (e) { toast('🤝 ' + soon(e, 'Los equipos'), 4500); } };
   if (q('crewJoin')) q('crewJoin').onclick = () => joinCrew(q('crewCode').value);
   if (q('crewLeave')) q('crewLeave').onclick = async () => { if (!confirm('¿Salir de tu equipo?')) return; try { await rpc('lgv_crew_leave', { p_token: token }); await loadCrews(); openComm('crew'); } catch (e) { toast('🤝 ' + soon(e, 'Los equipos'), 4500); } };
@@ -6552,7 +6559,7 @@ function torneoHtml() { const T = TORNEO; if (!T) return '<p class="small">El to
   if (ph === 'fin') h += T.win_user ? '<p class="tWin">🏆 Ganó <b>@' + escH(heroUser(T.win_user)) + '</b> con ' + fmt(Math.round(T.win_dist)) + ' m (+' + T.prize + ' h)</p>'
       + (T.win_crew ? '<p class="tWin">🎨 <b style="color:' + escH(T.win_crew_color || '#1A0A10') + '">' + escH(T.win_crew_name || '') + '</b> pinta el Puente</p>' : '') : '<p class="small">El torneo terminó sin corredores.</p>';
   if (ph !== 'ins') {
-    h += '<p class="p6big">🥇 Corredores</p>' + (pl.length ? pl.slice(0, 10).map(([u, m], i) => '<div class="p6row ' + (u === mine ? 'me' : '') + '"><i>' + (['🥇', '🥈', '🥉'][i] || '#' + (i + 1)) + '</i><span>@' + escH(heroUser(u)) + '</span><b>' + fmt(Math.round(m)) + ' m</b></div>').join('') : '<p class="small">Nadie ha corrido todavía.</p>');
+    h += '<p class="p6big">🥇 Corredores</p>' + (pl.length ? pl.slice(0, 10).map(([u, m], i) => '<div class="p6row ' + (u === mine ? 'me' : '') + '"><i>' + (['🥇', '🥈', '🥉'][i] || '#' + (i + 1)) + '</i><span>@' + escH(heroUser(u)) + crewTag(u) + '</span><b>' + fmt(Math.round(m)) + ' m</b></div>').join('') : '<p class="small">Nadie ha corrido todavía.</p>');
     h += '<p class="p6big">🎨 Equipos (pinta el Puente)</p>' + (cr.length ? cr.slice(0, 5).map(([code, cc, m, n], i) => '<div class="p6row" data-pv="' + escH(code) + '"><i>' + (i ? '#' + (i + 1) : '🎨') + '</i><span><b style="color:' + escH(cc.color) + '">' + escH(cc.name) + '</b><small>' + n + ' corredor' + (n === 1 ? '' : 'es') + ' · toca para ver su Puente</small></span><b>' + fmt(Math.round(m)) + ' m</b></div>').join('') : '<p class="small">Ningún equipo ha sumado metros.</p>');
   }
   return h + '</div>'; }
@@ -6573,3 +6580,17 @@ const loadRaceY = async () => { if (!ONLINE) return; try { const d = await rpc('
 setTimeout(loadRaceY, 6000); setInterval(loadRaceY, 3 * 3600000);
 function raceMedalLine(r) { if (!RACE_Y) return ''; const i = RACE_Y.findIndex((x) => x.u.toLowerCase() === r.user.toLowerCase()); if (i < 0 || i > 2) return '';
   return '<small class="gift">' + MEDAL3[i] + ' <b>' + (i + 1) + 'º en la Carrera del Día de ayer</b>: ' + fmt(Math.round(RACE_Y[i].d)) + ' m</small>'; }
+
+// 🤝 EQUIPOS (creator, 2026-12-06): a list of teams with room (join with one tap), how many each has (n/5), the team on the cards
+// and the tournament table, and a colour nobody else has (most teams had kept the default orange)
+const CREW_PAL = ['#E8243C', '#FF7A1F', '#FFD23F', '#8BE04A', '#1FAA59', '#20C5C5', '#2F80ED', '#1B3FA0', '#8E44EC', '#E84FC5', '#FF8FAB', '#8A5A3A', '#1A1A22', '#9AA3AD'];
+function crewUsedCols() { return new Set(Object.values(CREWS).map((c) => String(c.color || '').toLowerCase())); }
+function crewPalHtml(cur) { const used = crewUsedCols(), mine = String(cur || '').toLowerCase(); let first = '';
+  const btns = CREW_PAL.map((c) => { const lc = c.toLowerCase(), taken = used.has(lc) && lc !== mine; if (!taken && !first && !mine) first = lc;
+    return `<button type="button" data-c="${lc}" style="background:${c}" ${taken ? 'disabled title="ya lo usa otro equipo"' : ''}>${taken ? '✕' : ''}</button>`; }).join('');
+  const sel = mine || first; return `<div class="cpal" data-v="${sel}">${btns.replace(`data-c="${sel}"`, `data-c="${sel}" class="on"`)}</div><p class="small" style="margin:2px 0 6px">🎨 Cada equipo con su color · ✕ = ya lo usa otro equipo</p>`; }
+function crewOpenHtml(myCode) { const open = Object.entries(CREWS).filter(([code, c]) => code !== myCode && (c.members || []).length < 5)
+    .sort((a, b) => b[1].members.length - a[1].members.length || a[1].name.localeCompare(b[1].name));
+  if (!open.length) return '';
+  return '<p class="p6big">🙋 Equipos con lugar · únete con un toque</p>' + open.slice(0, 15).map(([code, c]) => `<div class="p6row"><i style="color:${escH(c.color)}">●</i><span><b style="color:${escH(c.color)}">${escH(c.name)}</b><small>${c.members.length}/5 · ${c.members.slice(0, 3).map((u) => '@' + escH(u)).join(' ')}</small></span><button class="ebtn" data-join="${escH(code)}">UNIRME</button></div>`).join(''); }
+function crewTag(u) { const c = crewOf(u); return c ? ` <small style="color:${escH(c.color)};font-weight:900">· ${escH(c.name)}</small>` : ''; }
