@@ -636,7 +636,7 @@ function placeRunner(g, km = g.userData.r.km, tMin = nowMin()) {
   const lon = ghost ? START_LON - 1 : lonOf(km);
   const pos = toVec(lat, lon, ghost ? R : roadTop(lon));
   if (g.userData.jumpH) pos.multiplyScalar(1 + g.userData.jumpH / pos.length());   // ⤴️ jumping (Noche del Fantasma)
-  g.position.copy(pos);
+  g.position.copy(pos); (g.userData.p0 || (g.userData.p0 = new THREE.Vector3())).copy(pos);   // (p0: the spot on the track; a rider is lifted onto the seat from here)
   const up = pos.clone().normalize();
   const east = new THREE.Vector3(0, 1, 0).cross(up).normalize();
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
@@ -7170,7 +7170,7 @@ function kmhAt(r, t = nowMin()) {                                  // the speed 
 }
 const RIDE_BY_KMH = [[130, 'f1'], [110, 'carro'], [90, 'kart'], [70, 'moto'], [60, 'bici'], [45, 'patin']];   // below 45 km/h: on foot
 const rideFor = (v) => (RIDE_BY_KMH.find(([k]) => v >= k) || [0, null])[1];
-const RIDE_K = 1 / 0.78;                                           // (in CIRCUITOS the runner is 0.78 the size of the vehicles)
+const RIDE_K = 1 / 0.78, RIDE_UP = new THREE.Vector3();                                           // (in CIRCUITOS the runner is 0.78 the size of the vehicles)
 function rideSet(g, id) {
   const u = g.userData; if (u.rideId === id) return; u.rideId = id;
   if (u.ride) u.ride.visible = false; u.ride = null;
@@ -7181,20 +7181,25 @@ function rideSet(g, id) {
   const rides = u.rides || (u.rides = {});
   let R = rides[id];
   if (!R) { const V = t3Vehicle(id), U = V.userData; R = new THREE.Group(); R.add(V); R.rotation.y = Math.PI; R.scale.setScalar(RIDE_K);
-    R.position.set(0, -U.seat * V.scale.y * RIDE_K, U.seatZ * V.scale.z * RIDE_K);   // the seat goes where the runner's feet were
-    R.userData.y0 = R.position.y; R.traverse((m) => (m.userData.runner = g)); g.add(R); rides[id] = R; }
+    R.position.set(0, 0, U.seatZ * V.scale.z * RIDE_K);                              // the vehicle stands on the track…
+    R.userData.lift = U.seat * V.scale.y * RIDE_K; R.position.y = -R.userData.lift; R.userData.y0 = R.position.y;   // …and the runner goes up onto its seat (rideTick)
+    R.traverse((m) => (m.userData.runner = g)); g.add(R); rides[id] = R; }
   R.visible = !u.far; u.ride = R;
 }
 if (location.hash === '#ridedemo') window.__ride = () => { const X = [0, 1, 1.25, 1.5, 2, 2.5, 3, 3.5]; let i = 0;   // (test: every speed on the runners near the camera)
-  for (const g of runners) { const r = g.userData.r; if (!r.segs) continue; const t = nowMin(), x = X[i++ % X.length]; r.segs = r.segs.filter((q) => q[1] <= t - 1).concat(x ? [x === 1 ? [t - 1, t + 600] : [t - 1, t + 600, x]] : [[t - 3, t - 2]]); g.userData.rideN = 0; }
+  for (const g of runners) { const r = g.userData.r; if (!r.segs) continue; const t = nowMin(), x = X[i++ % X.length]; r.segs = r.segs.filter((q) => q[1] <= t - 240).concat(x ? [x === 1 ? [t - 240, t + 600] : [t - 240, t + 600, x]] : [[t - 243, t - 242]]); g.userData.rideN = 0; }
   try { PISTA.key = ''; } catch (e) {} return RIDE_BY_KMH; };
-  window.__rideInfo = (u) => { const g = runners.find((x) => x.userData.r.user === u), d = g && g.userData; return d && { id: d.rideId, v: d.rideV, far: d.far, imp: d.imp, sc: g.scale.x, live: live && live.tSim, now: nowMin(), segs: d.r.segs.slice(-2), vis: d.ride && d.ride.visible }; };
+  window.__rideInfo = (u) => { const g = runners.find((x) => x.userData.r.user === u), d = g && g.userData; return d && { id: d.rideId, v: d.rideV, far: d.far, imp: d.imp, sc: g.scale.x, live: live && live.tSim, now: nowMin(), segs: d.r.segs.slice(-2), vis: d.ride && d.ride.visible, gvis: g.visible, lifted: d.lifted, dp0: d.p0 && g.position.distanceTo(d.p0) / g.scale.x, cam: camera.position.distanceTo(g.position) / g.scale.x, kids: g.children.filter((c) => c.visible).length }; };
 function rideTick(g, u, t) {
   if (u.rideN === undefined) u.rideN = Math.floor(u.phase * 5);
   if (++u.rideN % 20 === 1) {                                      // ~3 times a second is plenty: speeds change by the minute
     const tm = live && live.tSim ? live.tSim : replay && replay.tNow ? replay.tNow : nowMin(), v = kmhAt(u.r, tm);
     u.rideV = v; rideSet(g, u.frz || u.gfly ? null : rideFor(v)); }
-  const R = u.ride; if (!R) return;
+  const R = u.ride, lift = R && !u.far ? R.userData.lift : 0;
+  if (u.p0 && (lift || u.lifted)) { g.position.copy(u.p0); if (lift) g.position.addScaledVector(RIDE_UP.copy(u.p0).normalize(), lift * g.scale.x); u.lifted = !!lift;   // up onto the seat
+    if (u.shadow === undefined) u.shadow = g.children.find((m) => m.geometry === SHADOW_GEO) || null;
+    if (u.shadow) u.shadow.position.y = 0.02 - lift; }                                            // (the shadow stays on the track)
+  if (!R) return;
   R.visible = !u.far; if (u.far) return;
   const V = R.children[0], U = V.userData, d = t * (u.rideV || 60) * 0.06;
   U.wheels.forEach((w) => (w.rotation.x = -d / (w.userData.r || 0.4)));
