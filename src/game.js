@@ -6750,7 +6750,7 @@ function puenteTorneoHtml(cur, r) { const ph = tPhase(), cr = torneoCrews(), myc
 function torneoLine(r) { const T = TORNEO; return T && T.closed && T.win_user && T.win_user.toLowerCase() === r.user.toLowerCase() ? '<small class="gift">🏆 <b>Campeón del Torneo del Puente</b>: ' + fmt(Math.round(T.win_dist)) + ' m</small>' : ''; }
 NEWS.unshift({ k: 'torneo1', id: 'H:comm', t: '🏆 Torneo del Puente', d: 'Inscríbete en COMUNIDAD → Torneo: el mejor gana 10 horas y su equipo pinta el Puente' }); newsBadge();
 setTimeout(() => { if (tPhase() !== 'ins' || TORNEO.me_in) return; let seen = ''; try { seen = localStorage.getItem('lgvTorneoT') || ''; localStorage.setItem('lgvTorneoT', 'ins'); } catch (e) {}
-  if (seen !== 'ins') toast('🏆 ¡TORNEO DEL PUENTE! Inscríbete en ☰ MENÚ → COMUNIDAD → Torneo · el mejor gana 10 h y su equipo pinta el Puente', 8000); }, 9000);
+  if (seen !== 'ins') toast('🏆 Torneo del Puente: inscríbete en 🤝 COMUNIDAD → Torneo · el mejor gana 10 h', 6000); }, 9000);
 
 // 🥇 MEDALLAS DEL DÍA (creator, 2026-12-06): yesterday's podium of the Carrera del Día wears its medal on the card for a day
 var RACE_Y = null;
