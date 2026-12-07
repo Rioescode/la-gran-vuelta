@@ -3456,6 +3456,7 @@ async function tramoShare(r, mins, G, shot, ch) {
 }
 function runTramo(r, id, left) {
   const box = document.getElementById('tramo'), cv = document.getElementById('tramoCv'), c = cv.getContext('2d');
+  box.dataset.k = id === 'race' ? 'carrera' : id === 'gp' ? 'circuitos' : 'tramo';   // (📊 usoScreen)
   const lead = r.pos === 1, top = r.pos <= 3;
   const shirt = lead ? '#FFD23F' : top ? '#FFFFFF' : ['#7CFF6A', '#3EC4B4', '#F27A9A', '#B48CE8', '#F29A4A'][Math.floor(hash(r.user, 3) * 5)];
   const skin = ['#F5C9A0', '#E0A47A', '#C0845A', '#8E5B3C'][Math.floor(hash(r.user, 5) * 4)];
@@ -4332,8 +4333,8 @@ setInterval(() => { if (innerWidth < 760) layoutTop(); }, 700);
     ['H:records', '🏆 Récords'], ['H:pais', '🌎 Países'], ['H:res', '📋 Resumen del día'], ['H:hall', '🏛️ Salón de la fama'],
     ['#', '💬 COMUNIDAD'], ['H:comm', '🤝 Comunidad'], ['H:friends', '⭐ Mis amigos'], ['H:msg', '💬 Mensaje en la pista'], ['vIdeas', '💡 Ideas'], ['H:dir', '📺 Modo directo'],
     ['#', '⚙️ AYUDA'], ['vHow', '❓ ¿Cómo funciona?'], ['_snd', (() => { try { return SND.on ? '🔊 Sonido' : '🔇 Sonido (apagado)'; } catch (e) { return '🔊 Sonido'; } })()],
-    ['clean', document.body.classList.contains('clean') ? '👀 Mostrar botones' : '🙈 Ocultar botones']];
-  const act = (id) => { if (id === '_snd') return setTimeout(() => window.openSnd && window.openSnd(), 50); if (id.startsWith('H:')) return hubGo(id.slice(2));
+    ['clean', document.body.classList.contains('clean') ? '👀 Mostrar botones' : '🙈 Ocultar botones'], ['_priv', '🔒 Privacidad']];
+  const act = (id) => { try { usoEv('menu:' + id.replace(/^H:/, '')); } catch (e) {} if (id === '_priv') return openPriv(); if (id === '_snd') return setTimeout(() => window.openSnd && window.openSnd(), 50); if (id.startsWith('H:')) return hubGo(id.slice(2));
     if (id !== '_find') return document.getElementById(id).click();
     document.querySelector('#dock button[data-mode=space]').click(); setTimeout(() => { const q = document.getElementById('q'); q.scrollIntoView({ block: 'center' }); q.focus(); }, 300); };
   btn.onclick = (e) => { e.stopPropagation();
@@ -7483,3 +7484,85 @@ flatUI.addEventListener('click', (e) => { const b = e.target.closest('button'); 
   FLAT.dirty = true; });
 flatBack.onclick = () => { FLAT.d3 = false; try { localStorage.setItem('lgv_flat3d', '0'); } catch (e) {} document.body.classList.remove('flat3d'); if (mode !== 'space') setMode('space'); FLAT.dirty = true; };
 if (location.hash === '#flatdemo') window.__flat = { FLAT, flatFit, flatZoom, flatDraw };
+
+// ---------------------------------------------------------------- 📊 USO ANÓNIMO + 🔒 AVISO DE PRIVACIDAD (creator, 2026-12-07: «lo mejor para
+// estar y no meternos en problema y poder saber qué usan los jugadores»). Every 5 s (only while the page is in front) we note which screen
+// is open; once a minute the totals go to lgv_track with a random code of its OWN (not the @, not the visit counter's code), the device
+// type and nothing else. «No contar mi uso» in the privacy page turns it off. Your panel: lagranvuelta.com/#uso (key: paquete17_uso.sql).
+const USO = { off: false, q: {}, last: '', uid: '' };
+try { USO.off = localStorage.getItem('lgv_notrack') === '1'; USO.uid = localStorage.getItem('lgv_uid') || '';
+  if (!USO.uid) { USO.uid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)).toLowerCase(); localStorage.setItem('lgv_uid', USO.uid); } } catch (e) {}
+const usoShown = (id) => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none'; };
+function usoScreen() {
+  if (usoShown('tramo')) return (document.getElementById('tramo').dataset.k || 'tramo');
+  if (usoShown('mini')) return 'sprint';
+  const pm = [...document.querySelectorAll('.pmodal')].find((e) => getComputedStyle(e).display !== 'none'); if (pm) return 'panel:' + (pm.id || 'otro').toLowerCase();
+  if (usoShown('flat')) return 'mapa_plano';
+  if (document.documentElement.classList.contains('faroV')) return 'faro';
+  if (usoShown('pista')) return 'pista';
+  return { space: 'espacio', route: 'ruta', run: 'correr' }[mode] || 'inicio'; }
+function usoEv(k) { if (USO.off || !k) return; k = String(k).toLowerCase().replace(/[^a-z0-9_:.-]/g, '').slice(0, 40); if (!k) return; const q = USO.q[k] || (USO.q[k] = { s: 0, n: 0 }); q.n++; }
+function usoFlush() { if (USO.off || !USO.uid) return; const items = Object.entries(USO.q).map(([e, v]) => ({ e, s: v.s, n: v.n })); USO.q = {}; if (!items.length) return;
+  const ua = navigator.userAgent, dev = /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|iphone/i.test(ua) ? 'celular' : 'computadora';
+  try { fetch(`${CFG.supabaseUrl}/rest/v1/rpc/lgv_track`, { method: 'POST', keepalive: true, body: JSON.stringify({ p_uid: USO.uid, p_dev: dev, p_items: items }),
+    headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + CFG.supabaseKey, 'Content-Type': 'application/json' } }).catch(() => {}); } catch (e) {} }
+setInterval(() => { if (USO.off || document.hidden) return; let k = 'inicio'; try { k = usoScreen(); } catch (e) {}
+  const q = USO.q[k] || (USO.q[k] = { s: 0, n: 0 }); q.s += 5; if (k !== USO.last) { q.n++; USO.last = k; } }, 5000);
+setInterval(usoFlush, 60000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) usoFlush(); });
+addEventListener('pagehide', usoFlush);
+
+const PRIV_TXT = `<h2>🔒 Aviso de privacidad</h2><div class="privT">
+  <p><b>Quién:</b> La Gran Vuelta (lagranvuelta.com). Contacto: mensaje directo a <b>@lagranvuelta_</b> en Instagram.</p>
+  <p><b>Qué guardamos:</b></p>
+  <ul><li><b>Si verificas tu @:</b> tu usuario público de Instagram, tus comentarios contados y lo que haces en el juego con él (carreras, energía, retos, equipo, mensajes). Es para que corras y salgas en la tabla.</li>
+  <li><b>Visitas:</b> un código al azar de tu navegador, de dónde llegaste (Instagram u otro sitio), si es celular o computadora, a quién buscaste, y tu @ si te verificaste.</li>
+  <li><b>Uso anónimo:</b> otro código al azar, <b>sin tu @</b>: qué pantallas del juego abres, cuánto tiempo y el tipo de aparato. Se borra a los 90 días.</li>
+  <li><b>En tu teléfono:</b> el juego guarda tu progreso (récords, circuitos, ajustes) en el propio navegador.</li></ul>
+  <p><b>Lo que NO guardamos:</b> tu nombre real, correo, teléfono, ubicación ni contraseñas. No usamos Google Analytics ni cookies de publicidad.</p>
+  <p><b>Para qué:</b> que el juego funcione y saber qué partes gustan, para mejorarlas.</p>
+  <p><b>Con quién:</b> con nadie. No vendemos ni compartimos tus datos. Se guardan en nuestra base de datos (Supabase).</p>
+  <p><b>Tus opciones:</b> apagar el conteo anónimo aquí abajo, o pedir que borremos tus datos con un mensaje a @lagranvuelta_.</p>
+  <p><b>Si eres menor de edad,</b> lee esto con un adulto.</p>
+  <p class="small">Actualizado: 7 de diciembre de 2026.</p></div>`;
+function openPriv() {
+  let box = document.getElementById('priv');
+  if (!box) { box = document.createElement('div'); box.id = 'priv'; box.className = 'pmodal'; box.innerHTML = '<div class="box chip"><button class="px">✕</button><div class="pb"></div></div>'; document.body.appendChild(box);
+    box.querySelector('.px').onclick = () => (box.style.display = 'none'); box.onclick = (e) => { if (e.target === box) box.style.display = 'none'; }; }
+  const draw = () => { box.querySelector('.pb').innerHTML = PRIV_TXT + `<button class="ebtn big" id="privTog">${USO.off ? '📊 Contar mi uso: NO · activar' : '📊 Contar mi uso: SÍ · apagar'}</button>`;
+    box.querySelector('#privTog').onclick = () => { USO.off = !USO.off; USO.q = {}; try { localStorage.setItem('lgv_notrack', USO.off ? '1' : '0'); } catch (e) {} toast(USO.off ? '📊 Listo: ya no contamos tu uso' : '📊 Gracias: contamos tu uso de forma anónima', 3500); draw(); }; };
+  draw(); box.style.display = 'grid'; }
+// the one-time notice: small, at the bottom, never over the game
+setTimeout(() => { try { if (localStorage.getItem('lgv_privok') === '1' || location.hash === '#uso') return; } catch (e) { return; }
+  const n = document.createElement('div'); n.id = 'privNote'; n.innerHTML = '<span>📊 Contamos qué partes del juego se usan, <b>de forma anónima</b>, para mejorarlo.</span><button class="ebtn" id="privSee">Ver aviso</button><button class="ebtn" id="privOk">Entendido</button>';
+  document.body.appendChild(n); const ok = () => { try { localStorage.setItem('lgv_privok', '1'); } catch (e) {} n.remove(); };
+  n.querySelector('#privOk').onclick = ok; n.querySelector('#privSee').onclick = () => { ok(); openPriv(); }; }, 9000);
+
+// 📊 your panel: lagranvuelta.com/#uso (asks for the key once; it stays on this phone)
+const USO_N = { espacio: '🌍 Espacio', ruta: '🗺️ Ruta', correr: '🏃 Correr (verlo correr)', inicio: '🏠 Inicio', pista: '🏟️ Pista de inicio', mapa_plano: '🗺️ Mapa plano', faro: '🗼 Faro',
+  carrera: '🏁 Carrera del día (jugando)', circuitos: '🏎️ Circuitos (jugando)', tramo: '⚡ Tramo turbo (jugando)', sprint: '🏃 Sprint final (minijuego)',
+  'panel:racep': '🏁 Panel de la Carrera', 'panel:gpp': '🏎️ Panel de Circuitos', 'panel:career': '👤 Ficha', 'panel:look': '🎨 Personaliza', 'panel:hub': '🎉 Más (hub)',
+  'panel:hall': '🏛️ Salón de la fama', 'panel:resumen': '📋 Resumen del día', 'panel:flash': '⚡ Carrera relámpago', 'panel:country': '🌎 País', 'panel:noche': '👻 Noche del Fantasma',
+  'panel:photo': '📸 Foto', 'panel:p6': '🗳️ Votación', 'panel:priv': '🔒 Aviso de privacidad' };
+async function openUso() {
+  let box = document.getElementById('usoP');
+  if (!box) { box = document.createElement('div'); box.id = 'usoP'; box.className = 'pmodal'; box.innerHTML = '<div class="box chip"><button class="px">✕</button><h2>📊 Uso del juego</h2><div class="ub"></div></div>'; document.body.appendChild(box);
+    box.querySelector('.px').onclick = () => (box.style.display = 'none'); }
+  box.style.display = 'grid'; const b = box.querySelector('.ub'); let key = ''; try { key = localStorage.getItem('lgv_usokey') || ''; } catch (e) {}
+  const ask = (msg) => { b.innerHTML = `<p class="small">${msg || 'Pega tu clave (en Supabase: <code>select value from private.config where key = \'usage_key\';</code>). Se queda guardada en este teléfono.'}</p>
+    <input id="usoK" placeholder="clave" style="width:90%;font-size:16px;padding:8px"><button class="ebtn big" id="usoGo">VER</button>`;
+    b.querySelector('#usoGo').onclick = () => { try { localStorage.setItem('lgv_usokey', b.querySelector('#usoK').value.trim()); } catch (e) {} openUso(); }; };
+  if (!key) return ask();
+  const show = async (days) => { b.innerHTML = '<p class="small">Cargando…</p>'; let j;
+    try { j = await rpc('lgv_usage_report', { p_key: key, p_days: days }, true); } catch (e) { b.innerHTML = '<p>⚠️ No se pudo cargar. ¿Ya corriste <b>paquete17_uso.sql</b> en Supabase?</p>'; return; }
+    if (!j || j.error) { try { localStorage.removeItem('lgv_usokey'); } catch (e) {} return ask('⚠️ Clave incorrecta. Pégala otra vez.'); }
+    const S = j.sections || [], mx = Math.max(1, ...S.map((s) => s.min || 0)), D = j.days || [], md = Math.max(1, ...D.map((d) => d.users || 0));
+    b.innerHTML = `<div class="usoTabs">${[1, 7, 30].map((d) => `<button class="ebtn${d === days ? ' on' : ''}" data-d="${d}">${d === 1 ? 'Hoy' : d + ' días'}</button>`).join('')}</div>
+      <p><b>${fmt(j.players || 0)}</b> jugadores · <b>${j.back == null ? '—' : j.back + '%'}</b> volvieron otro día · ${Object.entries(j.devices || {}).map(([k, v]) => `${k === 'celular' ? '📱' : k === 'tablet' ? '📟' : k === 'computadora' ? '💻' : '❔'} ${fmt(v)}`).join(' · ')}</p>
+      <p class="small">Ordenado por tiempo total. «Por jugador» = minutos promedio de quienes lo abrieron.</p>
+      <table class="usoT"><tr><th>Sección</th><th>Jugad.</th><th>Veces</th><th>Min</th><th>Por jug.</th></tr>
+      ${S.map((s) => `<tr><td>${escH(USO_N[s.ev] || (s.ev.startsWith('menu:') ? '☰ ' + s.ev.slice(5) : s.ev))}<i style="width:${Math.round(100 * (s.min || 0) / mx)}%"></i></td><td>${fmt(s.users)}</td><td>${fmt(s.opens)}</td><td>${fmt(s.min)}</td><td>${s.per}</td></tr>`).join('') || '<tr><td colspan="5">Aún no hay datos</td></tr>'}</table>
+      ${D.length > 1 ? `<p><b>Jugadores por día</b></p><div class="usoD">${D.map((d) => `<span title="${d.day}"><i style="height:${Math.round(100 * d.users / md)}%"></i><small>${String(d.day).slice(8)}</small></span>`).join('')}</div>` : ''}`;
+    b.querySelectorAll('[data-d]').forEach((x) => (x.onclick = () => show(+x.dataset.d))); };
+  show(7); }
+if (location.hash === '#uso') setTimeout(openUso, 1500);

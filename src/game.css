@@ -1237,3 +1237,14 @@ body.cardOpen #flatUI, body.cardOpen #flatBack, body:has(.pmodal[style*="grid"])
 @keyframes spdB { 0% { transform:rotate(1deg) scale(1.02); } 50% { transform:rotate(-2deg) scale(1); } 100% { transform:rotate(3deg) scale(1.05); } }
 #speedFx.max { animation:spdShake .12s steps(2) infinite; } @keyframes spdShake { 0% { transform:translate(0,0); } 50% { transform:translate(1px,-1px); } 100% { transform:translate(-1px,1px); } }
 
+/* 🔒 privacy notice + page, 📊 usage panel */
+#privNote { position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:70; display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:center;
+  padding:8px 10px; border:3px solid var(--ink); border-radius:14px; background:#fff; color:var(--ink); font:13px Verdana, sans-serif; box-shadow:0 4px 0 var(--ink); }
+#privNote span { flex:1 1 220px; } #privNote .ebtn { padding:6px 10px; font-size:12px; margin:0; }
+#priv .privT, #priv .privT p, #priv .privT li { text-align:left !important; } #priv #privTog { white-space:normal; }
+#priv .privT { font-size:13px; line-height:1.45; } #priv .privT ul { padding-left:18px; margin:4px 0; } #priv .privT p { margin:6px 0; }
+#usoP .box { width:min(560px,96vw); } .usoTabs { display:flex; gap:6px; justify-content:center; } .usoTabs .ebtn.on { background:var(--yellow); }
+.usoT { width:100%; border-collapse:collapse; font-size:12px; text-align:right; } .usoT th, .usoT td { padding:4px 3px; border-bottom:1px solid #ddd; }
+.usoT td:first-child, .usoT th:first-child { text-align:left; position:relative; } .usoT td:first-child i { position:absolute; left:0; bottom:1px; height:3px; background:#F2741E; border-radius:2px; }
+.usoD { display:flex; gap:2px; align-items:flex-end; height:90px; } .usoD span { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
+.usoD i { width:100%; background:#4FA3EC; border-radius:3px 3px 0 0; min-height:2px; } .usoD small { font-size:9px; }
