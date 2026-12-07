@@ -12,12 +12,14 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/CSS2DRenderer.js" crossorigin>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json" as="fetch" crossorigin>
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#F2741E"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="modulepreload" href="app.js?v=9f1a3e8de5"><link rel="stylesheet" href="app.css?v=6dc82bb8b3">
+<link rel="modulepreload" href="app.js?v=9f1a3e8de5"><link rel="stylesheet" href="app.css?v=914b0e04a3">
 </head>
 <body class="intro">
 <div id="bg"></div><div id="sky"></div>
-<div id="loading"><div class="lbox"><div class="lav"><img src="/carga.webp" alt=""><i class="lrays"></i><i class="lme"></i></div>
-  <div class="lbar"><i></i><span class="lrun">🏃</span></div><div class="lrow"><small class="ltip">Cargando el mundo…</small><em class="lpct">0%</em></div></div></div>
+<div id="loading"><i class="lsun"></i><i class="lcl c1"></i><i class="lcl c2"></i><i class="lcl c3"></i>
+  <div class="llogo"><b>LA GRAN</b><b>VUELTA</b><span>🌎 la carrera alrededor del mundo</span></div>
+  <div class="lbox"><div class="lbar"><i></i><span class="lrun">🏃</span><span class="lfin">🏁</span></div><div class="lrow"><small class="ltip">Cargando el mundo…</small><em class="lpct">0%</em></div></div>
+  <div class="lglobe"><i class="lc a"></i><i class="lc b"></i><i class="lc c"></i><i class="lc d"></i><i class="lc e"></i><i class="lc f"></i></div><i class="lshadow"></i><i class="lme"></i></div>
 <script>/* ⏳ the loading bar: it fills while the world loads (the game fills it to 100% and fades it when it is ready) */
 (function () { var L = document.getElementById('loading'), bar = L.querySelector('.lbar i'), run = L.querySelector('.lrun'), pc = L.querySelector('.lpct'), tip = L.querySelector('.ltip'), p = 0, k = 0, last = performance.now();
   var tips = ['Cargando el mundo…', 'Poniendo a los corredores en la pista…', 'Contando los kilómetros…', 'Despertando al Fantasma…', 'Pintando los países…', 'Inflando los globos de la meta…'];
