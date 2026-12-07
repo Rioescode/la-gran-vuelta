@@ -2169,7 +2169,8 @@ function select(user) {
 }
 setInterval(() => {
   rerank();
-  for (const g of runners) if (g.userData.mini) g.userData.mini.element.textContent = (isRunning(g.userData.r) ? '🏃 @' : '🚶 @') + g.userData.r.user;
+  for (const g of runners) if (g.userData.mini) { const id = g.userData.rideId, v = id && GP_VEH.find((q) => q.id === id);   // 🚲 the vehicle they ride now
+    g.userData.mini.element.textContent = (v ? v.e + ' @' : isRunning(g.userData.r) ? '🏃 @' : '🚶 @') + g.userData.r.user; }
   for (const g of runners) { const r = g.userData.r; if (!live && !replay) { placeRunner(g); g.userData.running = isRunning(r); }
     const lbl = g.userData.label;
     if (lbl) lbl.element.textContent = '@' + r.user + ' · ' + fmt(r.km) + ' km';
@@ -3872,7 +3873,7 @@ document.getElementById('vReplay').onclick = () => {
   document.getElementById('clock').style.display = 'block';
 };
 function stepReplay() {
-  const k = Math.min(1, Math.max(0, (performance.now() - replay.start) / replay.dur)), t = replay.t0 + 360 * k;
+  const k = Math.min(1, Math.max(0, (performance.now() - replay.start) / replay.dur)), t = replay.t0 + 360 * k; replay.tNow = t;
   for (const g of runners) { const r = g.userData.r, km = kmAt(r, t); placeRunner(g, km, t);
     g.userData.running = r.noche || r.fant ? true : r.segs ? r.segs.some(([s, e, x]) => x !== 0 && t >= s && t < e) : false;
     g.visible = !r.segs || t >= r.segs[0][0]; }
@@ -5544,6 +5545,7 @@ renderer.setAnimationLoop(() => {
     if (u.flag && !u.far) flagWave(u.flag, t * (u.running ? 1 : 0.35));
     if (u.pet) { u.pet.visible = !u.far; if (!u.far) { u.pet.position.y = FEET + Math.abs(Math.sin(t * sp * 0.6 + u.phase + 1)) * (u.running ? 0.3 : 0.08); const pd = u.pet.userData;
       if (pd.tail) pd.tail.rotation.y = Math.sin(t * 9) * 0.6; if (pd['w-1']) { pd['w-1'].rotation.z = 1.2 + Math.sin(t * 8) * 0.4; pd.w1.rotation.z = -1.2 - Math.sin(t * 8) * 0.4; } } }
+    if (!u.ghost && !u.dream && u.r && !u.r.fant && !u.r.noche) try { rideTick(g, u, t); } catch (e) { u.ride = null; }
     const imp = !!u.far && !u.ghost && !u.dream && g !== nocheGr && g.visible && g.parent === globe && Number.isFinite(g.position.x + g.position.y + g.position.z + g.scale.x);   // 🚀 far: into the shared batches (a runner with no valid spot stays out: in a batch it would smear across the screen)
     if (imp !== !!u.imp) { u.imp = imp; if (!IMPF) IMP.dirty = true; u.body.visible = u.legs[0].visible = u.legs[1].visible = !imp; u.head.visible = !imp && u.headOn !== false; u.hair.visible = !imp && u.hairOn !== false; }
     if (imp) { g.updateMatrix(); const put = (im, i, p) => { p.updateMatrix(); im.setMatrixAt(i, IMP.M.multiplyMatrices(g.matrix, p.matrix)); im.setColorAt(i, p.material.color); };
@@ -6254,17 +6256,19 @@ function pistaCrowd(list, at) {
   if (!nightNow) { T.skyMat.uniforms.top.value.set(0x5E9BE0); T.skyMat.uniforms.hor.value.set(0xEAF3FB); T.sc.fog.color.set(0xEAF3FB); }
   T.sc.fog.near = 120; T.sc.fog.far = 420; T.cam.far = 900; T.cam.updateProjectionMatrix();
   if (T.look === 'puente') T.land.material.color.set(0x4F9BE2);
-  PISTA.crowd.forEach((q) => { T.sc.remove(q.g); q.tag.remove(); }); PISTA.crowd = [];
+  PISTA.crowd.forEach((q) => { T.sc.remove(q.g); if (q.V) { T.sc.remove(q.V); q.V.traverse((m) => { if (m.geometry && m.geometry !== RG.body) m.geometry.dispose(); if (m.material && m.material.map && m.material.map.isCanvasTexture) m.material.map.dispose(); }); } q.tag.remove(); }); PISTA.crowd = [];
   const tags = PISTA.box.querySelector('.ptags'); let z = -14; const k0 = kmNow(at || lead);
   top.forEach((r, i) => {
     const rk = RUN.indexOf(r);
     if (i) z -= 4.5 + Math.min(4, Math.log1p(Math.max(0, kmNow(top[i - 1]) - kmNow(r))) * 0.9) + (rk - RUN.indexOf(top[i - 1]) > 1 ? 14 : 0);   // bigger gap in km = farther back (and a stretch of empty road where places are skipped)
     const g = t3Runner(r); T.sc.add(g); const lane = [2, 1, 3, 0, 4][i % 5];
     const tag = document.createElement('div'); tag.className = 'ptag' + (rk === 0 ? ' lead' : '') + (r.user === me ? ' me' : '');
-    tag.innerHTML = `${rk === 0 ? '👑 ' : rk + 1 + 'º '}@${escH(r.user)}<small>${fmt(Math.round(kmNow(r)))} km${isRunning(r) ? '' : ' · 😴'}</small>`;
+    const vid = rideFor(kmhAt(r, nowMin())), vv = vid && GP_VEH.find((q) => q.id === vid);   // 🚲 the vehicle of their speed right now
+    tag.innerHTML = `${rk === 0 ? '👑 ' : rk + 1 + 'º '}@${escH(r.user)}<small>${fmt(Math.round(kmNow(r)))} km${vv ? ` · ${vv.e} ${kmhAt(r, nowMin())} km/h` : isRunning(r) ? '' : ' · 😴'}</small>`;
     tag.onclick = () => { PISTA.off = true; stopTour(); select(r.user); setMode('run'); updateWatch(); };
     tags.appendChild(tag);
-    PISTA.crowd.push({ g, tag, r, x: (lane - 2) * 2.2 + (hash(r.user, 21) - 0.5) * 0.8, z0: z, ph: hash(r.user, 22) * 6.28, run: isRunning(r) }); });
+    let V = null; if (vid) try { V = t3Vehicle(vid); T.sc.add(V); } catch (e) { V = null; }
+    PISTA.crowd.push({ g, V, tag, r, x: (lane - 2) * 2.2 + (hash(r.user, 21) - 0.5) * 0.8, z0: z, ph: hash(r.user, 22) * 6.28, run: isRunning(r) }); });
   PISTA.box.querySelector('.pwhere').textContent = `📍 ${placeAt(k0)} · ${fmt(Math.round(k0))} km`;
   PISTA.box.querySelector('.phead b').textContent = list ? '🏃 VAMOS POR TU CORREDOR…' : '🏃 ASÍ VAN LOS PRIMEROS';
   // camera: slides along the pack, from the leader to the last one and back, a little to the side and above
@@ -6276,6 +6280,31 @@ function pistaCrowd(list, at) {
 }
 // 🏃 «VER MI CORREDOR» from the track (creator, 2026-12-04): a quick run down the track from the leader, past the ones ahead
 // of you, until it reaches you (with the few just behind you in sight), then it watches you run — no trip out to space
+// 🚲 a rider on the track: the same pose as riding in CIRCUITOS (tramoFrame), without the steering
+function pistaRide(q, x, z, d, now) {
+  const V = q.V, U = V.userData, g = q.g, gu = g.userData, two = U.ride === 'moto' || U.ride === 'bike' || U.ride === 'stand';
+  const bob = U.ride === 'car' || U.ride === 'kart' ? Math.sin(d * 3.1) * 0.012 : U.ride === 'stand' ? Math.abs(Math.sin(d * 0.9)) * 0.01 : 0;
+  V.position.set(x, bob, z); V.rotation.set(0, Math.sin(now * 0.21 + q.ph) * 0.04, two ? Math.sin(now * 0.7 + q.ph) * 0.06 : 0);
+  U.wheels.forEach((w) => (w.rotation.x = -d / (w.userData.r || 0.4)));
+  if (U.crank) U.crank.rotation.x = -d * 1.3;
+  if (U.flag) U.flag.rotation.y = Math.sin(now * 13 + q.ph) * 0.35;
+  if (U.blink) U.blink.visible = Math.sin(now * 9) > 0;
+  const hot = TURBO_ON || !!sprintNow(q.r);
+  U.flames.forEach((f) => { const k = (hot ? 1.8 : 0.7) + Math.random() * 0.5; f.scale.set(1, k, 1); f.position.z = f.userData.z0 + 0.15 * k; f.material.color.setHex(hot ? 0x6FD0FF : 0xFF9A1F); });
+  t3Q.setFromEuler(new THREE.Euler(-U.lean, 0, 0)); g.quaternion.copy(V.quaternion).multiply(t3Q).multiply(t3Qpi); t3Q.identity();
+  g.position.set(0, U.seat * V.scale.y, U.seatZ * V.scale.z).applyQuaternion(V.quaternion).add(V.position);
+  const L = gu.legs, A = gu.arms, F0 = 0.05 + FEET;
+  if (L) { L.forEach((l) => { l.visible = U.ride !== 'car'; l.position.set(l.position.x, F0, 0); });
+    if (U.ride === 'moto') L.forEach((l) => { l.rotation.x = 0.75; l.position.set(l.position.x, F0 + 0.12, 0.05); });
+    else if (U.ride === 'bike') L.forEach((l, i) => { const ph = d * 1.3 + i * Math.PI; l.rotation.x = -0.35 + Math.sin(ph) * 0.5; l.position.set(l.position.x, F0 + 0.04 + Math.cos(ph) * 0.07, 0.1 + Math.sin(ph) * 0.05); });
+    else if (U.ride === 'kart') L.forEach((l) => { l.rotation.x = -1.5; l.position.set(l.position.x, F0 + 0.22, 0.38); });
+    else if (U.ride === 'stand') { const push = Math.max(0, Math.sin(d * 0.32)) ** 2; L[0].rotation.x = -0.2; L[1].rotation.x = 0.2 + push * 0.9; L[1].position.y = F0 - push * 0.05; g.position.y -= push * 0.06; } }
+  if (gu.body) { gu.body.rotation.x = 0; gu.body.position.y = .75 + FEET; }
+  if (A) A.forEach((a, i) => { const sd = i ? 1 : -1;
+    if (U.ride === 'stand') a.rotation.set(-0.25 + Math.sin(now * 3 + i) * 0.08, 0, sd * 1.05);
+    else a.rotation.set(U.ride === 'moto' ? -0.55 : U.ride === 'bike' ? -0.75 : U.ride === 'kart' ? -1.0 : -1.25, 0, sd * 0.12);
+    if (a.children[0]) a.children[0].rotation.x = 0; });
+}
 function pistaTour() {
   const i = RUN.findIndex((r) => r.user === me); if (i < 0) return false;
   const seen = new Set(), list = [], add = (r) => { if (r && !seen.has(r.user)) { seen.add(r.user); list.push(r); } };
@@ -6300,6 +6329,7 @@ function pistaTick() {
   const T = PISTA.T, t = now / 1000; PISTA.d += 15 * dt;
   for (const q of PISTA.crowd) {                                   // each one runs at their own rhythm, overtaking a little back and forth
     const z = q.z0 + Math.sin(t * 0.35 + q.ph) * 1.6;
+    if (q.V) { pistaRide(q, q.x + Math.sin(t * 0.21 + q.ph) * 0.4, z, PISTA.d * 1.6 + q.ph * 3, t); continue; }
     q.g.position.set(q.x + Math.sin(t * 0.21 + q.ph) * 0.4, 0, z); t3Stride(q.g, PISTA.d * (q.run ? 1 : 0.55) + q.ph * 3, false);
     q.g.position.y = Math.abs(Math.sin(PISTA.d * 0.75 + q.ph * 3)) * 0.07; }
   tramoFrame(T, { dist: PISTA.d, items: [], ghosts: {}, t: -1, y: 0, lane: 2, lx: 2, speed: 15, done: true });
@@ -7127,6 +7157,68 @@ function t3Vehicle(id) {
     seat = 0.24; seatZ = 0; lean = 0.08; ride = 'stand'; }
   g.userData = { wheels, steer, seat, seatZ, lean, ride, flames, ...extra, rz: 0, ry: 0, rx: 0 };
   return g;
+}
+// 🚲 EN LA CARRERA PRINCIPAL cada corredor va en el vehículo de su velocidad (creator, 2026-12-07: «cuando van a 60 vaya en la bici,
+// si va a 120 en el carro… que use todo lo nuevo según la velocidad»). Only the look: km and speeds don't change. Same models as CIRCUITOS.
+function kmhAt(r, t = nowMin()) {                                  // the speed a runner really has at minute t
+  if (!r || r.fant || r.noche) return 0;
+  if (!r.segs) return WALK_KMH;
+  const g = r.segs.find((q) => t >= q[0] && t < q[1]);
+  if (!g) return WALK_KMH; if (g[2] === 0) return 0;               // 🧊 frozen
+  const x = g[2] || 1, tb = TURBOS.some(([s, e]) => t >= s && t < e);
+  return Math.round(RUN_KM * (tb ? Math.max(2, x) : x));           // ❤️ turbo x2: the higher speed wins (as in kmAbs)
+}
+const RIDE_BY_KMH = [[130, 'f1'], [110, 'carro'], [90, 'kart'], [70, 'moto'], [60, 'bici'], [45, 'patin']];   // below 45 km/h: on foot
+const rideFor = (v) => (RIDE_BY_KMH.find(([k]) => v >= k) || [0, null])[1];
+const RIDE_K = 1 / 0.78;                                           // (in CIRCUITOS the runner is 0.78 the size of the vehicles)
+function rideSet(g, id) {
+  const u = g.userData; if (u.rideId === id) return; u.rideId = id;
+  if (u.ride) u.ride.visible = false; u.ride = null;
+  if (!u.legs0) u.legs0 = u.legs.map((l) => l.position.clone());
+  u.legs.forEach((l, i) => { l.position.copy(u.legs0[i]); l.visible = !u.imp; });
+  if (!id) return;
+  try { dressUp(g); } catch (e) {}                                 // arms, so the hands hold the bars
+  const rides = u.rides || (u.rides = {});
+  let R = rides[id];
+  if (!R) { const V = t3Vehicle(id), U = V.userData; R = new THREE.Group(); R.add(V); R.rotation.y = Math.PI; R.scale.setScalar(RIDE_K);
+    R.position.set(0, -U.seat * V.scale.y * RIDE_K, U.seatZ * V.scale.z * RIDE_K);   // the seat goes where the runner's feet were
+    R.userData.y0 = R.position.y; R.traverse((m) => (m.userData.runner = g)); g.add(R); rides[id] = R; }
+  R.visible = !u.far; u.ride = R;
+}
+if (location.hash === '#ridedemo') window.__ride = () => { const X = [0, 1, 1.25, 1.5, 2, 2.5, 3, 3.5]; let i = 0;   // (test: every speed on the runners near the camera)
+  for (const g of runners) { const r = g.userData.r; if (!r.segs) continue; const t = nowMin(), x = X[i++ % X.length]; r.segs = r.segs.filter((q) => q[1] <= t - 1).concat(x ? [x === 1 ? [t - 1, t + 600] : [t - 1, t + 600, x]] : [[t - 3, t - 2]]); g.userData.rideN = 0; }
+  try { PISTA.key = ''; } catch (e) {} return RIDE_BY_KMH; };
+  window.__rideInfo = (u) => { const g = runners.find((x) => x.userData.r.user === u), d = g && g.userData; return d && { id: d.rideId, v: d.rideV, far: d.far, imp: d.imp, sc: g.scale.x, live: live && live.tSim, now: nowMin(), segs: d.r.segs.slice(-2), vis: d.ride && d.ride.visible }; };
+function rideTick(g, u, t) {
+  if (u.rideN === undefined) u.rideN = Math.floor(u.phase * 5);
+  if (++u.rideN % 20 === 1) {                                      // ~3 times a second is plenty: speeds change by the minute
+    const tm = live && live.tSim ? live.tSim : replay && replay.tNow ? replay.tNow : nowMin(), v = kmhAt(u.r, tm);
+    u.rideV = v; rideSet(g, u.frz || u.gfly ? null : rideFor(v)); }
+  const R = u.ride; if (!R) return;
+  R.visible = !u.far; if (u.far) return;
+  const V = R.children[0], U = V.userData, d = t * (u.rideV || 60) * 0.06;
+  U.wheels.forEach((w) => (w.rotation.x = -d / (w.userData.r || 0.4)));
+  if (U.crank) U.crank.rotation.x = -d * 1.3;
+  if (U.flag) U.flag.rotation.y = Math.sin(t * 13 + u.phase) * 0.35;
+  if (U.blink) U.blink.visible = Math.sin(t * 9) > 0;
+  const hot = u.sprint || TURBO_ON;
+  U.flames.forEach((f) => { const k = (hot ? 1.8 : 0.7) + Math.random() * 0.5; f.scale.set(1, k, 1); f.position.z = f.userData.z0 + 0.15 * k; f.material.color.setHex(hot ? 0x6FD0FF : 0xFF9A1F); });
+  const ride = U.ride, two = ride === 'moto' || ride === 'bike' || ride === 'stand';
+  R.rotation.z = two ? Math.sin(t * 0.7 + u.phase) * 0.05 : 0;      // two wheels sway a little
+  R.position.y = R.userData.y0 + (ride === 'car' || ride === 'kart' ? Math.sin(d * 3.1) * 0.015 : 0);
+  // the rider: sitting (or standing on the board), leaning in, hands on the bars
+  const L = u.legs, A = u.arms, F0 = 0.05 + FEET;
+  u.body.position.y = .75 + FEET; u.body.rotation.x = Math.max(0, U.lean) * 0.8 + (ride === 'moto' ? 0.25 : 0);
+  L.forEach((l) => { l.visible = ride !== 'car' && !u.imp; l.position.set(l.position.x, F0, 0); });
+  if (ride === 'moto') L.forEach((l) => { l.rotation.x = 0.75; l.position.set(l.position.x, F0 + 0.12, 0.05); });
+  else if (ride === 'bike') L.forEach((l, i) => { const ph = d * 1.3 + i * Math.PI; l.rotation.x = -0.35 + Math.sin(ph) * 0.5; l.position.set(l.position.x, F0 + 0.04 + Math.cos(ph) * 0.07, 0.1 + Math.sin(ph) * 0.05); });
+  else if (ride === 'kart') L.forEach((l) => { l.rotation.x = -1.5; l.position.set(l.position.x, F0 + 0.22, 0.38); });
+  else if (ride === 'stand') { const push = Math.max(0, Math.sin(d * 0.32)) ** 2; L[0].rotation.x = -0.2; L[1].rotation.x = 0.2 + push * 0.9; L[1].position.y = F0 - push * 0.05; }
+  if (A) A.forEach((a, i) => { const sd = i ? 1 : -1;
+    if (ride === 'stand') a.rotation.set(-0.25 + Math.sin(t * 3 + i) * 0.08, 0, sd * 1.05);
+    else a.rotation.set(ride === 'moto' ? -0.55 : ride === 'bike' ? -0.75 : ride === 'kart' ? -1.0 : -1.25, 0, sd * 0.12);
+    if (a.children[0]) a.children[0].rotation.x = 0; });
+  if (u.puffs) u.puffs.forEach((m) => (m.visible = false));        // (the vehicle has its own flames)
 }
 function gpCircDraw(cv, c, ok) { if (!cv) return; const C = lgvCircuit('gp_' + c.id, c), x = cv.getContext('2d'), W = cv.width, H = cv.height, sc = Math.min(W, H) - 22;
   x.clearRect(0, 0, W, H); x.lineJoin = x.lineCap = 'round'; x.beginPath(); C.pts.forEach((q, i) => { const X = W / 2 + q[0] * sc, Y = H / 2 - q[1] * sc; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath();
