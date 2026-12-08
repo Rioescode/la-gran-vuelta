@@ -30,19 +30,19 @@
   1796668521,
   1796703993
  ],
- "likes": 7222,
- "shares": 2047,
- "likes_new": 4198,
+ "likes": 7223,
+ "shares": 2045,
+ "likes_new": 4199,
  "likes_step": 500,
  "shares_step": 100,
- "shares_new": 1357,
+ "shares_new": 1355,
  "gifts": [],
  "goals": [
   {
    "ref": "esp10",
    "likes": 1000,
    "hours": 50,
-   "now": 466,
+   "now": 467,
    "done": false
   }
  ],
