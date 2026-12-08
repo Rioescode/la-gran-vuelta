@@ -1450,6 +1450,10 @@ const street = (() => {
   const boards = Array.from({ length: 6 }, () => { const d = document.createElement('div'); d.className = 'lbl kmtag'; const o = new CSS2DObject(d); o.userData.kmTag = true; grp.add(o); return o; });
   return { grp, skyMat, floor, lanes, blocks, cacti, look: '', dash, kerb, sides, hills, deck, pillars, hulls, sails, isles, isleTops, gulls, far, sea: false, posts, banners, people, heads, hands, trunks, leaves, poles, bulbs, boards, crowd: [], g: null, km: -1e9 };
 })();
+// 🏎️ the things beside the track (crowd, fence, dashes, trees, lamps, buildings) ride in their own group: on fast vehicles they pass
+// faster than real metres, to match the vehicles, which are drawn much bigger than life (a 120 km/h car is ~3 lanes wide)
+street.deco = new THREE.Group(); street.grp.add(street.deco); street.V = 0; street.Vlay = 0; street.kv = 1; street.sPrev = null;
+for (const m of ['blocks', 'cacti', 'dash', 'kerb', 'posts', 'banners', 'people', 'heads', 'hands', 'trunks', 'leaves', 'poles', 'bulbs']) street.deco.add(street[m]);
 const SHIRTS = [0xFF5A5A, 0x3EC4B4, 0xFFD23F, 0x7CFF6A, 0xB48CE8, 0xF29A4A, 0x4FA3EC, 0xffffff, 0xE8407A];
 const SKINS = [0xF2C9A0, 0xE2A878, 0xC68A5A, 0x8D5A3B];
 const sMx = new THREE.Matrix4(), sQ = new THREE.Quaternion(), sP = new THREE.Vector3(), sS = new THREE.Vector3(), sC = new THREE.Color();
@@ -1708,7 +1712,11 @@ function updateStreet(t) {
   if (base !== streetBase) { streetBase = base; if (live) live.nearAt = 0; street.g = null; }
   if (!on) return;
   const g = live.g, r = g.userData.r, km = kmAt(r, live.tSim);
-  if (street.g !== g || Math.abs(km - street.km) >= 0.05) layStreet(g, r, km);   // re-lay everything every 50 m
+  const sN = km * 1000; if (street.sPrev == null || street.g !== g || Math.abs(sN - street.sPrev) > 300) street.sPrev = sN;
+  street.kv += (1 + 1.8 * THREE.MathUtils.clamp((SPF.kmh - 30) / 90, 0, 1) - street.kv) * 0.05;   // 1 on foot … 2.8 at 120 km/h
+  street.V += (sN - street.sPrev) * street.kv; street.sPrev = sN;
+  if (street.g !== g || Math.abs(km - street.km) >= 0.05 || street.V - street.Vlay > 160) layStreet(g, r, km);   // re-lay everything every 50 m
+  street.deco.position.set(0, 0, -((street.V - street.Vlay) - (km - street.km) * 1000) * M_U);
   // the crowd: some jump and wave both hands, the rest bounce a little and clap
   const cr = street.crowd;
   for (let i = 0; i < cr.length; i++) { const c = cr[i], h = c.h;
@@ -1736,15 +1744,15 @@ function updateStreet(t) {
     o.element.innerHTML = back ? `⬇️ @${x.user}<br><small>viene a ${kmTxt(k0 - kmNow(x))}</small>` : `⬆️ @${x.user}<br><small>${kmTxt(kmNow(x) - k0)} adelante</small>`; });
 }
 function layStreet(g, r, km) {
-  street.g = g; street.km = km;
+  street.g = g; street.km = km; street.Vlay = street.V; const sv = street.V;
   const lon = lonOf(km), A = pose(streetBase, lon, roadTop(lon));    // the track's centre line (the runner is in one of its lanes)
   street.grp.position.copy(A.pos); street.grp.quaternion.copy(A.q);   // local: z = along the route, y = up, x = across
-  const s0 = km * 1000, from = (step) => Math.floor((s0 - 150) / step) * step, end = s0 + 350;   // metres along the route, on a fixed grid
+  const s0 = km * 1000, from = (step) => Math.floor((sv - 150) / step) * step, end = sv + 400;   // metres along the route, on a fixed grid
   const rnd = (w, k) => hash(String(Math.round(w * 10)), k);          // fixed per spot, so nothing reshuffles
   let n = 0;
-  for (const x of [-7.5, -2.5, 2.5, 7.5]) for (let w = from(4); w < end; w += 4) sPut(street.dash, n++, x, 0.03, w - s0 + 1, 0.22, 0.04, 2);
+  for (const x of [-7.5, -2.5, 2.5, 7.5]) for (let w = from(4); w < end; w += 4) sPut(street.dash, n++, x, 0.03, w - sv + 1, 0.22, 0.04, 2);
   street.dash.count = n; n = 0;
-  for (const x of [-12.9, 12.9]) for (let w = from(2); w < end; w += 2) sPut(street.kerb, n++, x, 0.08, w - s0 + 1, 1.2, 0.16, 2, Math.round(w / 2) % 2 ? 0xFFD23F : 0xffffff);
+  for (const x of [-12.9, 12.9]) for (let w = from(2); w < end; w += 2) sPut(street.kerb, n++, x, 0.08, w - sv + 1, 1.2, 0.16, 2, Math.round(w / 2) % 2 ? 0xFFD23F : 0xffffff);
   street.kerb.count = n;
   // where are we: a bridge over the sea, or land (the zone decides sand, grass or desert, palms or round trees)
   const sea = liftAt(lon) > 0.5, zone = biome(km % LAP), palms = zone === 'caribe' || zone === 'pacifico';
@@ -1761,12 +1769,12 @@ function layStreet(g, r, km) {
   { let nk = 0, nc = 0;
     const BLD = [0xF2B66B, 0x8FB8E8, 0xE8E2D6, 0xF28A8A, 0xB9E0A5, 0xC9B6E8, 0xFFE08A];
     for (const sx of [-1, 1]) {
-      if (city) for (let w = Math.floor((s0 - 300) / 24) * 24, lim = sx < 0 ? 80 : 160; w < s0 + 1600 && nk < lim; w += 24) {     // a row of buildings each side (80 each)
+      if (city) for (let w = Math.floor((sv - 300) / 24) * 24, lim = sx < 0 ? 80 : 160; w < sv + 1600 && nk < lim; w += 24) {     // a row of buildings each side (80 each)
         const W = 10 + rnd(w, sx + 60) * 10, H = 8 + rnd(w, sx + 61) * 34, x = sx * (34 + W / 2 + rnd(w, sx + 62) * 14);
-        sPut(street.blocks, nk++, x, H / 2, w - s0, W, H, 14 + rnd(w, 63) * 6, BLD[Math.floor(rnd(w, sx + 64) * BLD.length)]); }
-      if (look === 'desierto') for (let w = Math.floor((s0 - 400) / 26) * 26; w < s0 + 2000 && nc < 237; w += 26) {   // cacti
+        sPut(street.blocks, nk++, x, H / 2, w - sv, W, H, 14 + rnd(w, 63) * 6, BLD[Math.floor(rnd(w, sx + 64) * BLD.length)]); }
+      if (look === 'desierto') for (let w = Math.floor((sv - 400) / 26) * 26; w < sv + 2000 && nc < 237; w += 26) {   // cacti
         if (rnd(w, sx + 70) < 0.35) continue;
-        const x = sx * (20 + rnd(w, sx + 71) * 40), z = w - s0 + rnd(w, 72) * 10, H = 2.6 + rnd(w, 73) * 2.6;
+        const x = sx * (20 + rnd(w, sx + 71) * 40), z = w - sv + rnd(w, 72) * 10, H = 2.6 + rnd(w, 73) * 2.6;
         sPut(street.cacti, nc++, x, H / 2, z, 1, H, 1); sPut(street.cacti, nc++, x - 0.9, H * 0.62, z, 0.55, H * 0.4, 0.55); sPut(street.cacti, nc++, x + 0.9, H * 0.5, z, 0.55, H * 0.35, 0.55); } }
     street.blocks.count = nk; street.cacti.count = nc; street.blocks.instanceMatrix.needsUpdate = street.cacti.instanceMatrix.needsUpdate = true;
     if (street.blocks.instanceColor) street.blocks.instanceColor.needsUpdate = true; }
@@ -1800,19 +1808,19 @@ function layStreet(g, r, km) {
     if (!sea) for (let w = Math.floor((s0 - 800) / 400) * 400; w < s0 + 6000; w += 400) {             // low hills far away
       const W = 160 + rnd(w, sx + 30) * 420, x = sx * (450 + rnd(w, sx + 31) * 2600);
       sPut(street.hills, nq++, x, -W * 0.05, w - s0 + rnd(w, 32) * 200, W, W * (0.12 + rnd(w, 33) * 0.18), W * 0.8, hillCol); }
-    for (let w = from(3); w < end; w += 3) sPut(street.posts, np++, sx * 15, 0.55, w - s0, 0.1, 1.1, 0.1);
+    for (let w = from(3); w < end; w += 3) sPut(street.posts, np++, sx * 15, 0.55, w - sv, 0.1, 1.1, 0.1);
     for (let w = from(14); w < end; w += 14) {                                                         // banners on the fence, facing the track
-      sP.set(sx * 14.93 * M_U, 0.75 * M_U, (w - s0 + 7) * M_U); sS.set(6 * M_U, 0.9 * M_U, 1);
+      sP.set(sx * 14.93 * M_U, 0.75 * M_U, (w - sv + 7) * M_U); sS.set(6 * M_U, 0.9 * M_U, 1);
       street.banners.setMatrixAt(nb++, sMx.compose(sP, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -sx * Math.PI / 2), sS)); }
     if (!sea) for (let w = from(1.5); w < end && nh < 700; w += 1.5) {                                // the crowd, two rows deep
       if (rnd(w, sx + 11) < 0.15) continue;                                                            // a few gaps
-      const row = rnd(w, sx + 3) > 0.5 ? 1 : 0, c = { sx, x: sx * (16 + row * 1.2 + rnd(w, 7) * 0.4), z: w - s0 + rnd(w, 8) * 0.7,
+      const row = rnd(w, sx + 3) > 0.5 ? 1 : 0, c = { sx, x: sx * (16 + row * 1.2 + rnd(w, 7) * 0.4), z: w - sv + rnd(w, 8) * 0.7,
         h: 0.88 + rnd(w, 9) * 0.28, ph: rnd(w, 13) * 6.28, cheer: rnd(w, 14) < 0.45 };
       const skin = SKINS[Math.floor(rnd(w, 15) * SKINS.length)];
       street.people.setColorAt(nh, sC.set(SHIRTS[Math.floor(rnd(w, 12) * SHIRTS.length)])); street.heads.setColorAt(nh, sC.set(skin));
       street.hands.setColorAt(nh * 2, sC.set(skin)); street.hands.setColorAt(nh * 2 + 1, sC.set(skin)); street.crowd.push(c); nh++; }
     if (!sea && zone !== 'desierto') for (let w = from(22); w < end; w += 22) {                       // trees: palms on the coast, round ones inland
-      const x = sx * (22 + rnd(w, sx + 20) * 12), z = w - s0 + rnd(w, 21) * 8, k = 0.85 + rnd(w, 22) * 0.5, H = (palms ? 7.5 : 5) * k;
+      const x = sx * (22 + rnd(w, sx + 20) * 12), z = w - sv + rnd(w, 21) * 8, k = 0.85 + rnd(w, 22) * 0.5, H = (palms ? 7.5 : 5) * k;
       sPut(street.trunks, nt++, x + (palms ? sx * 0.3 : 0), H / 2, z, k, H, k);
       if (palms) for (let f = 0; f < 7; f++) {                                                         // 7 drooping fronds
         const m = new THREE.Matrix4().makeScale(M_U, M_U, M_U).multiply(new THREE.Matrix4().makeTranslation(x + sx * 0.6, H, z))
@@ -1822,8 +1830,8 @@ function layStreet(g, r, km) {
       else { sPut(street.leaves, nf, x, H + 1.2 * k, z, 2.6 * k, 2.2 * k, 2.6 * k, 0x3E9E4A); nf++;
         sPut(street.leaves, nf, x + 1.2 * k, H + 0.4 * k, z + 0.8 * k, 1.8 * k, 1.6 * k, 1.8 * k, 0x4FB55A); nf++; } }
     for (let w = from(50); w < end; w += 50) {                                                         // lamps every 50 m, the arm over the kerb
-      sPut(street.poles, nl * 2, sx * 14.2, 4, w - s0, 0.16, 8, 0.16); sPut(street.poles, nl * 2 + 1, sx * 13.6, 8, w - s0, 1.2, 0.12, 0.12);
-      sPut(street.bulbs, nl++, sx * 13.1, 7.8, w - s0, 1, 0.7, 1); }
+      sPut(street.poles, nl * 2, sx * 14.2, 4, w - sv, 0.16, 8, 0.16); sPut(street.poles, nl * 2 + 1, sx * 13.6, 8, w - sv, 1.2, 0.12, 0.12);
+      sPut(street.bulbs, nl++, sx * 13.1, 7.8, w - sv, 1, 0.7, 1); }
   }
   street.bulbs.material.color.set(nightNow ? 0xFFE27A : 0xC9CDD6);
   for (const [im, c] of [[street.hills, nq], [street.posts, np], [street.banners, nb], [street.people, nh], [street.heads, nh], [street.hands, nh * 2],
@@ -7244,7 +7252,7 @@ function rideSet(g, id) {
     R.traverse((m) => (m.userData.runner = g)); g.add(R); rides[id] = R; }
   R.visible = !u.far; u.ride = R;
 }
-if (location.hash === '#ridedemo') { window.__sel = (u) => select(u); window.__spd = () => { const g = live && live.g, r = g && g.userData.r; return r && { u: r.user, kmh: kmhAt(r, live.tSim), lag: nowMin() - live.tSim, m: [g.position.x / M_U, g.position.y / M_U, g.position.z / M_U], spf: SPF, sv: street.grp.visible, md: mode, fast: runners.filter((q) => kmhAt(q.userData.r) >= 110).map((q) => q.userData.r.user).slice(0, 3) }; }; }
+if (location.hash === '#ridedemo') { window.__sel = (u) => select(u); window.__spd = () => { const g = live && live.g, r = g && g.userData.r; return r && { kv: +street.kv.toFixed(2), dz: +(street.deco.position.z / M_U).toFixed(1), u: r.user, kmh: kmhAt(r, live.tSim), lag: nowMin() - live.tSim, m: [g.position.x / M_U, g.position.y / M_U, g.position.z / M_U], spf: SPF, sv: street.grp.visible, md: mode, fast: runners.filter((q) => kmhAt(q.userData.r) >= 110).map((q) => q.userData.r.user).slice(0, 3) }; }; }
 if (location.hash === '#ridedemo') window.__ride = () => { const X = [0, 1, 1.25, 1.5, 2, 2.5, 3, 3.5]; let i = 0;   // (test: every speed on the runners near the camera)
   for (const g of runners) { const r = g.userData.r; if (!r.segs) continue; const t = nowMin(), x = X[i++ % X.length]; r.segs = r.segs.filter((q) => q[1] <= t - 240).concat(x ? [x === 1 ? [t - 240, t + 600] : [t - 240, t + 600, x]] : [[t - 243, t - 242]]); g.userData.rideN = 0; }
   try { PISTA.key = ''; } catch (e) {} return RIDE_BY_KMH; };
