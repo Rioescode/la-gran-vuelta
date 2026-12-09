@@ -61,13 +61,35 @@ def fill_tank(segs, stamps, sprints=()):
 
 ENERGY_X = 1.5   # ⚡ energized (can or turbo stretch): 60 km/h instead of 40, without using hours
 REBASE_X = 45 / 40   # 🏁 bonus for passing someone: 10 min at 45 km/h (+5)
-REBASE_DAY = 3       # at most 3 of those bonuses a day per runner
+REBASE_DAY = 6       # at most 6 of those bonuses a day per runner (= 1 hour; paquete18_ideas.sql, creator 2026-12-09)
 HORA_TURBO = 20      # 🔥 hora turbo: comments made from 8 to 9 pm (Mexico City) are worth 2 hours
 HORA_TURBO_FROM = 1796349600   # 2026-12-04 02:00 UTC = Dec 3, 8 pm in Mexico City (comments before it are not touched)
 
 
 def hora_turbo(t):
     return t >= HORA_TURBO_FROM and datetime.datetime.fromtimestamp(t, datetime.timezone(datetime.timedelta(hours=-6))).hour == HORA_TURBO
+
+
+FLASH_FROM = 1797130800   # ⚡ relámpago: first prized Saturday = Dec 12 2026, 9 pm Mexico City (2026-12-13 03:00 UTC)
+FLASH_TOP, FLASH_X = 10, 2.0   # the 10 with most km in that hour win 1 hour of TURBO (80 km/h) right when it ends
+
+
+def flash_prize(allsegs, stamps, sprints, energy, now):
+    """⚡ Carrera relámpago (every Saturday 9 to 10 pm Mexico City): the top 10 by km of that hour get [end, end + 1 h] at x2.
+    Worked out again on every run from the km themselves (no state): the prize starts when the hour ends, so it never
+    changes who won. Ideas del buzón, @fer.riv.roj4s, 2026-12-09."""
+    a, won = FLASH_FROM, []
+    while a + HOUR <= now:
+        b = a + HOUR
+        rank = sorted(((km_at(sg, b) - km_at(sg, a), u) for u, sg in allsegs.items()), reverse=True)
+        top = [u for k, u in rank[:FLASH_TOP] if k > 0.05]
+        for u in top:
+            energy[u.lower()].append((b, b + HOUR, FLASH_X))
+            allsegs[u] = energize(fill_tank([], stamps[u], sprints.get(u.lower(), ())), energy.get(u.lower(), ()))
+        won.append((a, top)); a += 7 * 86400
+    if won:
+        print(f"⚡ Relámpago: {len(won)} sábados con premio · último top: {', '.join('@' + u for u in won[-1][1][:3])}…")
+    return allsegs
 
 
 def energize(segs, windows):
@@ -603,10 +625,30 @@ def shares_of(src, posts):
     return total
 
 
+SAVES_STEP = 100   # 🔖 every 100 new saves -> +1 hour in the tank of every runner (like the shares; idea de @dilan798444)
+
+
+def saves_of(src, posts):
+    """Total saves of the posts. Instagram only gives them through insights (permission instagram_manage_insights);
+    without it -> None and the rule just waits. Only tried when LGV_SAVES=1 is in the env (so a missing permission
+    costs no calls)."""
+    if not hasattr(src, "get") or load_env().get("LGV_SAVES") != "1":
+        return None
+    total = 0
+    for m in posts:
+        try:
+            r = src.get(f"{m['id']}/insights", {"metric": "saved"})
+        except SystemExit:
+            return None
+        total += sum(((d.get("values") or [{}])[0].get("value") or 0) for d in r.get("data", []))
+    return total
+
+
 def update_boosts(src, posts, now, save=True):
     st = json.load(open(BOOSTS_F, encoding="utf-8")) if BOOSTS_F.exists() else {}
     likes = sum(int(m.get("like_count") or 0) for m in posts)
     shares = shares_of(src, posts)
+    saves = saves_of(src, posts)
     base = st.setdefault("base", {})
     if "likes" not in base:
         base["likes"], base["likes_since"] = likes, iso(now)
@@ -626,6 +668,14 @@ def update_boosts(src, posts, now, save=True):
                 break
     st["goals"] = [{"ref": g["ref"], "likes": g["likes"], "hours": g["hours"], "now": max([int(m.get("like_count") or 0) for m in posts if g["tag"] in (m.get("caption") or "").lower()] or [0]),
                     "done": any(x[2] == g["ref"] for x in gifts)} for g in LIKE_GOALS]
+    if saves is not None and "saves" not in base:
+        base["saves"], base["saves_since"] = saves, iso(now)
+    svh = st.setdefault("save_hours", [])
+    if saves is not None:
+        while len(svh) < max(0, saves - base["saves"]) // SAVES_STEP:
+            svh.append(int(now))
+    if saves is not None:
+        st.update(saves=saves, saves_new=max(0, saves - base["saves"]), saves_step=SAVES_STEP)
     sh = st.setdefault("share_hours", [])
     if shares is not None:
         while len(sh) < max(0, shares - base["shares"]) // SHARES_STEP:
@@ -757,7 +807,7 @@ def standings(src, since, exclude, store, full=False):
         except SystemExit as e:
             print(f"Meta de la semana: aún no se puede ({e})")
     share_h = defaultdict(float)
-    for t in boosts.get("share_hours", []):
+    for t in boosts.get("share_hours", []) + boosts.get("save_hours", []):
         for u in per:
             first = min((x if isinstance(x, int) else x[0]) for x in stamps[u]) if stamps[u] else None
             if first is not None and first <= t:
@@ -768,6 +818,10 @@ def standings(src, since, exclude, store, full=False):
             if first is not None and first <= t:
                 stamps[u].append((int(t), int(h * HOUR))); share_h[u] += h
     allsegs = {u: energize(fill_tank([], stamps[u], sprints.get(u.lower(), ())), energy.get(u.lower(), ())) for u in per}
+    try:   # ⚡ relámpago del sábado: the top 10 win 1 hour of TURBO when it ends
+        allsegs = flash_prize(allsegs, stamps, sprints, energy, now)
+    except Exception as e:   # never let it stop the race
+        print(f"Relámpago: falló ({type(e).__name__}: {str(e)[:120]})")
     try:   # 🚌 el pelotón: correr cerca de otros te hace más rápido
         allsegs = convoy_update(allsegs, now, save=not isinstance(store, MemoryStore))
     except Exception as e:   # never let it stop the race
@@ -1078,7 +1132,7 @@ def main():
             city_shortcut(prev.get("standings", []), rows, time.time(), save=not isinstance(store, MemoryStore))
         except Exception as e:   # 🏙️ a shortcut problem never stops the race
             print(f"Atajo: falló ({type(e).__name__}: {str(e)[:120]})")
-    boosts = {k: LAST_BOOSTS.get(k) for k in ("likes", "shares", "turbos", "share_hours", "events")}
+    boosts = {k: LAST_BOOSTS.get(k) for k in ("likes", "shares", "saves", "turbos", "share_hours", "save_hours", "events")}
     if same(prev.get("standings", [])) == same(rows) and len(prev.get("posts", [])) == len(posts) and prev.get("boosts") == boosts and prev.get("kings") == kings and not new_season:
         print(f"Sin comentarios nuevos: el globo se queda como estaba ({len(rows)} corredores).")
         return

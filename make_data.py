@@ -144,9 +144,9 @@ def build(rows, source, updated=None, latest=None, latest_time=None, boosts=None
     if kings:  # 👑 rey del día: [fecha, @, km] de los últimos 60 días
         out["kings"] = [[d, u, k] for d, (u, k) in sorted(kings.items())[-60:]]
     if boosts:  # ❤️ likes / 📤 compartidos de la comunidad: turbos y horas para todos (en minutos, como los segs)
-        out["boosts"] = {k: boosts[k] for k in ("likes", "likes_new", "likes_step", "shares", "shares_new", "shares_step") if k in boosts}
+        out["boosts"] = {k: boosts[k] for k in ("likes", "likes_new", "likes_step", "shares", "shares_new", "shares_step", "saves", "saves_new", "saves_step") if k in boosts}
         out["boosts"]["turbos"] = [[int(s // 60), int(e // 60)] for s, e in TURBOS]
-        out["boosts"]["share_hours"] = [int(t // 60) for t in boosts.get("share_hours", [])]
+        out["boosts"]["share_hours"] = sorted(int(t // 60) for t in boosts.get("share_hours", []) + boosts.get("save_hours", []))   # 🔖 saves give hours the same way
         out["boosts"]["gifts"] = [[int(t // 60), h, r] for t, h, r in boosts.get("gifts", [])]   # 🎁 like goals reached
         if boosts.get("goals"):
             out["boosts"]["goals"] = boosts["goals"]

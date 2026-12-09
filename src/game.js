@@ -1601,7 +1601,7 @@ addEventListener('pointerdown', () => { if (window.__dirOn && SND.on) { SND.wake
   if (TURBO_ON && SND.on) { const first = !SND.drone.started; SND.drone.started = true; SND.wake(); if (first) SND.turbo(); SND.drone(true, 'epic'); } }, { passive: true });
 document.addEventListener('visibilitychange', () => { try { SND.drone((TURBO_ON || !!window.__dirOn) && !document.hidden); } catch (e) {} });
 document.getElementById('boost').addEventListener('click', (e) => { if (!e.target.closest('[data-goal]')) return; e.preventDefault();
-  toast('🥫 Entre todos juntamos latas: en el ⚡ TRAMO TURBO (hasta 3 al día) y agarrando las 🥫 que caen en la pista mientras ves correr a tu corredor. Si llegamos a la meta, el domingo de 6 a 8 pm TODOS corren con 🔥 TURBO.', 9000); });
+  toast('🥫 Entre todos juntamos latas: en el ⚡ TRAMO TURBO (hasta 5 al día) y agarrando las 🥫 que caen en la pista mientras ves correr a tu corredor. Si llegamos a la meta, el domingo de 6 a 8 pm TODOS corren con 🔥 TURBO.', 9000); });
 updateBoost(); setInterval(updateBoost, 15000);
 // 📡 race radar: the runner you watch in the middle, the closest 6 behind (left) and 6 ahead (right), on a distance scale
 // that squeezes far ones in (so someone 300 km away still shows up), each with their @ and how far; tap one to watch them
@@ -4351,13 +4351,13 @@ setInterval(() => { if (innerWidth < 760) layoutTop(); }, 700);
     ['#', '🏃 TU CORREDOR'], ...(mine ? [['meChip', '🏃 Ver mi corredor']] : [['_find', '🔍 Búscate']]), ['vLook', '🎨 Personalízalo'], ['H:rival', '🎯 Tu rival'], ['H:diary', '📔 Tu diario'],
     ['H:album', '📸 Álbum de viaje'], ...(mine ? [['myLink', '🔗 Mi link']] : []),
     ['#', '🎮 JUEGA Y GANA'], ['vEnergy', '⚡ Ganar energía'], ['vFlash', document.getElementById('vFlash').textContent.includes('VIVO') ? '🔴 Relámpago EN VIVO' : '⚡ Carrera relámpago'],
-    ['H:month', '🏁 Final del mes'], ['H:vote', '🗳️ Vota el evento'],
+    ['_salto', '🦔 Salta erizos (+15 min)'], ['_sprintMini', '🏃 Sprint final (+15 min)'], ['H:month', '🏁 Final del mes'], ['H:vote', '🗳️ Vota el evento'],
     ['#', '👀 LA CARRERA'], ['vLead', '🏆 Ver al líder'], ['vPack', '👥 Ver el pelotón'], ...(mine ? [['_find', '🔍 Buscar a alguien']] : []), ['H:fant', '👻 El Fantasma'],
     ['H:records', '🏆 Récords'], ['H:pais', '🌎 Países'], ['H:res', '📋 Resumen del día'], ['H:hall', '🏛️ Salón de la fama'],
     ['#', '💬 COMUNIDAD'], ['H:comm', '🤝 Comunidad'], ['H:friends', '⭐ Mis amigos'], ['H:msg', '💬 Mensaje en la pista'], ['vIdeas', '💡 Ideas'], ['H:dir', '📺 Modo directo'],
     ['#', '⚙️ AYUDA'], ['vHow', '❓ ¿Cómo funciona?'], ['_snd', (() => { try { return SND.on ? '🔊 Sonido' : '🔇 Sonido (apagado)'; } catch (e) { return '🔊 Sonido'; } })()],
     ['clean', document.body.classList.contains('clean') ? '👀 Mostrar botones' : '🙈 Ocultar botones'], ['_priv', '🔒 Privacidad']];
-  const act = (id) => { try { usoEv('menu:' + id.replace(/^H:/, '')); } catch (e) {} if (id === '_priv') return openPriv(); if (id === '_snd') return setTimeout(() => window.openSnd && window.openSnd(), 50); if (id.startsWith('H:')) return hubGo(id.slice(2));
+  const act = (id) => { try { usoEv('menu:' + id.replace(/^H:/, '')); } catch (e) {} if (id === '_priv') return openPriv(); if (id === '_salto') return saltoOpen(); if (id === '_sprintMini') return miniOpen(); if (id === '_snd') return setTimeout(() => window.openSnd && window.openSnd(), 50); if (id.startsWith('H:')) return hubGo(id.slice(2));
     if (id !== '_find') return document.getElementById(id).click();
     document.querySelector('#dock button[data-mode=space]').click(); setTimeout(() => { const q = document.getElementById('q'); q.scrollIntoView({ block: 'center' }); q.focus(); }, 300); };
   btn.onclick = (e) => { e.stopPropagation();
@@ -4743,7 +4743,7 @@ function openFlash() {
   const past = flashPast().filter(([x, y]) => y <= now).map(([x, y]) => [x, flashRank(x, y).slice(0, 3)]).filter(([, t]) => t.length);
   document.getElementById('flBody').innerHTML = `<h2>⚡ CARRERA RELÁMPAGO</h2>
     <div class="esec"><b>${on ? `🔴 EN VIVO · quedan ${Math.ceil(b - now)} min` : `⏳ Sábado ${flashDay(a)} a las 9 pm · faltan ${fmtLeft(a - now)}`}</b>
-      <p class="small">Una carrera aparte de <b>1 hora</b>: gana quien haga <b>más km de 9 a 10 pm</b> (hora de CDMX), vaya donde vaya en la vuelta grande. Llega con horas en el tanque y usa tus 🥫 latas, el 🚀 sprint o el ⚡ tramo turbo justo a esa hora.</p>
+      <p class="small">Una carrera aparte de <b>1 hora</b>: gana quien haga <b>más km de 9 a 10 pm</b> (hora de CDMX), vaya donde vaya en la vuelta grande. <b>Los 10 primeros ganan 1 hora de 🔥 TURBO a 80 km/h</b> justo al terminar. Llega con horas en el tanque y usa tus 🥫 latas, el 🚀 sprint o el ⚡ tramo turbo justo a esa hora.</p>
       ${on ? (list.length ? `<ol class="lst">${list.slice(0, 10).map(row).join('')}</ol>${mi >= 10 ? `<p class="small">Tú vas <b>#${mi + 1}</b> con ${kmTxt(list[mi][1])}</p>` : ''}` : '<p class="small">Todavía nadie suma km… ¡arranca!</p>') : ''}</div>
     ${past.length ? `<div class="esec"><b>🏆 Podios anteriores</b>${past.map(([x, t]) => `<p class="small"><b>Sábado ${flashDay(x)}</b></p><div class="pod3">${t.map((q, i) => `<span>${MEDAL[i]} @${escH(q[0])}<br><b>${kmTxt(q[1])}</b></span>`).join('')}</div>
       <button class="ebtn mini" data-fpod="${x}">📸 FOTO DEL PODIO</button>`).join('')}</div>` : ''}`;
@@ -6242,7 +6242,7 @@ async function openRace() {
   b.innerHTML = `<p class="small">45 segundos en la misma pista para todos (cambia cada día). Corres contra los <b>7 mejores de hoy</b>: salta, cambia de carril y no tropieces. Gana quien llegue más lejos. Juega las veces que quieras: cuenta tu mejor.</p>
     <p class="rTheme">${raceTheme().label}</p>
     ${rduelBanner()}<div class="circSel"><b>🏁 ELIGE TU CIRCUITO</b><div class="circRow">${CIRCS.map((c) => circCard(c)).join('')}</div></div>
-    <button class="ebtn big" id="raceGo">🏁 ¡CORRER AHORA!</button><button class="ebtn" id="raceMini">🏃 MINIJUEGO: SPRINT FINAL <small>(gánale = +15 min)</small></button><div class="rVidBest"></div>${torneoRaceLine()}${retosHtml(retosDone())}<div class="rRacha">${rachaHtml(RACHA_C)}</div>
+    <button class="ebtn big" id="raceGo">🏁 ¡CORRER AHORA!</button><button class="ebtn" id="raceMini">🏃 MINIJUEGO: SPRINT FINAL <small>(gánale = +15 min)</small></button><button class="ebtn" id="raceSalto">🦔 MINIJUEGO: SALTA ERIZOS <small>(llega a 400 m = +15 min)</small></button><div class="rVidBest"></div>${torneoRaceLine()}${retosHtml(retosDone())}<div class="rRacha">${rachaHtml(RACHA_C)}</div>
     <p class="small">⚡ Nuevos: <b>turbo</b> y <b>súper salto</b> · a los 30 s llega el 🐕‍🦺 <b>jefe del día</b></p><div class="rlist"><p class="small">Cargando la tabla…</p></div>`;
   b.querySelectorAll('[data-tor]').forEach((x) => (x.onclick = () => { box.style.display = 'none'; openComm('torneo'); }));
   bestVidGet().then((v) => { const el = b.querySelector('.rVidBest'); if (!el || !v || v.day !== raceDayKey()) return;
@@ -6252,6 +6252,7 @@ async function openRace() {
   b.querySelectorAll('[data-circ]').forEach((x) => { const c = CIRCS.find((q) => q.id === x.dataset.circ); circDraw(x.querySelector('canvas'), c);
     x.onclick = () => { if (!circOk(c)) return toast(`🔒 ${c.n}: se desbloquea con ${circReq(c)}`, 4000); try { localStorage.setItem('lgv_circ', c.id); } catch (e) {} b.querySelectorAll('[data-circ]').forEach((y) => y.classList.toggle('on', y === x)); }; });
   b.querySelector('#raceMini').onclick = () => { box.style.display = 'none'; miniOpen(); };
+  b.querySelector('#raceSalto').onclick = () => { box.style.display = 'none'; saltoOpen(); };
   b.querySelector('#raceGo').onclick = () => { const r = me && RUN.find((x) => x.user === me);
     if (!r) return toast(me ? 'Tu corredor aún no aparece: comenta en el último video' : '🔎 Búscate arriba y verifica tu @ para competir', 4500);
     box.style.display = 'none'; runTramo(r, 'race', 0); };
@@ -6674,6 +6675,10 @@ if (location.hash === '#commdemo') window.__comm = { open: openComm, hitos, conv
 // 🆕 NOVEDADES (creator, 2026-12-04): every update gets a red dot with a number on ☰, and the updated options are marked in the
 // menu until you open them. To announce a new one, add a line at the top of NEWS with a new k (id = the menu option it opens).
 var NEWS = [
+  { k: 'salto1', id: '_salto', t: '🦔 Nuevo minijuego: SALTA ERIZOS', d: 'Salta erizos, conos y charcos. Llega a 400 m = +15 min (idea de @luisferng1)' },
+  { k: 'tramo5', id: null, t: '⚡ 5 tramos turbo al día', d: 'Antes eran 3 (idea de @fer.riv.roj4s)' },
+  { k: 'rebase6', id: null, t: '🏁 Premio por rebasar', d: 'Cada rebase = 10 min a +5 km/h, hasta 6 al día (idea de @itzae_013)' },
+  { k: 'flash10', id: 'vFlash', t: '⚡ Relámpago con premio', d: 'Los 10 primeros del sábado ganan 1 hora de TURBO a 80 km/h (idea de @fer.riv.roj4s)' },
   { k: 'comm1', id: 'H:comm', t: '🤝 Comunidad', d: 'Pelotones más rápidos, equipos de 5, muro de cada ciudad y rescates' },
   { k: 'look2', id: 'vLook', t: '🎨 Personalízalo', d: '8 cabezas, ropa, tenis y 7 mascotas nuevas para desbloquear' },
   { k: 'fast1', id: null, t: '🚀 Más fluido', d: 'El juego ya no se traba tanto en el celular' }];
@@ -6961,13 +6966,19 @@ async function raceDuelShare(m) { const url = `https://lagranvuelta.com/?carrera
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('⚔️ Link copiado: mándaselo a tu amigo', 3500); } catch (e) { toast(url, 6000); } }
 // 🏅 INSIGNIAS: they show on your card for everybody (lgv_badges / lgv_badge_add)
 const BADGE_INFO = { idea: ['💡', 'Creador de ideas'], torneo: ['🏆', 'Torneo del Puente'], jefe: ['🐕‍🦺', 'Venció al jefe'], racha7: ['🔥', 'Racha de 7 días'], duelo: ['⚔️', 'Ganó un duelo'],
-  circuitos: ['🏁', 'Todos los circuitos'], rebase50: ['🏃', '50 rebases'], mini: ['⚡', 'Rayo del sprint (menos de 11.5 s)'] };
+  circuitos: ['🏁', 'Todos los circuitos'], rebase50: ['🏃', '50 rebases'], mini: ['⚡', 'Rayo del sprint (menos de 11.5 s)'],
+  bug: ['🐛', 'Cazador de bugs (encontró un error del juego)'], salto: ['🦔', 'Saltador de erizos (1.000 m)'] };
 var BADGES = {};
-async function loadBadges() { if (!ONLINE) return; try { const j = await rpc('lgv_badges', {}, true); if (j && typeof j === 'object' && !Array.isArray(j)) BADGES = j; } catch (e) {} }
+async function loadBadges() { if (!ONLINE) return; try { const j = await rpc('lgv_badges', {}, true); if (j && typeof j === 'object' && !Array.isArray(j)) BADGES = j; } catch (e) {} badgeNews(); }
+// 🏅 a badge given by the server (🐛 bug hunter, 💡 idea hecha…): tell its owner once, on this phone
+function badgeNews() { if (!me || !token) return; const mine = (BADGES[me.toLowerCase()] || []).filter((k) => BADGE_INFO[k]); let seen = null;
+  try { seen = JSON.parse(localStorage.getItem('lgv_bseen') || 'null'); } catch (e) {}
+  if (seen) for (const k of mine.filter((k) => !seen.includes(k) && ['bug', 'idea', 'torneo'].includes(k))) toast(`🏅 ¡Ganaste la insignia ${BADGE_INFO[k][0]} ${BADGE_INFO[k][1]}! Sale en tu ficha para que todos la vean`, 7000);
+  try { localStorage.setItem('lgv_bseen', JSON.stringify(mine)); } catch (e) {} }
 setTimeout(loadBadges, 4000); setInterval(loadBadges, 600000);
 async function badgeCheck() { if (!token || !me) return; const P = progGet(), mine = BADGES[me.toLowerCase()] || [], want = [];
   if ((P.jefe || 0) >= 1) want.push('jefe'); if (circRacha() >= 7) want.push('racha7'); if ((P.duel || 0) >= 1) want.push('duelo');
-  if (circUnlocked().length === CIRCS.length) want.push('circuitos'); if ((P.reb || 0) >= 50) want.push('rebase50'); if (P.sprintBest && P.sprintBest < 11.5) want.push('mini');
+  if (circUnlocked().length === CIRCS.length) want.push('circuitos'); if ((P.reb || 0) >= 50) want.push('rebase50'); if (P.sprintBest && P.sprintBest < 11.5) want.push('mini'); if ((P.saltoBest || 0) >= 1000) want.push('salto');
   for (const k of want.filter((k) => !mine.includes(k))) { try { await rpc('lgv_badge_add', { p_token: token, p_code: k }, true); (BADGES[me.toLowerCase()] = BADGES[me.toLowerCase()] || []).push(k); toast(`🏅 ¡Nueva insignia: ${BADGE_INFO[k][0]} ${BADGE_INFO[k][1]}! Sale en tu ficha`, 5000); } catch (e) {} } }
 // 🏃 MINIJUEGO «SPRINT FINAL» (creator, 2026-12-07: replaces «atrapa latas», «no me gusta»): the last 100 m against a real runner of
 // the race. Tap left and right in turn as fast as you can (the same side twice = you lose speed). Win = the day's reto (+15 min, once a day)
@@ -7056,6 +7067,112 @@ function miniOpen() {
   if (location.hash === '#tramodemo' || location.hash === '#commdemo') { window.__mini = S; window.__tap = tap; }
 }
 if (location.hash === '#tramodemo' || location.hash === '#commdemo') { window.__miniOpen = miniOpen; window.__prog = (P) => progSet(P); }
+
+// 🦔 MINIJUEGO «SALTA ERIZOS» (idea más votada del buzón, @luisferng1, 2026-12-09: «uno tipo saltar obstáculos… puedes poner erizos»).
+// Our own endless jumper: your runner runs on its own and goes faster and faster; tap (or space) to jump, tap again in the air
+// for a double jump. Erizos, conos, vallas and charcos; ⚡ cans in the air are +25 m. Reach SALTO_META m = reto 'salto' (+15 min, once a day).
+const SALTO_META = 400;
+function saltoOpen() {
+  let box = document.getElementById('salto');
+  if (!box) { box = document.createElement('div'); box.id = 'salto'; box.innerHTML = '<canvas></canvas><div class="mTop"><b class="mS">📏 0 m</b><b class="mT">🏆 0 m</b><button class="mX">✕</button></div><div class="mEnd"></div>'; document.body.appendChild(box); }
+  const cv = box.querySelector('canvas'), x = cv.getContext('2d'), end = box.querySelector('.mEnd'); box.style.display = 'block'; end.style.display = 'none';
+  const dpr = Math.min(2, devicePixelRatio), W = cv.width = Math.round(innerWidth * dpr), H = cv.height = Math.round(innerHeight * dpr);
+  const tall = H > W * 1.2, ppm = tall ? W / 10.5 : Math.min(W / 13, H / 9), X0 = W * (tall ? 0.13 : 0.16), GY = H * (tall ? 0.6 : 0.68), VMAX = Math.min(21, ((W - X0) / ppm) / 0.75), P0 = progGet(), best0 = P0.saltoBest || 0;   // VMAX: never faster than 0.75 s of road in view (portrait phones)
+  const S = { t: -2.2, d: 0, v: 8, y: 0, vy: 0, jumps: 0, obs: [], cans: [], next: 18, bonus: 0, on: true, dead: false, ph: 0, flash: 0, pops: [], shake: 0, deadT: 0 };
+  let lastF = performance.now(), raf = 0;
+  const KINDS = [{ k: 'erizo', w: 1.0, h: 0.7 }, { k: 'cono', w: 0.6, h: 0.9 }, { k: 'valla', w: 0.35, h: 1.25 }, { k: 'charco', w: 1.9, h: 0.08 }, { k: 'erizo2', w: 2.0, h: 0.7 }];
+  const jump = () => { if (S.dead) return; if (S.t < 0) return;
+    if (S.y <= 0.001) { S.vy = 11.2; S.jumps = 1; try { SND.hop(); } catch (e) {} }
+    else if (S.jumps === 1) { S.vy = 9.5; S.jumps = 2; try { SND.swish(); } catch (e) {} } };
+  cv.onpointerdown = (e) => { e.preventDefault(); jump(); };
+  const key = (e) => { if (e.repeat) return; if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); jump(); } }; addEventListener('keydown', key);
+  const stop = () => { S.on = false; cancelAnimationFrame(raf); removeEventListener('keydown', key); box.style.display = 'none'; };
+  box.querySelector('.mX').onclick = stop;
+  const score = () => Math.floor(S.d + S.bonus);
+  const finish = async () => { S.on = false; removeEventListener('keydown', key); const m = score(), P = progGet(), rec = P.saltoBest > 0 && m > P.saltoBest;
+    if (m > (P.saltoBest || 0)) P.saltoBest = m; P.saltos = (P.saltos || 0) + 1; progSet(P); const won = m >= SALTO_META;
+    end.style.display = 'grid'; end.innerHTML = `<div class="te"><div class="tt">${rec ? '🏆 ¡NUEVO RÉCORD!' : won ? '🦔 ¡BIEN SALTADO!' : '💥 ¡AUCH!'}</div><div class="tb">${fmt(m)} m</div>
+      <p>Tu récord: <b>${fmt(P.saltoBest || m)} m</b></p>
+      <p class="ts">${won ? '✅ ¡Llegaste a ' + SALTO_META + ' m! +15 min (una vez al día)' : 'Llega a <b>' + SALTO_META + ' m</b> para ganar +15 min. Toca para saltar y otra vez en el aire = doble salto'}</p>
+      <button class="ebtn big mAgain">🔁 OTRA VEZ</button><button class="ebtn mBack">VOLVER</button></div>`;
+    end.querySelector('.mAgain').onclick = () => { stop(); saltoOpen(); }; end.querySelector('.mBack').onclick = stop;
+    try { usoEv('salto:' + (won ? 'meta' : 'fin')); } catch (e) {}
+    if (won && token && !retosDone().includes('salto')) { try { const j = await rpc('lgv_reto_claim', { p_token: token, p_k: 'salto' }, true);
+      if (j && j.ok) { const d = retosDone(); d.push('salto'); retosMark(d); toast('✅ ¡Reto de SALTA ERIZOS! +15 min (llegan en unos minutos)', 4500); }
+      else if (j && j.error) toast('🦔 ' + j.error, 4000); } catch (e) {} }
+    else if (won && !token) toast('🔎 Verifica tu @ para cobrar los +15 min', 4000);
+    badgeCheck(); };
+  const txt = (t, X, Y, size, col, lw) => { x.font = `900 ${Math.round(size)}px "Arial Black", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.lineWidth = lw || size * 0.22; x.strokeStyle = '#1A0A10'; x.strokeText(t, X, Y, W * 0.94); x.fillStyle = col || '#fff'; x.fillText(t, X, Y, W * 0.94); };
+  const ink = '#1A0A10';
+  const drawRunner = (X, Y, s, ph, air) => {   // side view, to the right (s = 1 m in px)
+    const a = air ? 0.7 : Math.sin(ph) * 0.9, b = air ? -0.5 : -a;
+    const limb = (ox, oy, ang, len, w, col) => { for (const [lw, c] of [[w + s * 0.07, ink], [w, col]]) { x.lineWidth = lw; x.strokeStyle = c; x.lineCap = 'round'; x.beginPath(); x.moveTo(X + ox, Y + oy); x.lineTo(X + ox + Math.sin(ang) * len, Y + oy + Math.cos(ang) * len); x.stroke(); } };
+    limb(0, -s * 0.8, b, s * 0.8, s * 0.2, '#2B2B3A'); limb(0, -s * 0.8, a, s * 0.8, s * 0.2, '#3A3A4E');
+    x.fillStyle = ink; x.beginPath(); x.ellipse(X + s * 0.05, Y - s * 1.2, s * 0.33, s * 0.5, 0.15, 0, 7); x.fill();
+    x.fillStyle = '#F2741E'; x.beginPath(); x.ellipse(X + s * 0.05, Y - s * 1.2, s * 0.27, s * 0.44, 0.15, 0, 7); x.fill();
+    limb(s * 0.06, -s * 1.45, (air ? -2.4 : a * 0.9 + 0.2), s * 0.5, s * 0.15, '#F0C29A');
+    x.fillStyle = ink; x.beginPath(); x.arc(X + s * 0.15, Y - s * 1.9, s * 0.3, 0, 7); x.fill(); x.fillStyle = '#F0C29A'; x.beginPath(); x.arc(X + s * 0.15, Y - s * 1.9, s * 0.24, 0, 7); x.fill();
+    x.fillStyle = ink; x.beginPath(); x.arc(X + s * 0.27, Y - s * 1.94, s * 0.045, 0, 7); x.fill(); };
+  const drawObs = (o, X) => { const s = ppm, w = o.w * s, h = o.h * s;
+    if (o.k === 'erizo' || o.k === 'erizo2') { const n = o.k === 'erizo2' ? 2 : 1; for (let i = 0; i < n; i++) { const cx = X + (i + 0.5) * (w / n), r = (w / n) * 0.5;
+        x.fillStyle = ink; for (let j = 0; j <= 8; j++) { const an = Math.PI + (j / 8) * Math.PI; x.beginPath(); x.moveTo(cx + Math.cos(an) * r * 0.6, GY + Math.sin(an) * r * 0.6);
+          x.lineTo(cx + Math.cos(an) * r * 1.25, GY + Math.sin(an) * h * 1.15); x.lineTo(cx + Math.cos(an + 0.2) * r * 0.6, GY + Math.sin(an + 0.2) * r * 0.6); x.fill(); }
+        x.beginPath(); x.ellipse(cx, GY, r, h * 0.85, 0, Math.PI, 0); x.fill(); x.fillStyle = '#8A5A3A'; x.beginPath(); x.ellipse(cx, GY, r * 0.86, h * 0.72, 0, Math.PI, 0); x.fill();
+        x.fillStyle = '#E8C49A'; x.beginPath(); x.ellipse(cx - r * 0.75, GY - h * 0.22, r * 0.3, h * 0.25, 0, 0, 7); x.fill();
+        x.fillStyle = ink; x.beginPath(); x.arc(cx - r * 0.78, GY - h * 0.3, s * 0.04, 0, 7); x.fill(); x.beginPath(); x.arc(cx - r * 1.02, GY - h * 0.2, s * 0.05, 0, 7); x.fill(); } }
+    else if (o.k === 'cono') { x.fillStyle = ink; x.beginPath(); x.moveTo(X - s * 0.06, GY); x.lineTo(X + w / 2, GY - h - s * 0.06); x.lineTo(X + w + s * 0.06, GY); x.fill();
+      x.fillStyle = '#FF8A1F'; x.beginPath(); x.moveTo(X, GY - s * 0.03); x.lineTo(X + w / 2, GY - h); x.lineTo(X + w, GY - s * 0.03); x.fill();
+      x.fillStyle = '#fff'; x.fillRect(X + w * 0.28, GY - h * 0.5, w * 0.44, h * 0.12); }
+    else if (o.k === 'valla') { x.fillStyle = ink; x.fillRect(X - s * 0.05, GY - h - s * 0.05, w + s * 0.1, s * 0.3); x.fillRect(X, GY - h, s * 0.08, h); x.fillRect(X + w - s * 0.08, GY - h, s * 0.08, h);
+      for (let i = 0; i < 3; i++) { x.fillStyle = i % 2 ? '#fff' : '#FF5A5A'; x.fillRect(X + (i * w) / 3, GY - h, w / 3, s * 0.2); } }
+    else { x.fillStyle = ink; x.beginPath(); x.ellipse(X + w / 2, GY + s * 0.02, w / 2 + s * 0.05, s * 0.16, 0, 0, 7); x.fill();
+      x.fillStyle = '#4FA3EC'; x.beginPath(); x.ellipse(X + w / 2, GY + s * 0.02, w / 2, s * 0.11, 0, 0, 7); x.fill(); x.fillStyle = '#BFE3FF'; x.fillRect(X + w * 0.3, GY - s * 0.02, w * 0.2, s * 0.03); } };
+  const spawn = () => { const sp = Math.min(1, S.d / 900), pool = S.d < 120 ? KINDS.slice(0, 2) : S.d < 300 ? KINDS.slice(0, 4) : KINDS;
+    const o = Object.assign({}, pool[Math.floor(Math.random() * pool.length)]); o.m = S.next; S.obs.push(o);
+    if (Math.random() < 0.35) S.cans.push({ m: o.m + o.w / 2, y: 2.3 + Math.random() * 0.8, got: false });
+    S.next += Math.max(6.5, S.v * (1.05 - sp * 0.3)) + Math.random() * S.v * 0.9; };
+  const loop = (now) => { if (!S.on) return; const dt = Math.min(0.04, (now - lastF) / 1000); lastF = now; S.t += dt;
+    if (S.t > 0 && !S.dead) {
+      S.v = Math.min(VMAX, 8 + S.d * 0.012); S.d += S.v * dt; S.ph += S.v * dt * 1.6;
+      S.vy -= 32 * dt; S.y = Math.max(0, S.y + S.vy * dt); if (S.y === 0) { S.vy = 0; S.jumps = 0; }
+      while (S.next < S.d + 16) spawn();
+      S.obs = S.obs.filter((o) => o.m + o.w > S.d - 4); S.cans = S.cans.filter((c) => c.m > S.d - 4);
+      for (const o of S.obs) { const hitX = o.m < S.d + 0.28 && o.m + o.w > S.d - 0.25, hitY = o.k === 'charco' ? S.y < 0.05 : S.y < o.h * 0.85;
+        if (hitX && hitY && o.k === 'charco' && o.m + 0.25 < S.d && o.m + o.w - 0.25 > S.d || hitX && hitY && o.k !== 'charco') {
+          S.dead = true; S.deadT = S.t; S.shake = 0.35; try { o.k === 'charco' ? SND.water() : SND.hit(); } catch (e) {} if (navigator.vibrate) navigator.vibrate(80); break; } }
+      for (const c of S.cans) if (!c.got && Math.abs(c.m - S.d) < 0.5 && Math.abs(S.y + 1.1 - c.y) < 0.9) { c.got = true; S.bonus += 25; S.pops.push({ t: 0.9, txt: '⚡ +25 m' }); try { SND.bling(); } catch (e) {} } }
+    if (S.dead && S.t - S.deadT > 0.9) return finish();
+    // 🎨 sky, hills, the road
+    const g = x.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, '#3E8FE0'); g.addColorStop(1, '#D6EEFF'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const sh = S.shake > 0 ? (Math.random() - 0.5) * 14 * dpr : 0; S.shake = Math.max(0, S.shake - dt); x.save(); x.translate(sh, 0);
+    x.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 5; i++) { const cx = ((i * W * 0.31 - S.d * ppm * 0.08) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * 0.2, cy = H * (0.12 + (i % 3) * 0.07);
+      x.beginPath(); x.arc(cx, cy, W * 0.05, 0, 7); x.arc(cx + W * 0.05, cy - W * 0.02, W * 0.06, 0, 7); x.arc(cx + W * 0.11, cy, W * 0.045, 0, 7); x.fill(); }
+    for (const [k, col, hh] of [[0.25, '#7FBF6A', 0.16], [0.5, '#5FA84E', 0.1]]) { x.fillStyle = col; x.beginPath(); x.moveTo(0, GY);
+      for (let i = 0; i <= 24; i++) { const xx = (i / 24) * W, wv = (xx + S.d * ppm * k) / (W * 0.35); x.lineTo(xx, GY - H * hh * (0.6 + 0.4 * Math.sin(wv) * Math.sin(wv * 0.37 + 1))); }
+      x.lineTo(W, GY); x.fill(); }
+    x.fillStyle = '#86C95A'; x.fillRect(0, GY, W, H - GY); x.fillStyle = '#C9A26B'; x.fillRect(0, GY, W, H * 0.07); x.fillStyle = ink; x.fillRect(0, GY - dpr, W, dpr * 3);
+    x.fillStyle = 'rgba(26,10,16,.18)'; for (let m = Math.floor(S.d - 3); m < S.d + 12; m++) { const X = X0 + (m - S.d) * ppm; x.fillRect(X, GY + H * 0.03, ppm * 0.4, dpr * 3); }
+    for (let m = Math.ceil((S.d - 3) / 100) * 100; m < S.d + 12; m += 100) if (m > 0) { const X = X0 + (m - S.d) * ppm; x.fillStyle = '#fff'; x.fillRect(X - dpr * 2, GY - ppm * 1.8, dpr * 4, ppm * 1.8); txt(`${m} m`, X, GY - ppm * 2, ppm * 0.32, m === SALTO_META ? '#FFD23F' : '#fff'); }
+    if (best0 > 0) { const X = X0 + (best0 - S.bonus - S.d) * ppm; if (X > -20 && X < W + 20) { x.fillStyle = '#FFD23F'; x.fillRect(X - dpr * 2, GY - ppm * 2.6, dpr * 4, ppm * 2.6); txt('🏆 RÉCORD', X, GY - ppm * 2.85, ppm * 0.28, '#FFD23F'); } }
+    for (const o of S.obs) { const X = X0 + (o.m - S.d) * ppm; if (X < W + ppm * 2 && X + o.w * ppm > -ppm) drawObs(o, X); }
+    for (const c of S.cans) if (!c.got) { const X = X0 + (c.m - S.d) * ppm, Y = GY - c.y * ppm + Math.sin(now / 200 + c.m) * ppm * 0.08; txt('⚡', X, Y, ppm * 0.75, '#FFD23F', ppm * 0.1); }
+    x.fillStyle = 'rgba(26,10,16,.25)'; x.beginPath(); x.ellipse(X0, GY + dpr * 2, ppm * 0.4 * (1 - Math.min(0.6, S.y / 4)), ppm * 0.08, 0, 0, 7); x.fill();
+    x.save(); if (S.dead) { x.translate(X0, GY - S.y * ppm); x.rotate(-0.5); x.translate(-X0, -(GY - S.y * ppm)); }
+    drawRunner(X0, GY - S.y * ppm, ppm, S.ph, S.y > 0.05); x.restore(); x.restore();
+    if (S.v > 13 && !S.dead) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = dpr * 2; for (let i = 0; i < 6; i++) { const yy = GY - ppm * (0.3 + ((i * 0.71) % 2.2)), xx = ((i * 211 - now * 1.6) % W + W) % W; x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx + W * 0.08, yy); x.stroke(); } }
+    S.pops = S.pops.filter((p) => (p.t -= dt) > 0); for (const p of S.pops) txt(p.txt, X0 + ppm, GY - ppm * (2.6 + (0.9 - p.t) * 1.5), ppm * 0.4, '#FFD23F');
+    txt(`${(S.v * 3.6).toFixed(0)} km/h`, W / 2, H * 0.15, Math.min(H * 0.034, W * 0.07), S.v > 15 ? '#FFD23F' : '#fff');
+    if (S.t < 0) { const n = Math.ceil(-S.t / 0.75); txt(n > 0 ? String(n) : '', W / 2, H * 0.3, H * 0.1, '#FFD23F');
+      txt('🦔 SALTA ERIZOS', W / 2, H * 0.8, Math.min(H * 0.04, W * 0.08), '#fff'); txt('Toca para saltar · otra vez en el aire = doble salto', W / 2, H * 0.86, Math.min(H * 0.024, W * 0.042), '#FFD23F');
+      txt(`Llega a ${SALTO_META} m = +15 min`, W / 2, H * 0.91, Math.min(H * 0.024, W * 0.042), '#fff'); }
+    else if (S.t < 0.6) txt('¡YA!', W / 2, H * 0.3, H * 0.1, '#7CFF6A');
+    box.querySelector('.mS').textContent = `📏 ${fmt(score())} m`; box.querySelector('.mT').textContent = `🏆 ${fmt(Math.max(best0, score()))} m`;
+    raf = requestAnimationFrame(loop); };
+  raf = requestAnimationFrame(loop);
+  if (location.hash === '#saltodemo') window.__salto = S;
+}
+if (location.hash === '#saltodemo') setTimeout(saltoOpen, 2500);
 
 // ↰↱ the curve sign under the circuit map (it doesn't cover the middle of the screen)
 function circSign(t, col) { let el = document.getElementById('tramoSign'); if (!el) { el = document.createElement('div'); el.id = 'tramoSign'; document.getElementById('tramo').appendChild(el); }
