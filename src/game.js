@@ -4135,7 +4135,9 @@ function openVerify(claim) {
 async function startVerify(user) {
   user = (user || '').trim().replace(/^@+/, '').toLowerCase(); if (!user) return;
   $('vuser').textContent = user; $('vcode').textContent = 'GV-····'; $('verify').style.display = 'grid'; vstate('Creando tu código…');
-  try { const c = await rpc('start_claim', { p_username: user });
+  try { const old = JSON.parse(localStorage.getItem('lgv_claim') || 'null');   // this browser's own pending code (the server no longer hands it to anyone else)
+    if (old && old.user === user && Date.now() - (old.t || 0) < 100 * 60e3) { openVerify(old); return; }
+    const c = await rpc('start_claim', { p_username: user });
     const claim = { id: c.claim_id, code: c.claim_code, user: c.claim_user, t: Date.now() };
     localStorage.setItem('lgv_claim', JSON.stringify(claim)); openVerify(claim);
   } catch (e) { vstate('⚠️ ' + e.message, 'bad'); }
@@ -4215,9 +4217,22 @@ showMe();
 let token = localStorage.getItem('lgv_token');
 // 🔗 personal link (lagranvuelta.com/?k=…&u=…): opening it on another phone or browser enters already verified
 { const qs = new URLSearchParams(location.search), k = qs.get('k'), u = (qs.get('u') || '').toLowerCase().replace(/^@+/, '');
-  if (k && /^[0-9a-f-]{36}$/i.test(k) && /^[a-z0-9._]{1,30}$/.test(u)) {
-    token = k; me = u; try { localStorage.setItem('lgv_token', k); localStorage.setItem('lgv_me', u); } catch (e) {}
-    showMe(); history.replaceState(null, '', location.pathname); window.LGV_GO = u; setTimeout(() => toast(`✅ Entraste como @${u}`, 4000), 3000); } }
+  // 🔒 the @ in the link is never trusted: the server says whose key it is (changing u= no longer lets anyone in as someone else)
+  if (k || qs.get('u')) history.replaceState(null, '', location.pathname);
+  window.__lgvLink = !!k;
+  if (k && /^[0-9a-f-]{36}$/i.test(k) && ONLINE) {
+    rpc('claim_status', { p_id: k }).then((t) => {
+      const who = t && t.claim_status === 'verified' ? String(t.claim_user || '').toLowerCase() : '';
+      if (!who) { toast('🔒 Ese link no es válido o ya caducó. Verifica tu @ otra vez', 5000); return; }
+      token = k; me = who; try { localStorage.setItem('lgv_token', k); localStorage.setItem('lgv_me', who); } catch (e) {}
+      showMe(); window.LGV_GO = who; if (who !== u) console.warn('link: @ ignored');
+      setTimeout(() => { if (RUN.some((r) => r.user === who)) select(who); toast(`✅ Entraste como @${who}`, 4000); }, 1500);
+      loadEnergy(); }).catch(() => toast('🔒 No pude comprobar tu link, inténtalo en un momento', 4000)); } }
+// 🔒 the @ saved in this browser must match its key too (an edited lgv_me is put back to the real one, or dropped)
+if (ONLINE && token && !window.__lgvLink && /^[0-9a-f-]{36}$/i.test(token)) rpc('claim_status', { p_id: token }).then((t) => {
+  const who = t && t.claim_status === 'verified' ? String(t.claim_user || '').toLowerCase() : '';
+  if (!who) { token = null; try { localStorage.removeItem('lgv_token'); } catch (e) {} return; }
+  if (who !== (me || '').toLowerCase()) { me = who; try { localStorage.setItem('lgv_me', who); } catch (e) {} showMe(); } }).catch(() => {});
 function copyMyLink() {
   if (!token || !me) return toast('🔒 Primero verifica tu @', 3000);
   const link = `https://lagranvuelta.com/?k=${token}&u=${encodeURIComponent(me)}`;
