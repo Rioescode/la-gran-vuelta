@@ -3029,8 +3029,8 @@ function tramoWorld(r, special, TT, force) {
   T.sc.fog.color.set(night ? 0x5A5F9A : wet ? 0xB4BFCC : 0xD6EEFF); T.sc.fog.near = wet ? 40 : 70;
   // far hills (fixed): a soft horizon in the colour of the land
   const hc = new THREE.Color(ground).multiplyScalar(0.82).getHex(); let n = 0;
-  if (!sea) for (let i = 0; i < 30; i++) { const sx = i % 2 ? 1 : -1, Wd = 40 + hash('h' + i, 1) * 90; t3Put(T.P.hills, n++, sx * (70 + hash('h' + i, 2) * 160), -Wd * 0.05, -120 - hash('h' + i, 3) * 420, Wd, Wd * (0.14 + hash('h' + i, 4) * 0.2), Wd * 0.8, hc); }
-  if (sea) for (let i = 0; i < 9; i++) { const sx = i % 2 ? 1 : -1, Wd = 25 + hash('i' + i, 1) * 50; t3Put(T.P.hills, n++, sx * (60 + hash('i' + i, 2) * 140), -3.2 - Wd * 0.04, -110 - hash('i' + i, 3) * 380, Wd, Wd * 0.12, Wd * 0.7, i % 3 ? 0xF2D59A : 0x5DAE5A); }   // 🏝️ islands on the horizon
+  if (!sea) for (let i = 0; i < 30; i++) { const sx = i % 2 ? 1 : -1, Wd = 40 + hash('h' + i, 1) * 90; t3Put(T.P.hills, n++, sx * (Wd + 22 + hash('h' + i, 2) * 160), -Wd * 0.05, -120 - hash('h' + i, 3) * 420, Wd, Wd * (0.14 + hash('h' + i, 4) * 0.2), Wd * 0.8, hc); }
+  if (sea) for (let i = 0; i < 9; i++) { const sx = i % 2 ? 1 : -1, Wd = 25 + hash('i' + i, 1) * 50; t3Put(T.P.hills, n++, sx * (Wd + 18 + hash('i' + i, 2) * 140), -3.2 - Wd * 0.04, -110 - hash('i' + i, 3) * 380, Wd, Wd * 0.12, Wd * 0.7, i % 3 ? 0xF2D59A : 0x5DAE5A); }   // 🏝️ islands on the horizon
   T.P.hills.count = n; T.P.hills.instanceMatrix.needsUpdate = true; if (T.P.hills.instanceColor) T.P.hills.instanceColor.needsUpdate = true;
   // your runner: the same 3D character as in the race (outfit, number, hair), turned to run away from the camera
   if (T.runner) T.sc.remove(T.runner);
