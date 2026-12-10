@@ -6392,11 +6392,6 @@ var crewOf = (u) => { const k = String(u).toLowerCase(); for (const [code, c] of
 function commLine(r) {
   if (typeof convoys !== 'function' || typeof crewOf !== 'function') return '';   // (the card can open before this part of the page has loaded)
   let s = '';
-  const g = convoys().get(r.user);
-  if (g) { const lead = g[g.length - 1]; s += `<br><small>🚌 <b>Pelotón de ${g.length}</b> (lo encabeza @${escH(lead.user)}): todos van <b>+${Math.min(CONV_MAX, CONV_PLUS * (g.length - 1))} km/h</b></small>`; }
-  else if (isRunning(r)) { const n = nowMin(), k = kmAbs(r, n); let best = null;
-    for (const x of RUN) { if (x === r || x.fant || x.noche || !isRunning(x)) continue; const d = Math.abs(kmAbs(x, n) - k); if (d < 8 && (!best || d < best[0])) best = [d, x]; }
-    if (best) s += `<br><small>🚌 @${escH(best[1].user)} corre a ${kmTxt(best[0])}: a menos de 2 km forman un pelotón y van +5 km/h</small>`; }
   const c = crewOf(r.user); if (c) s += `<br><small>🤝 Equipo <b style="color:${escH(c.color)}">${escH(c.name)}</b> · ${(c.members || []).length}/5</small>`;
   { const bg = (BADGES[r.user.toLowerCase()] || []).filter((k) => BADGE_INFO[k]); if (bg.length) s += `<br><small>🏅 ${bg.map((k) => `<span title="${BADGE_INFO[k][1]}">${BADGE_INFO[k][0]}</span>`).join(' ')} <i style="opacity:.7">${bg.length === 1 ? BADGE_INFO[bg[0]][1] : bg.length + ' insignias'}</i></small>`; }
   if (me && token && r.user !== me && !isRunning(r) && !r.fant && !r.noche) s += `<br><button class="ebtn" data-rescue="${escH(r.user)}" style="margin-top:6px;width:100%;font-size:12px">🛟 RESCATAR · regálale 1 hora (gratis, 1 al día)</button>`;
@@ -6565,7 +6560,7 @@ const lastPlaceOf = (km) => { const k = km % LAP; let p = null; for (const q of 
 const nextPlaceOf = (km) => { const k = km % LAP; return PLACES.find((q) => q[0] > k) || PLACES[0]; };
 async function openComm(tab = 'hito') {
   const r = me && RUN.find((x) => x.user === me), H = hitos(), cur = H[H.length - 1];
-  const tabs = [['hito', '🧱 Meta'], ['ideas', '💡 Ideas'], ['torneo', '🏆 Torneo'], ['crew', '🤝 Equipo'], ['muro', '💬 Muro'], ['pelo', '🚌 Pelotones'], ['resc', '🛟 Rescates']];
+  const tabs = [['hito', '🧱 Meta'], ['ideas', '💡 Ideas'], ['torneo', '🏆 Torneo'], ['crew', '🤝 Equipo'], ['muro', '💬 Muro'], ['resc', '🛟 Rescates']];
   const head = `<div class="ctabs">${tabs.map(([k, t]) => `<button data-ct="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   let html = '';
   if (tab === 'hito') {
@@ -6603,12 +6598,6 @@ async function openComm(tab = 'hito') {
       ${last && me && token ? `<p class="p6big">✍️ Deja tu mensaje en ${placeTxt(last[1])}</p><p class="small">Lo leen todos los que vienen detrás de ti. Máx. 80 letras, sin links.</p>
         <div class="p6add"><input id="wallT" maxlength="80" placeholder="¡Ánimo, ya casi llegan!"><button class="ebtn" id="wallGo">✍️ DEJAR</button></div>` : '<p class="small">🔎 Verifica tu @ para dejar mensajes en las ciudades por las que pasas.</p>'}`;
     commPanel('🤝 COMUNIDAD', head + html).dataset.place = last ? last[1] : '';
-  }
-  if (tab === 'pelo') {
-    const seen = new Set(), gs = []; for (const g of convoys().values()) if (!seen.has(g)) { seen.add(g); gs.push(g); }
-    gs.sort((p, q) => q.length - p.length);
-    html = `<p class="small">Si corres a <b>menos de 2 km</b> de otros que también corren, todo el grupo va más rápido: <b>+5 km/h por cada uno</b> (hasta +20, o sea 60 km/h). Los que caminan no cuentan: ¡avísales que comenten!</p>`
-      + (gs.length ? gs.slice(0, 12).map((g) => { const lead = g[g.length - 1], mine = g.some((x) => x.user === me); return `<button class="p6row ${mine ? 'me' : ''}" data-u="${escH(lead.user)}"><i>🚌</i><span>Pelotón de @${escH(lead.user)}<small>${g.length} corredores · cerca de ${placeTxt(placeAt(kmNow(lead)))}</small></span><b>+${Math.min(CONV_MAX, CONV_PLUS * (g.length - 1))}</b></button>`; }).join('') : '<p class="p6big">Ahora no hay pelotones. ¡Junta a tus amigos!</p>');
   }
   if (tab === 'ideas') html = '<p class="small">💡 Propón cosas para el juego y <b>vota las de los demás</b> (toca ▲). La más votada se hace. Tocar otra vez quita tu voto.</p><div class="cideas"><div class="ciform"></div><div class="cilist"><p class="small">Cargando ideas…</p></div></div>';
   if (tab === 'resc') {
@@ -6668,7 +6657,7 @@ setTimeout(async () => { if (!ONLINE || !token) return; try { RESC = await rpc('
   const seen = +(localStorage.getItem('lgv_resc_seen') || 0), fresh = by.filter(([, t]) => t > seen);
   if (fresh.length) { toast(`🛟 ¡${fresh.map(([u]) => '@' + u).join(', ')} te ${fresh.length > 1 ? 'rescataron' : 'rescató'}! +${fresh.length} h en tu tanque 💛`, 7000); localStorage.setItem('lgv_resc_seen', String(Math.max(...fresh.map((x) => x[1])))); } } catch (e) {} }, 7000);
 document.getElementById('commBtn').onclick = (e) => { e.stopPropagation(); openComm('hito'); };
-window.__more = [['comm', '🤝', 'Comunidad', 'Meta de todos, equipos, pelotones, muro y rescates'], ...(window.__more || [])];
+window.__more = [['comm', '🤝', 'Comunidad', 'Meta de todos, equipos, muro y rescates'], ...(window.__more || [])];
 { const prev = window.__hubGo; window.__hubGo = (id) => (id === 'comm' ? openComm('hito') : prev && prev(id)); }
 if (location.hash === '#commdemo') window.__comm = { open: openComm, hitos, convoys, crews: (c) => (CREWS = c), torneo: (x) => { TORNEO = x; if (x) TORNEO._t = Date.now() / 1000; }, monu: MONU, fly: flyTo, cam: () => camera, THREE, draw: () => { renderer.render(scene, camera); labels.render(scene, camera); }, ctl: () => controls, setUp: (v) => setCamUp(v) };
 
@@ -6679,7 +6668,7 @@ var NEWS = [
   { k: 'tramo5', id: null, t: '⚡ 5 tramos turbo al día', d: 'Antes eran 3 (idea de @fer.riv.roj4s)' },
   { k: 'rebase6', id: null, t: '🏁 Premio por rebasar', d: 'Cada rebase = 10 min a +5 km/h, hasta 6 al día (idea de @itzae_013)' },
   { k: 'flash10', id: 'vFlash', t: '⚡ Relámpago con premio', d: 'Los 10 primeros del sábado ganan 1 hora de TURBO a 80 km/h (idea de @fer.riv.roj4s)' },
-  { k: 'comm1', id: 'H:comm', t: '🤝 Comunidad', d: 'Pelotones más rápidos, equipos de 5, muro de cada ciudad y rescates' },
+  { k: 'comm1', id: 'H:comm', t: '🤝 Comunidad', d: 'Equipos de 5, muro de cada ciudad y rescates' },
   { k: 'look2', id: 'vLook', t: '🎨 Personalízalo', d: '8 cabezas, ropa, tenis y 7 mascotas nuevas para desbloquear' },
   { k: 'fast1', id: null, t: '🚀 Más fluido', d: 'El juego ya no se traba tanto en el celular' }];
 function newsSeenSet() { try { return new Set(JSON.parse(localStorage.getItem('lgv_news') || '[]')); } catch (e) { return new Set(); } }

@@ -124,6 +124,8 @@ NOCHE_X = {"tramo": 2.99, "lata": 2.5, "nb1": 1.75, "nb2": 2.0, "nb3": 2.25, "nb
 # Every bot run looks at who is together right now and gives them a window until the next run; windows are kept in
 # convoy.json forever (the km are recomputed from them on every run, like everything else). A can (60) or a sprint (120)
 # is not added on top: the higher speed wins. x carries a +0.0001 tag so the page can tell a convoy from a pass bonus.
+# 2026-12-09 the creator turned it off: no new windows; the ones already given stay so nobody's km jump back.
+CONVOY_ON = False
 CONVOY = {"gap": 2.0, "plus": 5, "max": 20, "win": 15 * 60}
 
 
@@ -136,7 +138,7 @@ def convoy_update(allsegs, now, save=True):
     data = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"w": {}}
     W = data.setdefault("w", {})
     segs = {u: energize(s, [tuple(w) for w in W.get(u.lower(), [])]) for u, s in allsegs.items()}
-    run = sorted((km_at(s, now), u) for u, s in segs.items() if running_at(s, now))
+    run = sorted((km_at(s, now), u) for u, s in segs.items() if running_at(s, now)) if CONVOY_ON else []
     groups, cur = [], []
     for k, u in run:   # cut the line of runners wherever the gap is over 2 km
         if cur and k - cur[-1][0] > CONVOY["gap"]:
