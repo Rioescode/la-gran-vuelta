@@ -1257,3 +1257,27 @@ body.cardOpen #flatUI, body.cardOpen #flatBack, body:has(.pmodal[style*="grid"])
 #salto .mEnd { position:absolute; inset:0; display:none; place-items:center; background:rgba(26,10,16,.55); }
 #salto .te { width:min(340px,88vw); padding:18px 16px; text-align:center; background:#FFF8D6; border:4px solid #1A0A10; border-radius:20px; display:grid; gap:8px; font:14px Verdana, sans-serif; color:#1A0A10; }
 #salto .tt { font:900 22px "Arial Black", sans-serif; } #salto .tb { font:900 44px "Arial Black", sans-serif; color:#FFB01F; -webkit-text-stroke:6px #1A0A10; paint-order:stroke; } #salto .ts { font-size:12px; color:#6A6094; }
+/* 🏁 CARRERA DEL DÍA panel (2026-12-09): play first, short text, minigames side by side; two columns on a wide screen */
+#raceP .rHero { background:#1A0A30; color:#fff; border-radius:12px; padding:8px 10px; margin:0 0 8px; }
+#raceP .rHero .rTheme { margin:0 0 2px; color:#FFE36B; font-size:15px; } #raceP .rHero small { font-size:11.5px; opacity:.9; }
+#raceP #raceGo { margin:0 0 8px; }
+#raceP .rMinis { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 8px; }
+#raceP .rMinis .ebtn { width:100%; margin:0; padding:8px 4px; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:13px; line-height:1.1; }
+#raceP .rMinis i { font-style:normal; font-size:24px; } #raceP .rMinis small { font:700 10.5px Verdana, sans-serif; opacity:.85; }
+#raceP .rHow { text-align:left; font-size:12.5px; margin:6px 0 2px; } #raceP .rHow summary { cursor:pointer; font-weight:800; }
+#raceP .rHow p { margin:6px 0 0; }
+#raceP .rTop { display:flex; justify-content:space-between; align-items:baseline; margin:8px 2px 0; font-size:12.5px; } #raceP .rTop b { font:900 15px "Arial Black", sans-serif; }
+#raceP .p6list { gap:5px; } #raceP .p6row { padding:6px 10px; }
+#raceP .p6row.pod0 { background:#FFE36B; } #raceP .p6row.pod1 { background:#E6E9F0; } #raceP .p6row.pod2 { background:#F6C79B; }
+#raceP .p6row.me { outline:3px solid #F2741E; outline-offset:-1px; }
+#raceP .rAyer { margin:8px 0 4px; padding:6px 8px; border:2px dashed #1A0A10; border-radius:10px; font-size:12px; display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:center; }
+#raceP .rAyer b { width:100%; } #raceP .rAyer em { font-style:normal; opacity:.7; }
+@media (max-width:480px) { #raceP .box h2 { font-size:18px; margin:4px 44px 8px; } #raceP .rb { max-height:78vh; } }
+@media (min-width:760px) {
+  #raceP .box { width:min(900px,94vw); }
+  #raceP .rb { max-height:none; overflow:visible; }
+  #raceP .rGrid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:16px; align-items:start; }
+  #raceP .rPlay, #raceP .rlist { max-height:calc(90vh - 70px); overflow-y:auto; padding-right:4px; }
+  #raceP .rTop { margin-top:0; }
+}
+#raceP .p6row i.rk { font:900 13px "Arial Black", sans-serif; }

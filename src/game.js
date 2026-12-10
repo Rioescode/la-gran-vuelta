@@ -2961,7 +2961,8 @@ function t3SetLW(T, lw) { T.LW = lw; const E = 2.5 * (lw - 2.2);
 const t3LW = () => (T3 && T3.LW) || 2.2;
 const t3Qpi = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 const t3M = new THREE.Matrix4(), t3P = new THREE.Vector3(), t3S = new THREE.Vector3(), t3Q = new THREE.Quaternion(), t3C = new THREE.Color(), t3V = new THREE.Vector3();
-const t3Clear = (it, G) => (it.type === 'wall' ? (G.spring > 0 ? 1.6 : 99) : it.boss ? 1.15 : it.type === 'hurdle' ? 0.85 : it.type === 'log' ? 0.6 : it.type === 'tire' ? 0.95 : 0.5);   // how high you must be to pass over it
+const t3Clear = (it, G) => (['puddle', 'big', 'lava', 'oil', 'ice'].includes(it.type) ? 0.15 : it.type === 'wall' ? (G.spring > 0 ? 1.6 : 99) : it.boss ? 1.15 : it.type === 'hurdle' ? 0.85 : it.type === 'log' ? 0.6 : it.type === 'tire' ? 0.95 : 0.5);   // how high you must be to pass over it
+const T3WET = new Set(['puddle', 'big', 'lava', 'oil', 'ice']);
 const T3PICK = new Set(['can', 'water', 'gold', 'magnet', 'shield', 'rocket', 'turbo', 'spring']);
 // ✨ the stretch's particles: a burst when you grab something, dust from your feet and when you change lane
 const FX = { list: [],
@@ -3581,6 +3582,9 @@ function runTramo(r, id, left) {
       // really in their lane (smaller box than the drawing); pickups keep the generous box so they are easy to grab
       const hitR = T3PICK.has(it.type) ? 0.42 : it.type === 'big' ? 0.85 : it.boss ? 0.8 : it.type === 'dog' ? 0.3 : 0.32;
       if (it.done || it.d > (it.boss ? 1.4 : T3PICK.has(it.type) ? 0.9 : 0.6) || it.d < (it.boss ? -1.0 : T3PICK.has(it.type) ? -0.6 : -0.35) || Math.abs(px - it.lane) > hitR) continue;
+      // (creator, 2026-12-09: «voy corriendo y me cae un charco y me tropiezo»): a puddle used to be judged on ONE frame as it reached you,
+      // so a jump a bit early or late counted as stepping in it. Now you only get wet if your feet touch the ground while you are over the water.
+      if (T3WET.has(it.type) && !(G.rocket > 0 || G.shield) && (Math.abs(it.d) > (it.type === 'big' ? 0.75 : 0.42) || G.y >= 0.15)) continue;
       it.done = true;
       if (['magnet', 'shield', 'rocket', 'turbo', 'spring'].includes(it.type)) G.powUsed = (G.powUsed || 0) + 1;
       FX.burst(it, G); if (it.type === 'can') { G.cans++; pick(9, '⚡'); SND.bling(); }
@@ -6239,11 +6243,14 @@ async function openRace() {
     box.innerHTML = '<div class="box chip"><button class="px">✕</button><h2>🏁 CARRERA DEL DÍA</h2><div class="rb"></div></div>'; document.body.appendChild(box);
     box.querySelector('.px').onclick = () => (box.style.display = 'none'); box.onclick = (e) => { if (e.target === box) box.style.display = 'none'; }; }
   const b = box.querySelector('.rb'); box.style.display = 'grid';
-  b.innerHTML = `<p class="small">45 segundos en la misma pista para todos (cambia cada día). Corres contra los <b>7 mejores de hoy</b>: salta, cambia de carril y no tropieces. Gana quien llegue más lejos. Juega las veces que quieras: cuenta tu mejor.</p>
-    <p class="rTheme">${raceTheme().label}</p>
-    ${rduelBanner()}<div class="circSel"><b>🏁 ELIGE TU CIRCUITO</b><div class="circRow">${CIRCS.map((c) => circCard(c)).join('')}</div></div>
-    <button class="ebtn big" id="raceGo">🏁 ¡CORRER AHORA!</button><button class="ebtn" id="raceMini">🏃 MINIJUEGO: SPRINT FINAL <small>(gánale = +15 min)</small></button><button class="ebtn" id="raceSalto">🦔 MINIJUEGO: SALTA ERIZOS <small>(llega a 400 m = +15 min)</small></button><div class="rVidBest"></div>${torneoRaceLine()}${retosHtml(retosDone())}<div class="rRacha">${rachaHtml(RACHA_C)}</div>
-    <p class="small">⚡ Nuevos: <b>turbo</b> y <b>súper salto</b> · a los 30 s llega el 🐕‍🦺 <b>jefe del día</b></p><div class="rlist"><p class="small">Cargando la tabla…</p></div>`;
+  b.innerHTML = `<div class="rGrid"><div class="rPlay">
+    <div class="rHero"><p class="rTheme">${raceTheme().label}</p><small>45 s · la misma pista para todos · contra los <b>7 mejores de hoy</b> · cuenta tu mejor</small></div>
+    ${rduelBanner()}<button class="ebtn big" id="raceGo">🏁 ¡CORRER AHORA!</button>
+    <div class="circSel"><b>🏁 ELIGE TU CIRCUITO</b><div class="circRow">${CIRCS.map((c) => circCard(c)).join('')}</div></div>
+    <div class="rMinis"><button class="ebtn" id="raceMini"><i>🏃</i>SPRINT FINAL<small>gánale · +15 min</small></button><button class="ebtn" id="raceSalto"><i>🦔</i>SALTA ERIZOS<small>llega a 400 m · +15 min</small></button></div>
+    <div class="rVidBest"></div>${torneoRaceLine()}${retosHtml(retosDone())}<div class="rRacha">${rachaHtml(RACHA_C)}</div>
+    <details class="rHow"><summary>❓ ¿Cómo se juega?</summary><p>Salta, cambia de carril y no tropieces. Gana quien llegue más lejos en 45 s. Juega las veces que quieras: cuenta tu mejor. ⚡ Hay <b>turbo</b> y <b>súper salto</b>, y a los 30 s llega el 🐕‍🦺 <b>jefe del día</b>.</p></details>
+    </div><div class="rlist"><p class="small">Cargando la tabla…</p></div></div>`;
   b.querySelectorAll('[data-tor]').forEach((x) => (x.onclick = () => { box.style.display = 'none'; openComm('torneo'); }));
   bestVidGet().then((v) => { const el = b.querySelector('.rVidBest'); if (!el || !v || v.day !== raceDayKey()) return;
     el.innerHTML = `<button class="ebtn" id="rBestVid">🎬 MI MEJOR CARRERA DE HOY · ${fmt(Math.round(v.m))} m</button>`;
@@ -6259,10 +6266,10 @@ async function openRace() {
   let d = null; try { d = await rpc('lgv_race_day', { p_token: token || null }); } catch (e) {}
   const L = b.querySelector('.rlist');
   if (!d) { L.innerHTML = '<p class="small">La carrera del día se activa muy pronto.</p>'; return; }
-  const row = (x, i) => `<div class="p6row${x.u === me ? ' me' : ''}" data-u="${escH(x.u)}"><i>${MEDAL3[i] || i + 1 + 'º'}</i><span>@${escH(x.u)}${x.u === me ? ' (¡tú!)' : ''}</span><b>${fmt(Math.round(x.d))} m</b></div>`;
-  L.innerHTML = (d.top.length ? `<p class="small"><b>🏆 HOY · ${d.n} corredor${d.n === 1 ? '' : 'es'}</b>${d.mine ? ` · tú vas <b>${d.mine.rank}º</b>` : ''}</p><div class="p6list">${d.top.map(row).join('')}</div>`
+  const row = (x, i) => `<div class="p6row${i < 3 ? ' pod' + i : ''}${x.u === me ? ' me' : ''}" data-u="${escH(x.u)}"><i${i < 3 ? '' : ' class="rk"'}>${MEDAL3[i] || i + 1 + 'º'}</i><span>@${escH(x.u)}${x.u === me ? ' (¡tú!)' : ''}</span><b>${fmt(Math.round(x.d))} m</b></div>`;
+  L.innerHTML = (d.top.length ? `<p class="rTop"><b>🏆 HOY</b><span>${d.n} corredor${d.n === 1 ? '' : 'es'}${d.mine ? ` · tú vas <b>${d.mine.rank}º</b>` : ''}</span></p><div class="p6list">${d.top.map(row).join('')}</div>`
       : '<p class="p6big">Nadie ha corrido hoy. ¡Sé el primero en la tabla!</p>')
-    + (d.yesterday && d.yesterday.length ? `<p class="small" style="margin-top:8px"><b>Podio de ayer:</b> ${d.yesterday.map((x, i) => `${MEDAL3[i]} @${escH(x.u)} (${fmt(Math.round(x.d))} m)`).join(' · ')}</p>` : '');
+    + (d.yesterday && d.yesterday.length ? `<div class="rAyer"><b>Podio de ayer</b>${d.yesterday.map((x, i) => `<span>${MEDAL3[i]} @${escH(x.u)} <em>${fmt(Math.round(x.d))} m</em></span>`).join('')}</div>` : '');
   L.querySelectorAll('[data-u]').forEach((x) => (x.onclick = () => { box.style.display = 'none'; select(x.dataset.u); }));
 }
 window.__more = [['race', '🏁', 'Carrera del día', 'Controla a tu monito y gánale a los mejores de hoy'], ...(window.__more || [])];
