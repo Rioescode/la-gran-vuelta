@@ -4355,13 +4355,13 @@ setInterval(() => { if (innerWidth < 760) layoutTop(); }, 700);
     ['#', '🏃 TU CORREDOR'], ...(mine ? [['meChip', '🏃 Ver mi corredor']] : [['_find', '🔍 Búscate']]), ['vLook', '🎨 Personalízalo'], ['H:rival', '🎯 Tu rival'], ['H:diary', '📔 Tu diario'],
     ['H:album', '📸 Álbum de viaje'], ...(mine ? [['myLink', '🔗 Mi link']] : []),
     ['#', '🎮 JUEGA Y GANA'], ['vEnergy', '⚡ Ganar energía'], ['vFlash', document.getElementById('vFlash').textContent.includes('VIVO') ? '🔴 Relámpago EN VIVO' : '⚡ Carrera relámpago'],
-    ['_salto', '🦔 Salta erizos (+15 min)'], ['_sprintMini', '🏃 Sprint final (+15 min)'], ['H:month', '🏁 Final del mes'], ['H:vote', '🗳️ Vota el evento'],
+    ['_barco', '🚤 Carrera de barquitos · inscríbete'], ['_salto', '🦔 Salta erizos (+15 min)'], ['_sprintMini', '🏃 Sprint final (+15 min)'], ['H:month', '🏁 Final del mes'], ['H:vote', '🗳️ Vota el evento'],
     ['#', '👀 LA CARRERA'], ['vLead', '🏆 Ver al líder'], ['vPack', '👥 Ver el pelotón'], ...(mine ? [['_find', '🔍 Buscar a alguien']] : []), ['H:fant', '👻 El Fantasma'],
     ['H:records', '🏆 Récords'], ['H:pais', '🌎 Países'], ['H:res', '📋 Resumen del día'], ['H:hall', '🏛️ Salón de la fama'],
     ['#', '💬 COMUNIDAD'], ['H:comm', '🤝 Comunidad'], ['H:friends', '⭐ Mis amigos'], ['H:msg', '💬 Mensaje en la pista'], ['vIdeas', '💡 Ideas'], ['H:dir', '📺 Modo directo'],
     ['#', '⚙️ AYUDA'], ['vHow', '❓ ¿Cómo funciona?'], ['_snd', (() => { try { return SND.on ? '🔊 Sonido' : '🔇 Sonido (apagado)'; } catch (e) { return '🔊 Sonido'; } })()],
     ['clean', document.body.classList.contains('clean') ? '👀 Mostrar botones' : '🙈 Ocultar botones'], ['_priv', '🔒 Privacidad']];
-  const act = (id) => { try { usoEv('menu:' + id.replace(/^H:/, '')); } catch (e) {} if (id === '_priv') return openPriv(); if (id === '_salto') return saltoOpen(); if (id === '_sprintMini') return miniOpen(); if (id === '_snd') return setTimeout(() => window.openSnd && window.openSnd(), 50); if (id.startsWith('H:')) return hubGo(id.slice(2));
+  const act = (id) => { try { usoEv('menu:' + id.replace(/^H:/, '')); } catch (e) {} if (id === '_priv') return openPriv(); if (id === '_salto') return saltoOpen(); if (id === '_barco') return openBarco(); if (id === '_sprintMini') return miniOpen(); if (id === '_snd') return setTimeout(() => window.openSnd && window.openSnd(), 50); if (id.startsWith('H:')) return hubGo(id.slice(2));
     if (id !== '_find') return document.getElementById(id).click();
     document.querySelector('#dock button[data-mode=space]').click(); setTimeout(() => { const q = document.getElementById('q'); q.scrollIntoView({ block: 'center' }); q.focus(); }, 300); };
   btn.onclick = (e) => { e.stopPropagation();
@@ -6671,6 +6671,7 @@ if (location.hash === '#commdemo') window.__comm = { open: openComm, hitos, conv
 // 🆕 NOVEDADES (creator, 2026-12-04): every update gets a red dot with a number on ☰, and the updated options are marked in the
 // menu until you open them. To announce a new one, add a line at the top of NEWS with a new k (id = the menu option it opens).
 var NEWS = [
+  { k: 'barco1', id: '_barco', t: '🚤 Carrera de barquitos', d: 'Inscríbete en el muelle junto a Veracruz. Rema por tu país: arranca cuando seamos 100' },
   { k: 'salto1', id: '_salto', t: '🦔 Nuevo minijuego: SALTA ERIZOS', d: 'Salta erizos, conos y charcos. Llega a 400 m = +15 min (idea de @luisferng1)' },
   { k: 'tramo5', id: null, t: '⚡ 5 tramos turbo al día', d: 'Antes eran 3 (idea de @fer.riv.roj4s)' },
   { k: 'rebase6', id: null, t: '🏁 Premio por rebasar', d: 'Cada rebase = 10 min a +5 km/h, hasta 6 al día (idea de @itzae_013)' },
@@ -6684,6 +6685,57 @@ function newsSeen(k) { const s = newsSeenSet(); s.add(k); try { localStorage.set
 function newsBadge() { const btn = document.getElementById('menuBtn'); if (!btn) return; let d = btn.querySelector('.nbadge'); const n = newsUnseen().length;
   if (!n) { if (d) d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'nbadge'; btn.appendChild(d); } d.textContent = n; }
 newsBadge();
+
+// ---------------------------------------------------------------- 🚤 CARRERA DE BARQUITOS · INSCRIPCIÓN (creator, 2026-12-09)
+// A dock with a little boat in the Gulf next to Veracruz, with a label you can tap from space. You sign up with your verified @ and
+// row for your country (players.country). When `goal` (100) have signed up, the race starts (same system as La Gran Vuelta:
+// comments = km; at each city the last ones drop out). Server: supabase/paquete19_barquitos.sql.
+var BARCO = null;
+var BARCO_FAKE = false;
+async function barcoLoad() { if (BARCO_FAKE) { barcoLabel(); return BARCO; } if (!ONLINE) return null; try { BARCO = await rpc('lgv_barco', { p_token: token || null }, true); } catch (e) { BARCO = null; } barcoLabel(); return BARCO; }
+function barcoLabel() { const g = MONU.barco; if (!g) return; const d = g.userData.label.element, B = BARCO;
+  d.innerHTML = B ? `🚤 CARRERA DE BARQUITOS<small>${B.started ? '¡ya arrancó!' : `${B.me_in ? '✅ estás inscrito · ' : 'inscríbete · '}${fmt(B.n)}/${fmt(B.goal)}`}</small>` : '🚤 CARRERA DE BARQUITOS<small>inscríbete aquí</small>'; }
+function barcoBuild() { if (MONU.barco) return;
+  const g = new THREE.Group(), M = (geo, col, x, y, z) => { const m = outline(new THREE.Mesh(geo, toon(col)), 1.05); m.position.set(x, y, z); g.add(m); return m; };
+  M(new THREE.BoxGeometry(7, .5, 2.6), 0xB07A45, -1.5, .1, -2.2);                                          // the dock
+  for (const x of [-4.6, -1.5, 1.6]) M(new THREE.CylinderGeometry(.22, .22, 1.4, 8), 0x7A5330, x, -.3, -1);
+  const boat = new THREE.Group(); g.add(boat);
+  const hull = outline(new THREE.Mesh(new THREE.BoxGeometry(4.2, 1, 1.8), toon(0xE8243C)), 1.05); hull.position.y = .3; boat.add(hull);
+  const bow = outline(new THREE.Mesh(new THREE.ConeGeometry(.9, 1.6, 4), toon(0xE8243C)), 1.05); bow.rotation.z = -Math.PI / 2; bow.rotation.x = Math.PI / 4; bow.position.set(2.85, .3, 0); bow.scale.set(1, 1, .7); boat.add(bow);
+  const mast = outline(new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 4.2, 8), toon(0x6A4A2A)), 1.1); mast.position.set(0, 2.6, 0); boat.add(mast);
+  const sail = outline(new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.4, 3), toon(0xFFFFFF)), 1.04); sail.scale.z = .12; sail.position.set(.75, 2.8, 0); boat.add(sail);
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(.9, .5, .05), toon(0xFFD23F)); flag.position.set(.45, 4.6, 0); boat.add(flag);
+  boat.position.set(0, 0, 1.2); g.userData.boat = boat;
+  const d = document.createElement('div'); d.className = 'lbl barco'; const o = new CSS2DObject(d); o.position.set(0, 7.5, 0); g.add(o); g.userData.label = o;
+  d.onclick = (e) => { e.stopPropagation(); openBarco(); };
+  const lon = lonOf(PLACES.find((q) => q[1] === 'VERACRUZ')[0]) + 0.9, pos = toVec(LAT - 1.6, lon, R * 1.0004);
+  g.position.copy(pos); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize()); g.scale.setScalar(0.07);
+  globe.add(g); MONU.barco = g; barcoLabel();
+  const bob = () => { if (!MONU.barco) return; requestAnimationFrame(bob); if (document.hidden) return; const t = performance.now() / 1000; boat.position.y = Math.sin(t * 1.6) * .18; boat.rotation.x = Math.sin(t * 1.1) * .06; };
+  requestAnimationFrame(bob); }
+async function openBarco() {
+  const b = commPanel('🚤 CARRERA DE BARQUITOS', '<p class="small">Cargando…</p>'); const B = await barcoLoad();
+  if (!B) { b.innerHTML = '<p class="small">La inscripción se abre muy pronto. ¡Vuelve en un rato!</p>'; return; }
+  const pct = Math.min(100, B.n / B.goal * 100), myCC = me ? ccOf(me) : null;
+  b.innerHTML = `<p class="small">Una vuelta al mundo <b>en barquito</b>, ciudad por ciudad. Avanzas igual que en la Gran Vuelta: <b>comentando</b>. En cada ciudad se quedan fuera los últimos, hasta que solo quede uno. Rema por tu <b>país</b>.</p>
+    <p class="p6big">${B.started ? '🏁 ¡La carrera ya arrancó!' : `Arranca cuando seamos <b>${fmt(B.goal)}</b>`}</p>
+    <div class="hbar"><i style="width:${pct.toFixed(1)}%"></i><span>🚤 ${fmt(B.n)} / ${fmt(B.goal)} inscritos</span></div>
+    ${B.me_in ? `<p class="p6big">✅ ¡Ya estás inscrito${myCC ? ` por ${flagOf(myCC)} ${escH(ccName(myCC))}` : ''}!</p><button class="ebtn" id="barcoShare">📤 INVITA A TUS AMIGOS</button>`
+      : B.started ? '' : me && token ? '<button class="ebtn big" id="barcoGo">🚤 ¡INSCRIBIRME!</button>' : '<p class="small">🔎 Verifica tu @ (arriba, «SOY YO») para inscribirte.</p>'}
+    ${B.countries.length ? `<p class="small" style="margin-top:10px"><b>🌎 Países inscritos</b></p><div class="bcc">${B.countries.map(([cc, n]) => `<span>${flagOf(cc)} ${escH(ccName(cc))} <b>${n}</b></span>`).join('')}</div>` : ''}
+    ${B.last.length ? `<p class="small" style="margin-top:8px"><b>Los últimos en subir al barco:</b> ${B.last.map((u) => '@' + escH(u)).join(' · ')}</p>` : '<p class="small">Nadie se ha inscrito todavía. ¡Sé el primero!</p>'}`;
+  const go = b.querySelector('#barcoGo');
+  if (go) go.onclick = async () => { go.disabled = true; let j = null; try { j = await rpc('lgv_barco_join', { p_token: token }, true); } catch (e) { j = { error: e.message }; }
+    if (j && j.error) { toast('🚤 ' + j.error, 4500); go.disabled = false; return; } toast('🚤 ¡Ya estás en el barco! Avisa a tus amigos: arranca cuando seamos ' + fmt((j && j.goal) || 100), 5000); BARCO = j; barcoLabel(); openBarco(); };
+  const sh = b.querySelector('#barcoShare');
+  if (sh) sh.onclick = () => { const text = `🚤 Me inscribí a la CARRERA DE BARQUITOS de La Gran Vuelta. Arranca cuando seamos ${fmt(B.goal)}: ¡súbete! https://lagranvuelta.com`;
+    if (navigator.share) navigator.share({ text }).catch(() => {}); else { try { navigator.clipboard.writeText(text); toast('📋 Copiado: pégalo donde quieras', 3500); } catch (e) {} } };
+}
+window.openBarco = openBarco;
+{ const bb = document.createElement('button'); bb.id = 'barcoTop'; bb.textContent = '🚤 BARQUITOS'; bb.onclick = () => openBarco(); document.body.appendChild(bb); }
+{ const prev = window.__hubGo; window.__hubGo = (id) => (id === 'barco' ? openBarco() : prev && prev(id)); }
+setTimeout(() => { try { barcoBuild(); barcoLoad(); } catch (e) { console.error('barco', e); } }, 3500); setInterval(() => { if (!document.hidden) barcoLoad(); }, 120000);
+if (location.hash === '#barcodemo') window.__barco = { set: (x) => { BARCO_FAKE = true; BARCO = x; barcoLabel(); }, open: openBarco, info: () => { const g = MONU.barco; if (!g) return 'no dock'; const p = g.getWorldPosition(new THREE.Vector3()); return { pos: p.toArray().map((v) => +v.toFixed(2)), lbl: g.userData.label.element.isConnected, txt: g.userData.label.element.textContent }; }, fly: () => { const g = MONU.barco; if (g) flyTo(g.getWorldPosition(new THREE.Vector3())); } };
 
 // 🎁 REGALOS (gifts.json, handed out by the bot): whoever got one sees it once, big; on their card everyone sees it for a week
 var GIFTS = [];
@@ -7592,6 +7644,14 @@ function flatDraw(t) {
   for (const [km, name] of PLACES) { const px = X(lonOf(km)); if (px < -60 || px > W + 60) continue;
     x.fillStyle = '#fff'; x.strokeStyle = '#1A0A10'; x.lineWidth = 2.5; x.beginPath(); x.arc(px, ry, 4.5, 0, 7); x.fill(); x.stroke();
     pill('📍 ' + name, px, ry + sp + 18, '#1A0A10', '#fff', 10); }
+  // 🚤 the boat-race dock in the Gulf of Mexico, seen from space (tap = sign up)
+  { const s = THREE.MathUtils.clamp(p * 0.9, 18, 30), px = X(-91.5), py = Math.min(Y(25), ry - sp - s - 38); if (px > -80 && px < W + 80) { const bob = Math.sin(t * 2) * 2, pul = t % 1.4 / 1.4;
+    x.strokeStyle = `rgba(127,211,255,${1 - pul})`; x.lineWidth = 4; x.beginPath(); x.arc(px, py + bob, s + pul * 22, 0, 7); x.stroke();
+    x.fillStyle = '#7FD3FF'; x.strokeStyle = '#1A0A10'; x.lineWidth = 3; x.beginPath(); x.arc(px, py + bob, s, 0, 7); x.fill(); x.stroke();
+    x.font = `${Math.round(s * 1.15)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🚤', px, py + bob + 1);
+    const B = typeof BARCO !== 'undefined' && BARCO;
+    pill(B ? (B.started ? '🚤 BARQUITOS · ¡ya arrancó!' : `🚤 BARQUITOS · ${B.me_in ? '✅ ' : 'inscríbete '}${B.n}/${B.goal}`) : '🚤 BARQUITOS · inscríbete', px, py + bob - s - 14, '#7FD3FF', '#1A0A10', 11, true);
+    FLAT.hits.push([px, py, s + 10, '__barco', 2]); } }
   FLAT.hits.sort((a, b) => b[4] - a[4]);
 }
 function flatPick(sx, sy) { let best = null, bd = 1e9; for (const [px, py, rr, user, big] of FLAT.hits) { const d = Math.hypot(px - sx, py - sy) - (big ? 6 : 0); if (d < rr + 8 && d < bd) { bd = d; best = user; } } return best; }
@@ -7608,6 +7668,7 @@ const flatUp = (e) => { FLAT.ptrs.delete(e.pointerId); FLAT.pd = 0; const tp = F
   const now = performance.now(), dbl = FLAT.lastTap && now - FLAT.lastTap.t < 320 && Math.hypot(e.clientX - FLAT.lastTap.x, e.clientY - FLAT.lastTap.y) < 30;
   FLAT.lastTap = { t: now, x: e.clientX, y: e.clientY };
   const who = flatPick(e.clientX, e.clientY);
+  if (who === '__barco') { openBarco(); return; }
   if (who) { try { select(who); } catch (er) {} FLAT.dirty = true; return; }
   if (dbl) flatZoom(2, e.clientX, e.clientY); };
 flatCv.addEventListener('pointerup', flatUp); flatCv.addEventListener('pointercancel', (e) => { FLAT.ptrs.delete(e.pointerId); FLAT.pd = 0; FLAT.tap = null; });

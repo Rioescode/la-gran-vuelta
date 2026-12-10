@@ -1281,3 +1281,12 @@ body.cardOpen #flatUI, body.cardOpen #flatBack, body:has(.pmodal[style*="grid"])
   #raceP .rTop { margin-top:0; }
 }
 #raceP .p6row i.rk { font:900 13px "Arial Black", sans-serif; }
+/* 🚤 carrera de barquitos: the dock's label on the globe can be tapped */
+.lbl.barco { pointer-events:auto; cursor:pointer; background:#7FD3FF; color:#1A0A10; font:900 12px "Arial Black", sans-serif; text-align:center; line-height:1.15; animation:barcoP 2.4s ease-in-out infinite; }
+.lbl.barco small { display:block; font:800 10.5px Verdana, sans-serif; }
+@keyframes barcoP { 0%,100% { box-shadow:0 0 0 0 rgba(127,211,255,.0); } 50% { box-shadow:0 0 0 6px rgba(127,211,255,.45); } }
+#p6 .bcc { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; } #p6 .bcc span { border:2px solid #1A0A10; border-radius:999px; padding:2px 9px; background:#fff; font-size:12.5px; }
+#barcoTop { position:fixed; left:12px; top:264px; z-index:26; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#1A0A10; background:#7FD3FF; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; animation:barcoP 2.4s ease-in-out infinite; }
+#barcoTop:active { transform:translateY(2px); box-shadow:0 1px 0 #1A0A10; }
+body.m-run #barcoTop, body.intro #barcoTop, body.clean #barcoTop, body.directo #barcoTop, body.cardOpen #barcoTop,
+body:has(.pmodal[style*="grid"]) #barcoTop, body:has(#tramoEnd[style*="grid"]) #barcoTop { display:none !important; }
