@@ -6693,23 +6693,76 @@ newsBadge();
 var BARCO = null;
 var BARCO_FAKE = false;
 const BOAT_T = [['velero', '⛵ Velero'], ['lancha', '🚤 Lancha'], ['pirata', '🏴‍☠️ Pirata'], ['yate', '🛥️ Yate'], ['canoa', '🛶 Canoa'], ['vikingo', '🪓 Vikingo']];
-const BOAT_C = ['#E8243C', '#FF8A1F', '#FFD23F', '#3DDC84', '#1FA2FF', '#7B4DFF', '#FF5FA8', '#FFFFFF', '#1A0A10', '#8B5A2B'];
+const BOAT_C = ['#E8243C', '#FF8A1F', '#FFD23F', '#3DDC84', '#1FA2FF', '#7B4DFF', '#FF5FA8', '#FFFFFF', '#1A0A10', '#8B5A2B', '#D4AF37'];
 const BOAT_SF = [['PIRATA', '🏴‍☠️', 'Pirata'], ['ARCOIRIS', '🏳️‍🌈', 'Arcoíris'], ['META', '🏁', 'Meta'], ['BLANCA', '🏳️', 'Blanca']];
+const BOAT_P = [['', '🚫', 'Sin mascota'], ['loro', '🦜', 'Loro'], ['gato', '🐱', 'Gato'], ['perro', '🐶', 'Perro'], ['pato', '🦆', 'Pato'], ['pulpo', '🐙', 'Pulpo'], ['tiburon', '🦈', 'Tiburón']];
+const BOAT_V = [['', '◻️', 'Lisa'], ['rayas', '〰️', 'Rayas'], ['estrellas', '⭐', 'Estrellas'], ['corazones', '❤️', 'Corazones'], ['calavera', '☠️', 'Calavera'], ['llamas', '🔥', 'Llamas']];
+const BOAT_E = [['', '🚫', 'Sin estela'], ['burbujas', '🫧', 'Burbujas'], ['chispas', '✨', 'Chispas'], ['fuego', '🔥', 'Fuego'], ['arcoiris', '🌈', 'Arcoíris']];
+// 🔓 things you unlock with km (your comments): key → km needed
+const BOAT_LOCK = { 'c:#D4AF37': 1000, 'p:pulpo': 300, 'p:tiburon': 1000, 'v:calavera': 300, 'v:llamas': 600, 'e:fuego': 300, 'e:arcoiris': 2000 };
+function barcoMyKm() { try { if (!me) return 0; const r = RUN.find((x) => x.user && x.user.toLowerCase() === me.toLowerCase()); return r ? Math.floor(r.km) : 0; } catch (e) { return 0; } }
+function boatLocked(key) { const need = BOAT_LOCK[key]; return need && barcoMyKm() < need ? need : 0; }
 function boatFlag(f, cc) { const k = f || cc; const x = BOAT_SF.find((q) => q[0] === k); return x ? x[1] : (k && flagOf(k)) || '🏳️'; }
-function boatOf(b, cc) { const d = { t: 'velero', h: '#E8243C', s: '#FFFFFF', f: cc || null, n: '' }; if (!b || typeof b !== 'object') return d;
-  return { t: BOAT_T.some((x) => x[0] === b.t) ? b.t : d.t, h: /^#[0-9A-F]{6}$/i.test(b.h || '') ? b.h : d.h, s: /^#[0-9A-F]{6}$/i.test(b.s || '') ? b.s : d.s, f: b.f || d.f, n: b.n || '' }; }
-// 2D cartoon boat (SVG) from a design {t,h,s,f,n}
-function boatSVG(b, w, cc) { const O = 'stroke="#1A0A10" stroke-width="3" stroke-linejoin="round"', H = b.h, S = b.s, F = boatFlag(b.f, cc);
-  let body = '', fx = 60, fy = 12;
-  if (b.t === 'velero') { body = `<line x1="60" y1="12" x2="60" y2="56" ${O}/><path d="M63 16 L63 52 L98 52 Z" fill="${S}" ${O}/><path d="M57 22 L57 52 L32 52 Z" fill="${S}" ${O} opacity=".9"/><path d="M10 55 L110 55 L95 72 L25 72 Z" fill="${H}" ${O}/>`; }
-  else if (b.t === 'lancha') { fx = 26; fy = 30; body = `<line x1="26" y1="30" x2="26" y2="56" ${O}/><path d="M44 42 L74 42 L80 54 L40 54 Z" fill="${S}" ${O}/><path d="M50 45 L70 45 L73 51 L48 51 Z" fill="#BFE9FF" stroke="#1A0A10" stroke-width="2"/><path d="M8 56 L112 50 L100 72 L20 72 Z" fill="${H}" ${O}/><path d="M104 66 q8 2 12 -2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`; }
-  else if (b.t === 'pirata') { fx = 46; fy = 6; body = `<line x1="46" y1="6" x2="46" y2="54" ${O}/><line x1="80" y1="14" x2="80" y2="54" ${O}/><path d="M30 14 Q46 20 62 14 L62 36 Q46 42 30 36 Z" fill="${S}" ${O}/><path d="M68 22 Q80 27 92 22 L92 42 Q80 47 68 42 Z" fill="${S}" ${O}/><path d="M6 48 L26 54 L92 54 L114 44 L102 76 L22 76 Z" fill="${H}" ${O}/><circle cx="40" cy="64" r="3" fill="#1A0A10"/><circle cx="58" cy="64" r="3" fill="#1A0A10"/><circle cx="76" cy="64" r="3" fill="#1A0A10"/>`; }
-  else if (b.t === 'yate') { fx = 84; fy = 22; body = `<line x1="84" y1="22" x2="84" y2="38" ${O}/><rect x="30" y="38" width="62" height="16" rx="4" fill="${S}" ${O}/><rect x="42" y="26" width="38" height="13" rx="4" fill="${S}" ${O}/><rect x="36" y="43" width="50" height="5" fill="#BFE9FF" stroke="#1A0A10" stroke-width="2"/><path d="M6 56 L114 56 L104 72 L18 72 Z" fill="${H}" ${O}/>`; }
-  else if (b.t === 'canoa') { fx = 60; fy = 30; body = `<line x1="60" y1="30" x2="60" y2="62" ${O}/><line x1="30" y1="40" x2="48" y2="76" ${O}/><ellipse cx="48" cy="77" rx="4" ry="7" fill="${S}" ${O} transform="rotate(-28 48 77)"/><path d="M8 58 Q60 82 112 58 Q104 72 60 74 Q16 72 8 58 Z" fill="${H}" ${O}/><path d="M20 62 Q60 74 100 62" fill="none" stroke="${S}" stroke-width="3"/>`; }
-  else { fx = 60; fy = 8; body = `<line x1="60" y1="8" x2="60" y2="56" ${O}/><rect x="36" y="16" width="48" height="32" fill="${S}" ${O}/><rect x="36" y="22" width="48" height="6" fill="${H}"/><rect x="36" y="36" width="48" height="6" fill="${H}"/><path d="M12 44 Q18 72 60 72 Q102 72 108 44 L100 56 Q60 62 20 56 Z" fill="${H}" ${O}/><path d="M108 44 q6 -10 0 -16 q-8 2 -6 10" fill="${H}" ${O}/><circle cx="36" cy="60" r="5" fill="${S}" ${O}/><circle cx="60" cy="62" r="5" fill="${S}" ${O}/><circle cx="84" cy="60" r="5" fill="${S}" ${O}/>`; }
-  return `<svg viewBox="0 0 120 90" width="${w}" height="${Math.round(w * .75)}" aria-hidden="true"><path d="M0 74 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V90 H0 Z" fill="#7FD3FF"/>${body}<text x="${fx + 2}" y="${fy + 1}" font-size="15" dominant-baseline="middle">${F}</text></svg>`; }
-function barcoPaint() { const g = MONU.barco; if (!g || !g.userData.mats) return; const b = BARCO && BARCO.my_boat ? boatOf(BARCO.my_boat) : null; if (!b) return;
-  const m = g.userData.mats; try { m.hull.forEach((x) => x.color.set(b.h)); m.sail.color.set(b.s); } catch (e) {} }
+function boatOf(b, cc) { const d = { t: 'velero', h: '#E8243C', s: '#FFFFFF', f: cc || null, n: '', p: '', v: '', e: '' }; if (!b || typeof b !== 'object') return d;
+  const ok = (L, v) => (L.some((x) => x[0] === v) ? v : '');
+  return { t: BOAT_T.some((x) => x[0] === b.t) ? b.t : d.t, h: /^#[0-9A-F]{6}$/i.test(b.h || '') ? b.h : d.h, s: /^#[0-9A-F]{6}$/i.test(b.s || '') ? b.s : d.s, f: b.f || d.f, n: b.n || '',
+    p: ok(BOAT_P, b.p || ''), v: ok(BOAT_V, b.v || ''), e: ok(BOAT_E, b.e || '') }; }
+let BSV = 0;
+// 2D cartoon boat (SVG) from a design {t,h,s,f,n,p,v,e}
+function boatSVG(b, w, cc) { const O = 'stroke="#1A0A10" stroke-width="3" stroke-linejoin="round"', H = b.h, S = b.s, F = boatFlag(b.f, cc), id = 'bp' + (++BSV);
+  const T = {
+    velero: { m: `<line x1="60" y1="12" x2="60" y2="56" ${O}/>`, sl: [['M63 16 L63 52 L98 52 Z', 74, 42], ['M57 22 L57 52 L32 52 Z', 49, 44]], hu: 'M10 55 L110 55 L95 72 L25 72 Z', fx: 60, fy: 12, dx: 88, dy: 50 },
+    lancha: { m: `<line x1="26" y1="30" x2="26" y2="56" ${O}/>`, sl: [['M44 42 L74 42 L80 54 L40 54 Z', 60, 48]], x: `<path d="M50 45 L70 45 L73 51 L48 51 Z" fill="#BFE9FF" stroke="#1A0A10" stroke-width="2"/>`, hu: 'M8 56 L112 50 L100 72 L20 72 Z', fx: 26, fy: 30, dx: 92, dy: 47 },
+    pirata: { m: `<line x1="46" y1="6" x2="46" y2="54" ${O}/><line x1="80" y1="14" x2="80" y2="54" ${O}/>`, sl: [['M30 14 Q46 20 62 14 L62 36 Q46 42 30 36 Z', 46, 26], ['M68 22 Q80 27 92 22 L92 42 Q80 47 68 42 Z', 80, 33]], hu: 'M6 48 L26 54 L92 54 L114 44 L102 76 L22 76 Z', x2: '<circle cx="40" cy="64" r="3" fill="#1A0A10"/><circle cx="58" cy="64" r="3" fill="#1A0A10"/><circle cx="76" cy="64" r="3" fill="#1A0A10"/>', fx: 46, fy: 6, dx: 100, dy: 42 },
+    yate: { m: `<line x1="84" y1="22" x2="84" y2="38" ${O}/>`, sl: [['M30 38 h62 v16 h-62 Z', 61, 46], ['M42 26 h38 v13 h-38 Z', 61, 32]], x: '<rect x="36" y="43" width="50" height="5" fill="#BFE9FF" stroke="#1A0A10" stroke-width="2"/>', hu: 'M6 56 L114 56 L104 72 L18 72 Z', fx: 84, fy: 22, dx: 102, dy: 51 },
+    canoa: { m: `<line x1="60" y1="30" x2="60" y2="62" ${O}/><line x1="30" y1="40" x2="48" y2="76" ${O}/>`, sl: [['M44 72 a4 7 -28 1 0 8 -10 a4 7 -28 1 0 -8 10 Z', 48, 70]], hu: 'M8 58 Q60 82 112 58 Q104 72 60 74 Q16 72 8 58 Z', x2: `<path d="M20 62 Q60 74 100 62" fill="none" stroke="${S}" stroke-width="3"/>`, fx: 60, fy: 30, dx: 84, dy: 60 },
+    vikingo: { m: `<line x1="60" y1="8" x2="60" y2="56" ${O}/>`, sl: [['M36 16 h48 v32 h-48 Z', 60, 32]], hu: 'M12 44 Q18 72 60 72 Q102 72 108 44 L100 56 Q60 62 20 56 Z', x2: `<path d="M108 44 q6 -10 0 -16 q-8 2 -6 10" fill="${H}" ${O}/><circle cx="36" cy="60" r="5" fill="${S}" ${O}/><circle cx="60" cy="62" r="5" fill="${S}" ${O}/><circle cx="84" cy="60" r="5" fill="${S}" ${O}/>`, fx: 60, fy: 8, dx: 26, dy: 50 } }[b.t] || null;
+  if (!T) return '';
+  const pat = { rayas: `<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="5" fill="${H}" opacity=".85"/></pattern>`,
+    estrellas: `<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse"><text x="2" y="11" font-size="9" fill="#FFD23F">★</text></pattern>`,
+    corazones: `<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse"><text x="2" y="11" font-size="9" fill="#FF3B6B">♥</text></pattern>`,
+    llamas: `<linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF3B1F"/><stop offset=".45" stop-color="#FFB21F" stop-opacity=".9"/><stop offset=".75" stop-color="#FFB21F" stop-opacity="0"/></linearGradient>` }[b.v] || '';
+  let sails = '';
+  for (const [d, cx, cy] of T.sl) { sails += `<path d="${d}" fill="${S}" ${O}/>`;
+    if (b.t === 'vikingo' && !b.v) sails += `<rect x="36" y="22" width="48" height="6" fill="${H}"/><rect x="36" y="36" width="48" height="6" fill="${H}"/>`;
+    if (pat) sails += `<path d="${d}" fill="url(#${id})"/>`;
+    if (b.v === 'calavera') sails += `<text x="${cx}" y="${cy}" font-size="11" text-anchor="middle" dominant-baseline="middle">☠️</text>`; }
+  const tr = { burbujas: '<circle cx="6" cy="66" r="3" fill="#fff" stroke="#1FA2FF" stroke-width="1.5"/><circle cx="13" cy="61" r="2" fill="#fff" stroke="#1FA2FF" stroke-width="1.5"/><circle cx="3" cy="58" r="1.6" fill="#fff" stroke="#1FA2FF" stroke-width="1.2"/>',
+    chispas: '<text x="1" y="62" font-size="10">✨</text>', fuego: '<path d="M2 68 Q6 56 10 64 Q12 54 18 66 Q14 72 2 68 Z" fill="#FF8A1F" stroke="#1A0A10" stroke-width="2"/><path d="M6 67 Q9 61 12 66 Z" fill="#FFD23F"/>',
+    arcoiris: '<path d="M0 70 Q10 56 20 66" fill="none" stroke="#E8243C" stroke-width="3"/><path d="M0 73 Q10 60 20 69" fill="none" stroke="#FFD23F" stroke-width="3"/><path d="M0 76 Q10 64 20 72" fill="none" stroke="#1FA2FF" stroke-width="3"/>' }[b.e] || '';
+  const pet = b.p ? `<text x="${T.dx}" y="${T.dy}" font-size="13" text-anchor="middle" dominant-baseline="middle">${(BOAT_P.find((x) => x[0] === b.p) || [])[1] || ''}</text>` : '';
+  return `<svg viewBox="0 0 120 90" width="${w}" height="${Math.round(w * .75)}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>${pat}</defs><path d="M0 74 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V90 H0 Z" fill="#7FD3FF"/>${tr}${T.m}${sails}${T.x || ''}<path d="${T.hu}" fill="${H}" ${O}/>${T.x2 || ''}${pet}<text x="${T.fx + 2}" y="${T.fy + 1}" font-size="15" dominant-baseline="middle">${F}</text></svg>`; }
+function barcoPaint() { const g = MONU.barco; if (!g || !g.userData.mats) return; const b = BARCO && BARCO.my_boat ? boatOf(BARCO.my_boat) : null;
+  if (b) { const m = g.userData.mats; try { m.hull.forEach((x) => x.color.set(b.h)); m.sail.color.set(b.s); } catch (e) {} }
+  barcoFleet3D(); }
+// ⚓ the fleet floating next to the dock on the 3D globe: up to 12 boats in their own colours
+function barcoFleet3D() { const g = MONU.barco; if (!g) return; const F = (BARCO && BARCO.fleet) || [];
+  const sig = F.slice(0, 12).map((x) => x.u + (x.b ? x.b.h + x.b.s : '')).join('|'); if (g.userData.fsig === sig) return; g.userData.fsig = sig;
+  if (g.userData.fleet) { g.remove(g.userData.fleet); g.userData.fleet.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+  const fl = new THREE.Group(); g.add(fl); g.userData.fleet = fl;
+  F.slice(0, 12).forEach((x, i) => { const b = boatOf(x.b, x.c), bt = new THREE.Group();
+    const hull = outline(new THREE.Mesh(new THREE.BoxGeometry(2.6, .7, 1.1), toon(new THREE.Color(b.h).getHex())), 1.06); hull.position.y = .2; bt.add(hull);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 2.4, 6), toon(0x6A4A2A)); mast.position.y = 1.5; bt.add(mast);
+    const sail = outline(new THREE.Mesh(new THREE.ConeGeometry(.9, 2, 3), toon(new THREE.Color(b.s).getHex())), 1.05); sail.scale.z = .12; sail.position.set(.45, 1.6, 0); bt.add(sail);
+    const col = i % 4, row = Math.floor(i / 4); bt.position.set(-6 + col * 3.6 + (row % 2) * 1.6, 0, 4.2 + row * 2.6); bt.rotation.y = (i * 0.7) % 0.6 - 0.3; bt.userData.ph = i * 1.3;
+    fl.add(bt); });
+  if (!g.userData.fbob) { g.userData.fbob = 1; const bob = () => { requestAnimationFrame(bob); if (document.hidden || !g.userData.fleet) return; const t = performance.now() / 1000;
+    g.userData.fleet.children.forEach((bt) => { bt.position.y = Math.sin(t * 1.5 + bt.userData.ph) * .15; bt.rotation.x = Math.sin(t * 1.2 + bt.userData.ph) * .07; }); }; requestAnimationFrame(bob); } }
+// 📯 a ship's horn (WebAudio) the first time we reach the goal
+function barcoHorn() { try { if (!SND.on) return; const a = new (window.AudioContext || window.webkitAudioContext)(), g = a.createGain(); g.connect(a.destination); g.gain.setValueAtTime(0, a.currentTime);
+  g.gain.linearRampToValueAtTime(.18 * (SND.vol || .7), a.currentTime + .08); g.gain.setValueAtTime(.18 * (SND.vol || .7), a.currentTime + 1.1); g.gain.linearRampToValueAtTime(0, a.currentTime + 1.5);
+  for (const f of [110, 165]) { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g); o.start(); o.stop(a.currentTime + 1.6); } setTimeout(() => a.close(), 2000); } catch (e) {} }
+// 📸 a square picture of your boat to share in stories
+async function barcoShareImg(b, cc) { const W = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = W; const x = cv.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, '#2E8BFF'); gr.addColorStop(1, '#BFE9FF'); x.fillStyle = gr; x.fillRect(0, 0, W, W);
+  const svg = boatSVG(b, 900, cc), img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 2500); }); try { x.drawImage(img, 90, 230, 900, 675); } catch (e) {}
+  x.textAlign = 'center'; x.lineJoin = 'round'; const txt = (t, y, sz, col) => { x.font = `900 ${sz}px "Arial Black", Arial, sans-serif`; x.lineWidth = sz / 5; x.strokeStyle = '#1A0A10'; x.strokeText(t, W / 2, y); x.fillStyle = col; x.fillText(t, W / 2, y); };
+  txt('🚤 CARRERA DE BARQUITOS', 120, 62, '#FFD23F'); if (b.n) txt(b.n, 205, 56, '#fff'); txt('@' + (me || ''), 950, 54, '#fff'); txt('lagranvuelta.com · ¡súbete!', 1030, 40, '#FFD23F');
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/png')); if (!blob) return;
+  const file = new File([blob], 'mi-barco.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: '🚤 Mi barco para la Carrera de Barquitos de La Gran Vuelta. ¡Súbete! https://lagranvuelta.com' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mi-barco.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('📸 Imagen guardada: súbela a tus historias', 3500); }
 async function barcoLoad() { if (BARCO_FAKE) { barcoLabel(); barcoPaint(); return BARCO; } if (!ONLINE) return null; try { BARCO = await rpc('lgv_barco', { p_token: token || null }, true); } catch (e) { BARCO = null; } barcoLabel(); return BARCO; }
 function barcoLabel() { const g = MONU.barco; if (!g) return; const d = g.userData.label.element, B = BARCO;
   d.innerHTML = B ? `🚤 CARRERA DE BARQUITOS<small>${B.started ? '¡ya arrancó!' : `${B.me_in ? '✅ estás inscrito · ' : 'inscríbete · '}${fmt(B.n)}/${fmt(B.goal)}`}</small>` : '🚤 CARRERA DE BARQUITOS<small>inscríbete aquí</small>'; }
@@ -6731,50 +6784,91 @@ function barcoBuild() { if (MONU.barco) return;
   globe.add(g); MONU.barco = g; barcoLabel();
   const bob = () => { if (!MONU.barco) return; requestAnimationFrame(bob); if (document.hidden) return; const t = performance.now() / 1000; boat.position.y = Math.sin(t * 1.6) * .18; boat.rotation.x = Math.sin(t * 1.1) * .06; };
   requestAnimationFrame(bob); }
-async function openBarco() {
-  const b = commPanel('🚤 CARRERA DE BARQUITOS', '<p class="small">Cargando…</p>'); const B = await barcoLoad();
+var BARCO_FILTER = '';
+// one action against the server (or, in the #barcodemo preview, against the fake data)
+async function barcoAct(fn, args, fake) { if (BARCO_FAKE) { fake(); barcoLabel(); barcoPaint(); openBarco(true); return; }
+  let j = null; try { j = await rpc(fn, Object.assign({ p_token: token }, args), true); } catch (e) { j = { error: e.message }; }
+  if (j && j.error) { toast('🚤 ' + j.error, 4500); return null; } BARCO = j; barcoLabel(); barcoPaint(); openBarco(true); return j; }
+async function openBarco(keep) {
+  const sv0 = []; if (keep) { let n = document.querySelector('#p6 .p6b'); while (n && n !== document.body) { sv0.push([n, n.scrollTop]); n = n.parentElement; } }
+  const b = commPanel('🚤 CARRERA DE BARQUITOS', '<p class="small">Cargando…</p>'); const B = keep ? BARCO : await barcoLoad();
   if (!B) { b.innerHTML = '<p class="small">La inscripción se abre muy pronto. ¡Vuelve en un rato!</p>'; return; }
-  const pct = Math.min(100, B.n / B.goal * 100), myCC = me ? ccOf(me) : null;
+  const pct = Math.min(100, B.n / B.goal * 100), myCC = me ? ccOf(me) : null, F = B.fleet || [], meL = ((B.me || me || '') + '').toLowerCase();
+  const likes = new Set(B.my_likes || []), crewN = {}; F.forEach((x) => { if (x.k) crewN[x.k] = (crewN[x.k] || 0) + 1; });
+  const amCap = !!crewN[meL], myCap = B.my_crew_of || null, left = Math.max(0, B.goal - B.n);
+  if (B.n >= B.goal && !B.started) { try { if (!localStorage.getItem('lgv_barco_horn')) { localStorage.setItem('lgv_barco_horn', '1'); barcoHorn(); } } catch (e) {} }
+  const top = F.filter((x) => x.w > 0).sort((p, q) => q.w - p.w)[0];
+  const card = (x, big) => { const bb = boatOf(x.b, x.c), own = x.u.toLowerCase() === meL, liked = likes.has(x.u), n = crewN[x.u] || 0;
+    const canCrew = B.me_in && !B.started && !own && !x.k && n < 2 && !amCap && myCap !== x.u;
+    return `<div class="${big ? 'btop' : ''}${own ? ' mine' : ''}" data-cc="${escH(x.c || '')}">${boatSVG(bb, big ? 200 : 84, x.c)}<b>${bb.n ? escH(bb.n) : '&nbsp;'}</b><small>@${escH(x.u)}</small>
+      ${x.k ? `<small class="bk">⚓ con @${escH(x.k)}</small>` : n ? `<small class="bk">👥 +${n} tripulante${n > 1 ? 's' : ''}</small>` : ''}
+      <span class="bact"><button class="blk${liked ? ' on' : ''}" data-u="${escH(x.u)}" ${own || !B.me ? 'disabled' : ''}>${liked ? '❤️' : '🤍'} ${x.l || 0}</button>${canCrew ? `<button class="bcr" data-u="${escH(x.u)}" title="Subirme a este barco">👥</button>` : ''}</span></div>`; };
+  const ctry = [...new Set(F.map((x) => x.c).filter(Boolean))];
+  const opt = (L, k, cur) => L.map(([v, e, l]) => { const lk = boatLocked(k + ':' + v); return `<button data-v="${v}" class="${lk ? 'lock' : ''}" data-need="${lk}" title="${escH(l)}${lk ? ` · 🔒 ${fmt(lk)} km` : ''}">${lk ? '🔒' : e}<small>${escH(l)}</small></button>`; }).join('');
+  const sw = (k) => BOAT_C.map((c) => { const lk = boatLocked('c:' + c); return `<button data-v="${c}" class="${lk ? 'lock' : ''}" data-need="${lk}" style="background:${c}" aria-label="${c}${lk ? ' bloqueado' : ''}">${lk ? '🔒' : ''}</button>`; }).join('');
   b.innerHTML = `<p class="small">Una vuelta al mundo <b>en barquito</b>, ciudad por ciudad. Avanzas igual que en la Gran Vuelta: <b>comentando</b>. En cada ciudad se quedan fuera los últimos, hasta que solo quede uno. Rema por tu <b>país</b>.</p>
-    <p class="p6big">${B.started ? '🏁 ¡La carrera ya arrancó!' : `Arranca cuando seamos <b>${fmt(B.goal)}</b>`}</p>
+    <p class="p6big">${B.started ? '🏁 ¡La carrera ya arrancó!' : left ? `⏳ Faltan <b>${fmt(left)}</b> para zarpar` : `⚓ ¡Ya somos ${fmt(B.n)}! Zarpamos muy pronto 📯`}</p>
     <div class="hbar"><i style="width:${pct.toFixed(1)}%"></i><span>🚤 ${fmt(B.n)} / ${fmt(B.goal)} inscritos</span></div>
-    ${B.me_in ? `<p class="p6big">✅ ¡Ya estás inscrito${myCC ? ` por ${flagOf(myCC)} ${escH(ccName(myCC))}` : ''}!</p><button class="ebtn" id="barcoShare">📤 INVITA A TUS AMIGOS</button>
+    ${B.me_in ? `<p class="p6big">✅ ¡Ya estás inscrito${myCC ? ` por ${flagOf(myCC)} ${escH(ccName(myCC))}` : ''}!</p>
+      ${myCap ? `<p class="small">⚓ Vas de tripulante en el barco de <b>@${escH(myCap)}</b>. <button class="ebtn sm" id="bLeave">Bajarme</button></p>` : amCap ? `<p class="small">👥 Tu tripulación: ${F.filter((x) => x.k === meL).map((x) => '@' + escH(x.u)).join(', ')}</p>` : `<p class="small">👥 Pulsa 👥 en un barco de la flota para subirte con un amigo (capitán + 2).</p>`}
+      <div class="brow"><button class="ebtn" id="barcoShare">📤 INVITAR</button><button class="ebtn" id="bImg">📸 COMPARTIR MI BARCO</button></div>
       <details class="bcus" open><summary>🎨 DISEÑA TU BARCO</summary>
         <div class="bprev" id="bPrev"></div>
         <input id="bName" maxlength="20" placeholder="Ponle nombre a tu barco" autocomplete="off">
         <p class="small"><b>Tipo de barco</b></p><div class="bopt" id="bT">${BOAT_T.map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
-        <p class="small"><b>Casco</b></p><div class="bsw" id="bH">${BOAT_C.map((c) => `<button data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
-        <p class="small"><b>Vela / cabina</b></p><div class="bsw" id="bS">${BOAT_C.map((c) => `<button data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
+        <p class="small"><b>Casco</b></p><div class="bsw" id="bH">${sw('h')}</div>
+        <p class="small"><b>Vela / cabina</b></p><div class="bsw" id="bS">${sw('s')}</div>
+        <p class="small"><b>Estampado de la vela</b></p><div class="bico" id="bV">${opt(BOAT_V, 'v')}</div>
+        <p class="small"><b>Mascota a bordo</b></p><div class="bico" id="bP">${opt(BOAT_P, 'p')}</div>
+        <p class="small"><b>Estela</b></p><div class="bico" id="bE">${opt(BOAT_E, 'e')}</div>
         <p class="small"><b>Bandera</b></p><select id="bF">${myCC ? `<option value="${myCC}">${flagOf(myCC)} ${escH(ccName(myCC))} (tu país)</option>` : ''}${BOAT_SF.map(([k, e, l]) => `<option value="${k}">${e} ${l}</option>`).join('')}${COUNTRIES.filter((c) => c[0] !== myCC).map((c) => `<option value="${c[0]}">${c[1]} ${escH(c[2])}</option>`).join('')}</select>
+        <p class="small bkm">🔓 Tienes <b>${fmt(barcoMyKm())} km</b>. Comenta para desbloquear lo que tiene 🔒 (oro 1,000 km · tiburón 1,000 · arcoíris 2,000…)</p>
         <button class="ebtn big" id="bSave">💾 GUARDAR MI BARCO</button>
       </details>`
-      : B.started ? '' : me && token ? '<button class="ebtn big" id="barcoGo">🚤 ¡INSCRIBIRME!</button><p class="small">Al inscribirte podrás diseñar tu barco: tipo, colores, bandera y nombre.</p>' : '<p class="small">🔎 Verifica tu @ (arriba, «SOY YO») para inscribirte.</p>'}
-    ${B.fleet && B.fleet.length ? `<p class="small" style="margin-top:10px"><b>⚓ La flota</b> (los últimos en subir)</p><div class="bfleet">${B.fleet.map((x) => { const bb = boatOf(x.b, x.c); return `<div>${boatSVG(bb, 84, x.c)}<b>${bb.n ? escH(bb.n) : '&nbsp;'}</b><small>@${escH(x.u)}</small></div>`; }).join('')}</div>`
-      : B.last.length ? `<p class="small" style="margin-top:8px"><b>Los últimos en subir al barco:</b> ${B.last.map((u) => '@' + escH(u)).join(' · ')}</p>` : '<p class="small">Nadie se ha inscrito todavía. ¡Sé el primero!</p>'}
-    ${B.countries.length ? `<p class="small" style="margin-top:10px"><b>🌎 Países inscritos</b></p><div class="bcc">${B.countries.map(([cc, n]) => `<span>${flagOf(cc)} ${escH(ccName(cc))} <b>${n}</b></span>`).join('')}</div>` : ''}`;
+      : B.started ? '' : me && token ? '<button class="ebtn big" id="barcoGo">🚤 ¡INSCRIBIRME!</button><p class="small">Al inscribirte podrás diseñar tu barco: tipo, colores, estampado, mascota, estela, bandera y nombre.</p>' : '<p class="small">🔎 Verifica tu @ (arriba, «SOY YO») para inscribirte.</p>'}
+    ${top ? `<p class="small" style="margin-top:10px"><b>🏆 El barco más bonito de la semana</b> (${top.w} ❤️)</p><div class="bfleet one">${card(top, true)}</div>` : ''}
+    ${F.length ? `<p class="small" style="margin-top:10px"><b>⚓ La flota</b> · ${fmt(F.length)} barcos · dale ❤️ a los que más te gusten</p>
+      ${ctry.length > 1 ? `<div class="bcc bfil"><span data-cc="" class="${BARCO_FILTER ? '' : 'on'}">🌎 Todos</span>${ctry.map((c) => `<span data-cc="${escH(c)}" class="${BARCO_FILTER === c ? 'on' : ''}">${flagOf(c)} ${escH(ccName(c))} <b>${F.filter((x) => x.c === c).length}</b></span>`).join('')}</div>` : ''}
+      <div class="bfleet" id="bFleet">${F.map((x) => card(x)).join('')}</div>`
+      : B.last.length ? `<p class="small" style="margin-top:8px"><b>Los últimos en subir al barco:</b> ${B.last.map((u) => '@' + escH(u)).join(' · ')}</p>` : '<p class="small">Nadie se ha inscrito todavía. ¡Sé el primero!</p>'}`;
+  // filter by country
+  const applyF = () => b.querySelectorAll('#bFleet > div').forEach((d) => { d.style.display = !BARCO_FILTER || d.dataset.cc === BARCO_FILTER ? '' : 'none'; });
+  b.querySelectorAll('.bfil span').forEach((s) => { s.onclick = () => { BARCO_FILTER = s.dataset.cc; b.querySelectorAll('.bfil span').forEach((q) => q.classList.toggle('on', q === s)); applyF(); }; }); applyF();
+  // ❤️ likes and 👥 crew
+  b.querySelectorAll('.blk').forEach((x) => { x.onclick = () => { const u = x.dataset.u; x.disabled = true;
+    barcoAct('lgv_barco_like', { p_target: u }, () => { const it = F.find((q) => q.u === u), on = likes.has(u); B.my_likes = on ? [...likes].filter((q) => q !== u) : [...likes, u]; it.l = (it.l || 0) + (on ? -1 : 1); it.w = (it.w || 0) + (on ? -1 : 1); }); }; });
+  b.querySelectorAll('.bcr').forEach((x) => { x.onclick = () => { const u = x.dataset.u; if (!confirm(`¿Subirte al barco de @${u}? Navegarán juntos y sumarán sus comentarios.`)) return;
+    barcoAct('lgv_barco_crew', { p_captain: u }, () => { B.my_crew_of = u; const mine = F.find((q) => q.u.toLowerCase() === meL); if (mine) mine.k = u; }); }; });
+  const lv = b.querySelector('#bLeave'); if (lv) lv.onclick = () => barcoAct('lgv_barco_crew', { p_captain: '' }, () => { B.my_crew_of = null; const mine = F.find((q) => q.u.toLowerCase() === meL); if (mine) mine.k = null; });
   if (B.me_in) { const cur = boatOf(B.my_boat, myCC), pv = b.querySelector('#bPrev'), nm = b.querySelector('#bName'), fl = b.querySelector('#bF');
+    const groups = [['#bT', 't'], ['#bH', 'h'], ['#bS', 's'], ['#bV', 'v'], ['#bP', 'p'], ['#bE', 'e']];
     const draw = () => { pv.innerHTML = boatSVG(cur, 230, myCC) + `<b>${cur.n ? escH(cur.n) : 'Tu barco'}</b>`;
-      for (const [id, k] of [['#bT', 't'], ['#bH', 'h'], ['#bS', 's']]) b.querySelectorAll(id + ' button').forEach((x) => x.classList.toggle('on', x.dataset.v.toUpperCase() === String(cur[k]).toUpperCase())); };
+      for (const [id, k] of groups) b.querySelectorAll(id + ' button').forEach((x) => x.classList.toggle('on', x.dataset.v.toUpperCase() === String(cur[k] || '').toUpperCase())); };
     nm.value = cur.n; if (cur.f) fl.value = cur.f; else if (myCC) fl.value = myCC;
-    for (const [id, k] of [['#bT', 't'], ['#bH', 'h'], ['#bS', 's']]) b.querySelectorAll(id + ' button').forEach((x) => { x.onclick = () => { cur[k] = x.dataset.v; draw(); }; });
+    for (const [id, k] of groups) b.querySelectorAll(id + ' button').forEach((x) => { x.onclick = () => { if (+x.dataset.need) { toast(`🔒 Se desbloquea con ${fmt(+x.dataset.need)} km. ¡Comenta en los videos para sumar km!`, 4000); return; } cur[k] = x.dataset.v; draw(); }; });
     nm.oninput = () => { cur.n = nm.value.slice(0, 20); draw(); }; fl.onchange = () => { cur.f = fl.value; draw(); }; draw();
     const sv = b.querySelector('#bSave');
-    sv.onclick = async () => { if (BARCO_FAKE) { BARCO.my_boat = { ...cur }; BARCO.fleet[0].b = { ...cur }; toast('🧪 Prueba: en la versión real esto guarda tu barco', 3500); openBarco(); return; } sv.disabled = true; let j = null; try { j = await rpc('lgv_barco_style', { p_token: token, p_boat: { t: cur.t, h: cur.h, s: cur.s, f: cur.f || '', n: cur.n.trim() } }, true); } catch (e) { j = { error: e.message }; }
-      sv.disabled = false; if (j && j.error) { toast('🚤 ' + j.error, 4500); return; } BARCO = j; barcoLabel(); barcoPaint(); toast('⛵ ¡Barco guardado! Ya sale en la flota', 3500); openBarco(); }; }
+    sv.onclick = () => { sv.disabled = true; const pay = { t: cur.t, h: cur.h, s: cur.s, f: cur.f || '', n: cur.n.trim(), p: cur.p || '', v: cur.v || '', e: cur.e || '' };
+      barcoAct('lgv_barco_style', { p_boat: pay }, () => { B.my_boat = { ...pay }; const mine = F.find((q) => q.u.toLowerCase() === meL); if (mine) mine.b = { ...pay }; }).then(() => toast(BARCO_FAKE ? '🧪 Prueba: en la versión real esto guarda tu barco' : '⛵ ¡Barco guardado! Ya sale en la flota', 3500)); };
+    b.querySelector('#bImg').onclick = () => barcoShareImg(cur, myCC); }
   const go = b.querySelector('#barcoGo');
   if (go) go.onclick = async () => { go.disabled = true; let j = null; try { j = await rpc('lgv_barco_join', { p_token: token }, true); } catch (e) { j = { error: e.message }; }
-    if (j && j.error) { toast('🚤 ' + j.error, 4500); go.disabled = false; return; } toast('🚤 ¡Ya estás en el barco! Avisa a tus amigos: arranca cuando seamos ' + fmt((j && j.goal) || 100), 5000); BARCO = j; barcoLabel(); openBarco(); };
+    if (j && j.error) { toast('🚤 ' + j.error, 4500); go.disabled = false; return; } toast('🚤 ¡Ya estás en el barco! Ahora diseña el tuyo 🎨', 5000); BARCO = j; barcoLabel(); openBarco(); };
   const sh = b.querySelector('#barcoShare');
   if (sh) sh.onclick = () => { const text = `🚤 Me inscribí a la CARRERA DE BARQUITOS de La Gran Vuelta. Arranca cuando seamos ${fmt(B.goal)}: ¡súbete! https://lagranvuelta.com`;
     if (navigator.share) navigator.share({ text }).catch(() => {}); else { try { navigator.clipboard.writeText(text); toast('📋 Copiado: pégalo donde quieras', 3500); } catch (e) {} } };
+  sv0.forEach(([n, t]) => { n.scrollTop = t; });
 }
 window.openBarco = openBarco;
 { const bb = document.createElement('button'); bb.id = 'barcoTop'; bb.textContent = '🚤 BARQUITOS'; bb.onclick = () => openBarco(); document.body.appendChild(bb); }
 { const prev = window.__hubGo; window.__hubGo = (id) => (id === 'barco' ? openBarco() : prev && prev(id)); }
 setTimeout(() => { try { barcoBuild(); barcoLoad(); } catch (e) { console.error('barco', e); } }, 3500); setInterval(() => { if (!document.hidden) barcoLoad(); }, 120000);
-if (location.hash === '#barcodemo') setTimeout(() => { const cc = (me && ccOf(me)) || 'MX'; BARCO_FAKE = true; BARCO = { n: 49, goal: 100, started: false, me_in: true, my_boat: { t: 'pirata', h: '#1A0A10', s: '#FFFFFF', f: 'PIRATA', n: 'La Chancla Negra' }, countries: [[cc, 12], ['CO', 5], ['AR', 3]], last: [],
-  fleet: [{ u: 'tu_usuario', c: cc, b: { t: 'pirata', h: '#1A0A10', s: '#FFFFFF', f: 'PIRATA', n: 'La Chancla Negra' } }, { u: 'ejemplo_1', c: 'MX', b: { t: 'yate', h: '#FFFFFF', s: '#1FA2FF', f: 'MX', n: 'Yate Veloz' } }, { u: 'ejemplo_2', c: 'CO', b: { t: 'velero', h: '#FFD23F', s: '#E8243C', f: 'CO', n: 'Cafetera' } }, { u: 'ejemplo_3', c: 'AR', b: { t: 'vikingo', h: '#8B5A2B', s: '#1FA2FF', f: 'AR', n: 'Drakkar' } }, { u: 'ejemplo_4', c: 'ES', b: { t: 'canoa', h: '#3DDC84', s: '#FF8A1F', f: 'ARCOIRIS', n: '' } }, { u: 'ejemplo_5', c: 'US', b: { t: 'lancha', h: '#7B4DFF', s: '#FFFFFF', f: 'META', n: 'Rayo' } }] };
-  barcoLabel(); barcoPaint(); openBarco(); toast('🧪 Vista de prueba: así ve el panel alguien inscrito (no se guarda nada)', 6000); }, 5000);
+if (location.hash === '#barcodemo') setTimeout(() => { const cc = (me && ccOf(me)) || 'MX', u0 = me || 'tu_usuario'; BARCO_FAKE = true;
+  BARCO = { n: 49, goal: 100, started: false, me: u0.toLowerCase(), me_in: true, my_crew_of: null, my_likes: ['ejemplo_2'], my_boat: { t: 'pirata', h: '#1A0A10', s: '#FFFFFF', f: 'PIRATA', n: 'La Chancla Negra', p: 'loro', v: 'calavera', e: 'burbujas' }, countries: [[cc, 12], ['CO', 5], ['AR', 3]], last: [],
+  fleet: [{ u: u0.toLowerCase(), c: cc, l: 3, w: 3, b: { t: 'pirata', h: '#1A0A10', s: '#FFFFFF', f: 'PIRATA', n: 'La Chancla Negra', p: 'loro', v: 'calavera', e: 'burbujas' } }, { u: 'ejemplo_1', c: 'MX', l: 5, w: 2, b: { t: 'yate', h: '#FFFFFF', s: '#1FA2FF', f: 'MX', n: 'Yate Veloz', p: 'perro', e: 'chispas' } },
+    { u: 'ejemplo_2', c: 'CO', l: 9, w: 7, b: { t: 'velero', h: '#FFD23F', s: '#E8243C', f: 'CO', n: 'Cafetera', v: 'estrellas', p: 'gato' } }, { u: 'ejemplo_3', c: 'AR', l: 2, w: 1, b: { t: 'vikingo', h: '#8B5A2B', s: '#1FA2FF', f: 'AR', n: 'Drakkar', e: 'fuego' } },
+    { u: 'ejemplo_4', c: 'CO', k: 'ejemplo_2', l: 1, w: 1, b: { t: 'canoa', h: '#3DDC84', s: '#FF8A1F', f: 'ARCOIRIS', e: 'arcoiris', p: 'pato' } }, { u: 'ejemplo_5', c: 'US', l: 0, w: 0, b: { t: 'lancha', h: '#7B4DFF', s: '#FFFFFF', f: 'META', n: 'Rayo', v: 'llamas' } }, { u: 'ejemplo_6', c: 'MX', l: 0, w: 0, b: null }] };
+  barcoLabel(); barcoPaint(); openBarco(true); toast('🧪 Vista de prueba: así ve el panel alguien inscrito (no se guarda nada)', 6000); }, 5000);
 if (location.hash === '#barcodemo') window.__barco = { set: (x) => { BARCO_FAKE = true; BARCO = x; barcoLabel(); }, open: openBarco, info: () => { const g = MONU.barco; if (!g) return 'no dock'; const p = g.getWorldPosition(new THREE.Vector3()); return { pos: p.toArray().map((v) => +v.toFixed(2)), lbl: g.userData.label.element.isConnected, txt: g.userData.label.element.textContent }; }, fly: () => { const g = MONU.barco; if (g) flyTo(g.getWorldPosition(new THREE.Vector3())); } };
 
 // 🎁 REGALOS (gifts.json, handed out by the bot): whoever got one sees it once, big; on their card everyone sees it for a week
