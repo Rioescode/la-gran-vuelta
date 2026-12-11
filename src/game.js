@@ -7802,7 +7802,7 @@ function flatArtBuild() { if (FLAT_ART || !WORLD_PATH || !WORLD_CANVAS) return F
     x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.arc(px - r * .35, py - r * .55, r * .35, 0, 7); x.fill(); }
   x.restore();
   x.strokeStyle = '#1A2E55'; x.lineWidth = 3 * sc; x.stroke(path);                                         // ink coast
-  FLAT_ART = c; FLAT.dirty = true; return c; }
+  ctryBake(c); FLAT_ART = c; FLAT.dirty = true; return c; }
 // moving things at sea: boats and a whale, on fixed sea spots near the route (checked against the land mask once)
 let FLAT_SEA = null;
 function flatSeaSpots() { if (FLAT_SEA || !WORLD_MASK) return FLAT_SEA || []; const mx = WORLD_MASK.getContext('2d'), MW = WORLD_MASK.width, MH = WORLD_MASK.height, d = mx.getImageData(0, 0, MW, MH).data;
@@ -7919,6 +7919,45 @@ function flatTerr(x, X, p, t, H, y0, labels, pill) { const W = innerWidth, mw = 
       x.fillStyle = '#1A0A10'; x.font = '900 13px "Arial Black", sans-serif'; x.fillText(T.n, bx + 36, cy + 14, tw);
       x.font = '700 10px Arial, sans-serif'; x.fillText(T.z + ' · toca para entrar', bx + 36, cy + 28, tw);
       FLAT.hits.push([cx, cy + bh / 2, bw / 2, '__ter:' + i, 3]); } }); }
+
+// 🗺️ PAÍSES TOCABLES (creator, 2026-12-11: «quiero cada cosa en el mapa clickable para el evento… el país de Arabia, todo lo que es Arabia es un evento»):
+// the real borders (world-atlas 110m) are drawn on the map; tap anywhere inside a country = its card: what happens there on the
+// route (and go see it), and its runners and place among the countries.
+const NUM_CC = {242:'FJ',834:'TZ',732:'EH',124:'CA',840:'US',398:'KZ',860:'UZ',598:'PG',360:'ID',32:'AR',152:'CL',180:'CD',706:'SO',404:'KE',729:'SD',148:'TD',332:'HT',214:'DO',643:'RU',44:'BS',238:'FK',578:'NO',304:'GL',260:'TF',626:'TL',710:'ZA',426:'LS',484:'MX',858:'UY',76:'BR',68:'BO',604:'PE',170:'CO',591:'PA',188:'CR',558:'NI',340:'HN',222:'SV',320:'GT',84:'BZ',862:'VE',328:'GY',740:'SR',250:'FR',218:'EC',630:'PR',388:'JM',192:'CU',716:'ZW',72:'BW',516:'NA',686:'SN',466:'ML',478:'MR',204:'BJ',562:'NE',566:'NG',120:'CM',768:'TG',288:'GH',384:'CI',324:'GN',624:'GW',430:'LR',694:'SL',854:'BF',140:'CF',178:'CG',266:'GA',226:'GQ',894:'ZM',454:'MW',508:'MZ',748:'SZ',24:'AO',108:'BI',376:'IL',422:'LB',450:'MG',275:'PS',270:'GM',788:'TN',12:'DZ',400:'JO',784:'AE',634:'QA',414:'KW',368:'IQ',512:'OM',548:'VU',116:'KH',764:'TH',418:'LA',104:'MM',704:'VN',408:'KP',410:'KR',496:'MN',356:'IN',50:'BD',64:'BT',524:'NP',586:'PK',4:'AF',762:'TJ',417:'KG',795:'TM',364:'IR',760:'SY',51:'AM',752:'SE',112:'BY',804:'UA',616:'PL',40:'AT',348:'HU',498:'MD',642:'RO',440:'LT',428:'LV',233:'EE',276:'DE',100:'BG',300:'GR',792:'TR',8:'AL',191:'HR',756:'CH',442:'LU',56:'BE',528:'NL',620:'PT',724:'ES',372:'IE',540:'NC',90:'SB',554:'NZ',36:'AU',144:'LK',156:'CN',158:'TW',380:'IT',208:'DK',826:'GB',352:'IS',31:'AZ',268:'GE',608:'PH',458:'MY',96:'BN',705:'SI',246:'FI',703:'SK',203:'CZ',232:'ER',392:'JP',600:'PY',887:'YE',682:'SA',10:'AQ',196:'CY',504:'MA',818:'EG',434:'LY',231:'ET',262:'DJ',800:'UG',646:'RW',70:'BA',807:'MK',688:'RS',499:'ME',780:'TT',728:'SS'};
+let CTRY = null, CTRY_LOAD = false, CTRY_SEL = null; const CTRY_HC = document.createElement('canvas').getContext('2d');
+function inC(C, lon, lat) { const y = -lat; for (const sh of [0, -360, 360]) { const x = lon + sh; if (x < C.box[0] || x > C.box[1] || y < C.box[2] || y > C.box[3]) continue; if (CTRY_HC.isPointInPath(C.path, x, y)) return true; } return false; }
+async function ctryLoad() { if (CTRY_LOAD) return; CTRY_LOAD = true;
+  try { const topo = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')).json(), fc = topojson.feature(topo, topo.objects.countries), L = [];
+    for (const f of fc.features) { const cc = NUM_CC[+f.id] || ({ Kosovo: 'XK', Somaliland: 'SO', 'N. Cyprus': 'CY' })[f.properties && f.properties.name]; if (!cc || !f.geometry) continue;
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates, path = new Path2D(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const poly of polys) for (const ring of poly) { let prev = null, off = 0; ring.forEach(([lo, la], i) => { if (prev !== null) { const d = lo - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; } prev = lo;
+        const X = lo + off; i ? path.lineTo(X, -la) : path.moveTo(X, -la); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, -la); y1 = Math.max(y1, -la); }); path.closePath(); }
+      L.push({ cc, path, box: [x0, x1, y0, y1] }); }
+    for (const C of L) { let k0 = null; for (let lon = -180; lon < 180; lon += 0.25) if (inC(C, lon, LAT)) { const k = kmOfLon(lon); if (k0 === null || k < k0) k0 = k; } if (k0 !== null) C.route = k0; }
+    CTRY = L; if (FLAT_ART) ctryBake(FLAT_ART); FLAT.dirty = true; } catch (e) { console.warn('países', e); } }
+function ctryBake(cv) { if (!CTRY || cv.__ctry) return; cv.__ctry = 1; const x = cv.getContext('2d'), W = cv.width, H = cv.height;
+  x.save(); x.setLineDash([6 / (W / 360), 4 / (W / 360)]); x.lineWidth = 1.6 / (W / 360); x.strokeStyle = 'rgba(26,10,16,.5)'; x.lineJoin = 'round';
+  for (const sh of [-360, 0, 360]) { x.setTransform(W / 360, 0, 0, H / 180, W / 2 + sh * W / 360, H / 2); for (const C of CTRY) x.stroke(C.path); } x.restore(); }
+function ctryName(cc) { const n = ccName(cc); if (n && n !== cc) return n; try { return new Intl.DisplayNames(['es'], { type: 'region' }).of(cc); } catch (e) { return cc; } }
+function ctryAt(lon, lat) { if (!CTRY) return null; lon = ((lon + 180) % 360 + 360) % 360 - 180; return CTRY.find((C) => inC(C, lon, lat)) || null; }
+function countryCard(C) { CTRY_SEL = C; FLAT.dirty = true; const name = ctryName(C.cc), fl = flagOf(C.cc) || '🏳️';
+  const onRoute = C.route != null, ev = onRoute ? stopEv(C.route) : null;
+  const here = onRoute ? RUN.filter((r) => !r.fant && inC(C, lonOf(kmNow(r) % LAP), LAT)).sort((a, b) => kmNow(b) - kmNow(a)) : [];
+  const fans = RUN.filter((r) => !r.fant && ccOf(r.user) === C.cc).sort((a, b) => kmNow(b) - kmNow(a));
+  const tot = {}; for (const r of RUN) { if (r.fant) continue; const c = ccOf(r.user); if (c) tot[c] = (tot[c] || 0) + kmNow(r); }
+  const rank = Object.entries(tot).sort((a, b) => b[1] - a[1]).findIndex((q) => q[0] === C.cc) + 1, mine = me && ccOf(me) === C.cc;
+  const b = commPanel(`${fl} ${escH(name.toUpperCase())}`, `${onRoute ? `<div class="stopEv"><i>${ev[0]}</i><b>${escH(ev[1])}</b><p class="small">${escH(ev[2])}</p><p class="small"><b>🏁 La carrera pasa por ${escH(name)}</b></p></div>
+      <p class="p6big">${here.length ? `🏃 Ahora hay <b>${fmt(here.length)}</b> corriendo aquí` : '😴 Nadie corre aquí ahora mismo'}</p>
+      ${here.length ? `<p class="small">Va primero aquí: <b>@${escH(here[0].user)}</b> · ${fmt(Math.floor(kmNow(here[0])))} km</p>` : ''}
+      <div class="brow">${here.length ? '<button class="ebtn big" id="stGo">🏃 VER EL EVENTO AHÍ</button>' : ''}<button class="ebtn" id="stUp">🌍 VER DESDE ARRIBA</button></div>`
+    : `<p class="small" style="text-align:center">🗺️ La carrera no pasa por ${escH(name)}, pero su gente sí corre.</p>`}
+    <div class="ctryTeam"><b>${fl} Equipo ${escH(name)}</b>${mine ? ' <span class="small">· 💪 ¡es tu país!</span>' : ''}
+      ${fans.length ? `<p class="small"><b>${fmt(fans.length)}</b> corredor${fans.length > 1 ? 'es' : ''} · <b>${fmt(Math.round(tot[C.cc] || 0))} km</b> entre todos${rank ? ` · <b>#${rank}</b> de los países` : ''}</p>
+        <p class="small">${fans.slice(0, 3).map((r, i) => `${['🥇', '🥈', '🥉'][i]} <a href="#" data-u="${escH(r.user)}">@${escH(r.user)}</a> ${fmt(Math.floor(kmNow(r)))} km`).join('<br>')}</p>`
+      : `<p class="small">Nadie de ${escH(name)} corre todavía. ¡Invita a tus amigos y ponlo en el mapa!</p>`}</div>`);
+  b.querySelectorAll('[data-u]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); document.getElementById('p6').style.display = 'none'; select(a.dataset.u); }));
+  const go = b.querySelector('#stGo'); if (go) go.onclick = () => { document.getElementById('p6').style.display = 'none'; try { select(here[0].user); } catch (e) {} setTimeout(() => { try { setMode('run'); } catch (e) {} }, 150); };
+  const up = b.querySelector('#stUp'); if (up) up.onclick = () => { document.getElementById('p6').style.display = 'none'; stopFly(C.route, name, ev); }; }
 function flatDraw(t) {
   const x = flatCv.getContext('2d'), W = innerWidth, H = innerHeight, p = FLAT.ppd, dpr = FLAT.dpr || 1;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#140C3A'; x.fillRect(0, 0, W, H);
@@ -7926,10 +7965,14 @@ function flatDraw(t) {
   const mw = 360 * p, Y = (lat) => H / 2 + (FLAT.cy - lat) * p, y0 = Y(90);
   const X = (lon) => { const px = W / 2 + (lon - FLAT.cx) * p; return ((px - W / 2 + mw / 2) % mw + mw) % mw + W / 2 - mw / 2; };   // the copy nearest the centre
   if (!FLAT_ART && WORLD_PATH && !FLAT.artT) FLAT.artT = setTimeout(flatArtBuild, 60);
+  if (!CTRY_LOAD) ctryLoad();
   const ART = FLAT_ART || WORLD_CANVAS;
   if (ART) { let x0 = W / 2 + (-180 - FLAT.cx) * p; x0 = ((x0 % mw) + mw) % mw - mw; x.imageSmoothingQuality = 'high'; for (let ox = x0; ox < W; ox += mw) x.drawImage(ART, ox, y0, mw, 180 * p); }
   else { x.fillStyle = '#2F78D0'; x.fillRect(0, y0, W, 180 * p); }
-  FLAT.hits = []; flatTerr(x, X, p, t, H, y0, false);
+  FLAT.hits = [];
+  if (CTRY_SEL) { x.save(); for (const k of [-1, 0, 1]) { const ox = X(0) + k * mw; if (ox + 200 * p < 0 || ox - 200 * p > W) continue;
+      x.setTransform(dpr * p, 0, 0, dpr * p, dpr * ox, dpr * Y(0)); x.fillStyle = 'rgba(255,227,107,.45)'; x.fill(CTRY_SEL.path); x.lineWidth = 4 / p; x.strokeStyle = '#FFFFFF'; x.stroke(CTRY_SEL.path); x.lineWidth = 1.5 / p; x.strokeStyle = '#1A0A10'; x.stroke(CTRY_SEL.path); }
+    x.restore(); x.setTransform(dpr, 0, 0, dpr, 0, 0); }
   x.lineWidth = 4; x.strokeStyle = '#1A0A10'; x.beginPath(); x.moveTo(0, y0); x.lineTo(W, y0); x.moveTo(0, y0 + 180 * p); x.lineTo(W, y0 + 180 * p); x.stroke();
   const ry = Y(LAT), sp = THREE.MathUtils.clamp(p * 1.6, 9, 60);                                        // the route, crisp at any zoom, and how wide the runners spread around it
   // ⛵🐋 life at sea, under everything else
@@ -7994,7 +8037,6 @@ function flatDraw(t) {
   // ☁️ clouds drift over the far north and south (never over the route)
   for (const [lon, dlat, s, v] of FLAT_CLOUDS) { const px = X(lon + t * v), py = Y(LAT + dlat), cs = THREE.MathUtils.clamp(p * 2.2 * s, 14, 70); if (px < -cs * 2 || px > W + cs * 2) continue; flatCloud(x, px, py, cs); }
   flatIslands(x, X, Y, p, t, ry, sp, true, pill);
-  flatTerr(x, X, p, t, H, y0, true);
   FLAT.hits.sort((a, b) => b[4] - a[4]);
 }
 function flatPick(sx, sy) { let best = null, bd = 1e9; for (const [px, py, rr, user, big] of FLAT.hits) { const d = Math.hypot(px - sx, py - sy) - (big === 3 ? 18 : big ? 6 : 0); if (d < rr + 8 && d < bd) { bd = d; best = user; } } return best; }
@@ -8011,6 +8053,8 @@ const flatUp = (e) => { FLAT.ptrs.delete(e.pointerId); FLAT.pd = 0; const tp = F
   const now = performance.now(), dbl = FLAT.lastTap && now - FLAT.lastTap.t < 320 && Math.hypot(e.clientX - FLAT.lastTap.x, e.clientY - FLAT.lastTap.y) < 30;
   FLAT.lastTap = { t: now, x: e.clientX, y: e.clientY };
   const who = flatPick(e.clientX, e.clientY);
+  if (!who) { const W = innerWidth, H = innerHeight, lon = FLAT.cx + (e.clientX - W / 2) / FLAT.ppd, lat = FLAT.cy - (e.clientY - H / 2) / FLAT.ppd, C = ctryAt(lon, lat);
+    if (C) { countryCard(C); return; } if (CTRY_SEL) { CTRY_SEL = null; FLAT.dirty = true; } }
   if (who === '__barco') { openBarco(); return; }
   if (String(who).startsWith('__ter:')) { const T = TERR[+who.slice(6)]; if (T) T.go(); return; }
   if (String(who).startsWith('__stop:')) { stopCard(+who.slice(7)); return; }

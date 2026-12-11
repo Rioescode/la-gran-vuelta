@@ -1083,6 +1083,8 @@ body.ghfollow #ghCount, body.directo #ghCount { top:64px; bottom:auto; }
 #p6 .stopEv { text-align:center; padding:10px; margin:4px 0 8px; background:#E9F7FF; border:3px solid #1A0A10; border-radius:16px; }
 #p6 .stopEv i { display:block; font-style:normal; font-size:54px; line-height:1.1; }
 #p6 .stopEv b { font:900 18px "Arial Black", sans-serif; }
+#p6 .ctryTeam { margin-top:10px; padding:10px; background:#FFF6CC; border:3px solid #1A0A10; border-radius:16px; }
+#p6 .ctryTeam a { color:#1A0A10; font-weight:800; }
 #spotBar { position:fixed; left:50%; top:10px; transform:translateX(-50%); z-index:45; width:min(520px,calc(100vw - 20px)); display:flex; align-items:center; gap:8px; padding:7px 8px 7px 12px; background:#FFF8E6; border:3px solid #1A0A10; border-radius:14px; box-shadow:0 4px 0 #1A0A10; font:800 12.5px Arial, sans-serif; color:#1A0A10; }
 #spotBar span { flex:1; }
 #spotBar button { flex:none; width:30px; height:30px; border:2.5px solid #1A0A10; border-radius:50%; background:#fff; font:900 14px Arial; cursor:pointer; }
