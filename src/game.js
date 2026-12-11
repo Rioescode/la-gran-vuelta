@@ -6582,25 +6582,33 @@ function spotMenu() { let m = document.getElementById('spotMenu'); if (m) { m.re
   m.innerHTML = '<b>📍 IR A…</b>' + spotList().map(([k, e, n, d]) => `<button data-k="${k}"><i>${e}</i><span>${escH(n)}<small>${escH(d)}</small></span></button>`).join('');
   m.querySelectorAll('button').forEach((x) => (x.onclick = () => { m.remove(); goSpot(x.dataset.k); }));
   document.body.appendChild(m); setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!m.contains(e.target) && e.target.id !== 'faroBtn') { m.remove(); } document.removeEventListener('pointerdown', off); }), 50); }
-function goSpot(k) {
+function goSpot(k) { spotOff();
   if (k === 'faro') return faroGo();
   if (k === 'lider') return RUN[0] && select(RUN[0].user);
   if (k === 'yo') return me && select(me);
   if (document.body.classList.contains('pista') && typeof PISTA !== 'undefined') { PISTA.off = true; setTimeout(() => goSpot(k), 1300); return; }
   try { document.getElementById('p6').style.display = 'none'; } catch (e) {} try { stopTour(); } catch (e) {} try { stopLive(); } catch (e) {} try { faroInOff(); } catch (e) {}
+  if (typeof mode !== 'undefined' && mode !== 'space') { try { markMode('space'); } catch (e) {} }
   let p, dist = 1.1, hgt = 0.55, info = '';
   if (k === 'meta') { const H = hitos().find((x) => !x.done); if (!H) return; p = toVec(LAT + 1.3, lonOf(H.km), R); dist = 1.4; info = `🚧 Aquí se construirá ${H.name} cuando sumemos ${fmt(H.goal)} km entre todos`; }
   else { const g = MONU[k]; if (!g) return; p = g.position.clone();
     if (k === 'puente') { const pw = puenteWinner(hitos().find((x) => x.id === 'puente')); dist = 1.25; hgt = 0.45; info = pw && pw.name ? `🌉 El Puente de ${pw.name}: lo pintó el equipo ganador del Torneo del Puente${TORNEO && TORNEO.win_user ? ` · 🏆 campeón @${TORNEO.win_user}` : ''}` : '🌉 El Gran Puente'; }
-    if (k === 'barco') { dist = 0.9; info = '🚤 El muelle de la Carrera de Barquitos · toca el barco para inscribirte y diseñar el tuyo'; } }
+    if (k === 'barco') { dist = 2.0; hgt = 0.9; info = '🚤 El muelle de la Carrera de Barquitos · toca el barco para inscribirte y diseñar el tuyo'; } }
   const up = p.clone().normalize(), north = Y.clone().addScaledVector(up, -up.y).normalize(), east = Y.clone().cross(up).normalize(), tgt = p.clone().addScaledVector(up, 0.12);
+  if (innerWidth < innerHeight) { dist *= 1.6; hgt *= 1.6; }   // 📱 a tall phone screen sees less to the sides
   let to = tgt.clone().addScaledVector(north, -dist).addScaledVector(east, dist * 0.45).addScaledVector(up, hgt);
   if (k === 'puente') { const g = MONU.puente, side = new THREE.Vector3(0, 0, 1).applyQuaternion(g.quaternion).normalize(), along = new THREE.Vector3(1, 0, 0).applyQuaternion(g.quaternion).normalize();   // from the side, so the whole bridge, its colour and the banner show
-    tgt.copy(p).addScaledVector(up, 0.4); to = tgt.clone().addScaledVector(side, 1.7).addScaledVector(along, 0.35).addScaledVector(up, 0.35); }
+    const zk = innerWidth < innerHeight ? 1.9 : 1; tgt.copy(p).addScaledVector(up, 0.4); to = tgt.clone().addScaledVector(side, 1.7 * zk).addScaledVector(along, 0.35).addScaledVector(up, 0.35 * zk); }
   flight = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: tgt, t: 0, dur: 1.8, upFrom: camera.up.clone(), upTo: up };
   controls.autoRotate = false; focused = true; controls.enablePan = true; controls.minDistance = 0.02; controls.maxPolarAngle = Math.PI * 0.47;
-  if (info) setTimeout(() => toast(info, 6000), 1500);
+  spotBar(info, to);   // 🗺️ the flat map would cover the globe: keep the 3D view on while you look, with a bar to go back
   if (k === 'barco') setTimeout(() => { try { openBarco(); } catch (e) {} }, 2600); }
+function spotOff() { document.documentElement.classList.remove('spotV'); const el = document.getElementById('spotBar'); if (el) el.remove(); clearInterval(spotOff.t); }
+function spotBar(info, at) { spotOff(); document.documentElement.classList.add('spotV');
+  const el = document.createElement('div'); el.id = 'spotBar'; el.innerHTML = `<span>${escH(info || '')}</span><button class="fi-x" title="Volver al mapa">✕</button>`;
+  el.querySelector('button').onclick = spotOff; document.body.appendChild(el);
+  spotOff.t = setInterval(() => { if (!flight && camera.position.distanceTo(at) > 4) spotOff(); }, 1000); }
+document.getElementById('dock')?.addEventListener('click', () => { if (document.documentElement.classList.contains('spotV')) spotOff(); }, true);
 window.goSpot = goSpot;
 setTimeout(placeMonuments, 4000); setInterval(placeMonuments, 120000);
 // the community panel (reuses the 🎉 MÁS panel box)
@@ -7743,7 +7751,7 @@ document.body.appendChild(flatUI);
 const flatBack = document.createElement('button'); flatBack.id = 'flatBack'; flatBack.textContent = '🗺️ VER MAPA'; document.body.appendChild(flatBack);
 document.body.classList.toggle('flat3d', FLAT.d3);
 const flatBand = () => { const H = innerHeight; return { top: PHONE ? 118 : 104, bot: H - (PHONE ? 168 : 150) }; };
-function flatWanted() { return mode === 'space' && !FLAT.d3 && !document.body.classList.contains('intro') && !document.documentElement.classList.contains('faroV') && !document.body.classList.contains('directo'); }
+function flatWanted() { return mode === 'space' && !FLAT.d3 && !document.body.classList.contains('intro') && !document.documentElement.classList.contains('faroV') && !document.documentElement.classList.contains('spotV') && !document.body.classList.contains('directo'); }
 function flatShow(on) {
   if (on === FLAT.on) return; FLAT.on = on; document.body.classList.toggle('flatOn', on);
   labels.domElement.style.visibility = on ? 'hidden' : '';
