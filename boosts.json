@@ -35,19 +35,19 @@
   1796766603,
   1796861254
  ],
- "likes": 8762,
- "shares": 2239,
- "likes_new": 5738,
+ "likes": 8773,
+ "shares": 2238,
+ "likes_new": 5749,
  "likes_step": 500,
  "shares_step": 100,
- "shares_new": 1549,
+ "shares_new": 1548,
  "gifts": [],
  "goals": [
   {
    "ref": "esp10",
    "likes": 1000,
    "hours": 50,
-   "now": 513,
+   "now": 514,
    "done": false
   }
  ],
@@ -59,6 +59,10 @@
   [
    1796779030,
    "TOMBUCTÚ"
+  ],
+  [
+   1797025829,
+   "JARTUM"
   ]
  ],
  "save_hours": []
