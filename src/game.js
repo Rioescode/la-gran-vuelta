@@ -6692,7 +6692,25 @@ newsBadge();
 // comments = km; at each city the last ones drop out). Server: supabase/paquete19_barquitos.sql.
 var BARCO = null;
 var BARCO_FAKE = false;
-async function barcoLoad() { if (BARCO_FAKE) { barcoLabel(); return BARCO; } if (!ONLINE) return null; try { BARCO = await rpc('lgv_barco', { p_token: token || null }, true); } catch (e) { BARCO = null; } barcoLabel(); return BARCO; }
+const BOAT_T = [['velero', '⛵ Velero'], ['lancha', '🚤 Lancha'], ['pirata', '🏴‍☠️ Pirata'], ['yate', '🛥️ Yate'], ['canoa', '🛶 Canoa'], ['vikingo', '🪓 Vikingo']];
+const BOAT_C = ['#E8243C', '#FF8A1F', '#FFD23F', '#3DDC84', '#1FA2FF', '#7B4DFF', '#FF5FA8', '#FFFFFF', '#1A0A10', '#8B5A2B'];
+const BOAT_SF = [['PIRATA', '🏴‍☠️', 'Pirata'], ['ARCOIRIS', '🏳️‍🌈', 'Arcoíris'], ['META', '🏁', 'Meta'], ['BLANCA', '🏳️', 'Blanca']];
+function boatFlag(f, cc) { const k = f || cc; const x = BOAT_SF.find((q) => q[0] === k); return x ? x[1] : (k && flagOf(k)) || '🏳️'; }
+function boatOf(b, cc) { const d = { t: 'velero', h: '#E8243C', s: '#FFFFFF', f: cc || null, n: '' }; if (!b || typeof b !== 'object') return d;
+  return { t: BOAT_T.some((x) => x[0] === b.t) ? b.t : d.t, h: /^#[0-9A-F]{6}$/i.test(b.h || '') ? b.h : d.h, s: /^#[0-9A-F]{6}$/i.test(b.s || '') ? b.s : d.s, f: b.f || d.f, n: b.n || '' }; }
+// 2D cartoon boat (SVG) from a design {t,h,s,f,n}
+function boatSVG(b, w, cc) { const O = 'stroke="#1A0A10" stroke-width="3" stroke-linejoin="round"', H = b.h, S = b.s, F = boatFlag(b.f, cc);
+  let body = '', fx = 60, fy = 12;
+  if (b.t === 'velero') { body = `<line x1="60" y1="12" x2="60" y2="56" ${O}/><path d="M63 16 L63 52 L98 52 Z" fill="${S}" ${O}/><path d="M57 22 L57 52 L32 52 Z" fill="${S}" ${O} opacity=".9"/><path d="M10 55 L110 55 L95 72 L25 72 Z" fill="${H}" ${O}/>`; }
+  else if (b.t === 'lancha') { fx = 26; fy = 30; body = `<line x1="26" y1="30" x2="26" y2="56" ${O}/><path d="M44 42 L74 42 L80 54 L40 54 Z" fill="${S}" ${O}/><path d="M50 45 L70 45 L73 51 L48 51 Z" fill="#BFE9FF" stroke="#1A0A10" stroke-width="2"/><path d="M8 56 L112 50 L100 72 L20 72 Z" fill="${H}" ${O}/><path d="M104 66 q8 2 12 -2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`; }
+  else if (b.t === 'pirata') { fx = 46; fy = 6; body = `<line x1="46" y1="6" x2="46" y2="54" ${O}/><line x1="80" y1="14" x2="80" y2="54" ${O}/><path d="M30 14 Q46 20 62 14 L62 36 Q46 42 30 36 Z" fill="${S}" ${O}/><path d="M68 22 Q80 27 92 22 L92 42 Q80 47 68 42 Z" fill="${S}" ${O}/><path d="M6 48 L26 54 L92 54 L114 44 L102 76 L22 76 Z" fill="${H}" ${O}/><circle cx="40" cy="64" r="3" fill="#1A0A10"/><circle cx="58" cy="64" r="3" fill="#1A0A10"/><circle cx="76" cy="64" r="3" fill="#1A0A10"/>`; }
+  else if (b.t === 'yate') { fx = 84; fy = 22; body = `<line x1="84" y1="22" x2="84" y2="38" ${O}/><rect x="30" y="38" width="62" height="16" rx="4" fill="${S}" ${O}/><rect x="42" y="26" width="38" height="13" rx="4" fill="${S}" ${O}/><rect x="36" y="43" width="50" height="5" fill="#BFE9FF" stroke="#1A0A10" stroke-width="2"/><path d="M6 56 L114 56 L104 72 L18 72 Z" fill="${H}" ${O}/>`; }
+  else if (b.t === 'canoa') { fx = 60; fy = 30; body = `<line x1="60" y1="30" x2="60" y2="62" ${O}/><line x1="30" y1="40" x2="48" y2="76" ${O}/><ellipse cx="48" cy="77" rx="4" ry="7" fill="${S}" ${O} transform="rotate(-28 48 77)"/><path d="M8 58 Q60 82 112 58 Q104 72 60 74 Q16 72 8 58 Z" fill="${H}" ${O}/><path d="M20 62 Q60 74 100 62" fill="none" stroke="${S}" stroke-width="3"/>`; }
+  else { fx = 60; fy = 8; body = `<line x1="60" y1="8" x2="60" y2="56" ${O}/><rect x="36" y="16" width="48" height="32" fill="${S}" ${O}/><rect x="36" y="22" width="48" height="6" fill="${H}"/><rect x="36" y="36" width="48" height="6" fill="${H}"/><path d="M12 44 Q18 72 60 72 Q102 72 108 44 L100 56 Q60 62 20 56 Z" fill="${H}" ${O}/><path d="M108 44 q6 -10 0 -16 q-8 2 -6 10" fill="${H}" ${O}/><circle cx="36" cy="60" r="5" fill="${S}" ${O}/><circle cx="60" cy="62" r="5" fill="${S}" ${O}/><circle cx="84" cy="60" r="5" fill="${S}" ${O}/>`; }
+  return `<svg viewBox="0 0 120 90" width="${w}" height="${Math.round(w * .75)}" aria-hidden="true"><path d="M0 74 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V90 H0 Z" fill="#7FD3FF"/>${body}<text x="${fx + 2}" y="${fy + 1}" font-size="15" dominant-baseline="middle">${F}</text></svg>`; }
+function barcoPaint() { const g = MONU.barco; if (!g || !g.userData.mats) return; const b = BARCO && BARCO.my_boat ? boatOf(BARCO.my_boat) : null; if (!b) return;
+  const m = g.userData.mats; try { m.hull.forEach((x) => x.color.set(b.h)); m.sail.color.set(b.s); } catch (e) {} }
+async function barcoLoad() { if (BARCO_FAKE) { barcoLabel(); barcoPaint(); return BARCO; } if (!ONLINE) return null; try { BARCO = await rpc('lgv_barco', { p_token: token || null }, true); } catch (e) { BARCO = null; } barcoLabel(); return BARCO; }
 function barcoLabel() { const g = MONU.barco; if (!g) return; const d = g.userData.label.element, B = BARCO;
   d.innerHTML = B ? `🚤 CARRERA DE BARQUITOS<small>${B.started ? '¡ya arrancó!' : `${B.me_in ? '✅ estás inscrito · ' : 'inscríbete · '}${fmt(B.n)}/${fmt(B.goal)}`}</small>` : '🚤 CARRERA DE BARQUITOS<small>inscríbete aquí</small>'; }
 function barcoBuild() { if (MONU.barco) return;
@@ -6705,7 +6723,7 @@ function barcoBuild() { if (MONU.barco) return;
   const mast = outline(new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 4.2, 8), toon(0x6A4A2A)), 1.1); mast.position.set(0, 2.6, 0); boat.add(mast);
   const sail = outline(new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.4, 3), toon(0xFFFFFF)), 1.04); sail.scale.z = .12; sail.position.set(.75, 2.8, 0); boat.add(sail);
   const flag = new THREE.Mesh(new THREE.BoxGeometry(.9, .5, .05), toon(0xFFD23F)); flag.position.set(.45, 4.6, 0); boat.add(flag);
-  boat.position.set(0, 0, 1.2); g.userData.boat = boat;
+  boat.position.set(0, 0, 1.2); g.userData.boat = boat; g.userData.mats = { hull: [hull.material, bow.material], sail: sail.material };
   const d = document.createElement('div'); d.className = 'lbl barco'; const o = new CSS2DObject(d); o.position.set(0, 7.5, 0); g.add(o); g.userData.label = o;
   d.onclick = (e) => { e.stopPropagation(); openBarco(); };
   const lon = lonOf(PLACES.find((q) => q[1] === 'VERACRUZ')[0]) + 0.9, pos = toVec(LAT - 1.6, lon, R * 1.0004);
@@ -6720,10 +6738,29 @@ async function openBarco() {
   b.innerHTML = `<p class="small">Una vuelta al mundo <b>en barquito</b>, ciudad por ciudad. Avanzas igual que en la Gran Vuelta: <b>comentando</b>. En cada ciudad se quedan fuera los últimos, hasta que solo quede uno. Rema por tu <b>país</b>.</p>
     <p class="p6big">${B.started ? '🏁 ¡La carrera ya arrancó!' : `Arranca cuando seamos <b>${fmt(B.goal)}</b>`}</p>
     <div class="hbar"><i style="width:${pct.toFixed(1)}%"></i><span>🚤 ${fmt(B.n)} / ${fmt(B.goal)} inscritos</span></div>
-    ${B.me_in ? `<p class="p6big">✅ ¡Ya estás inscrito${myCC ? ` por ${flagOf(myCC)} ${escH(ccName(myCC))}` : ''}!</p><button class="ebtn" id="barcoShare">📤 INVITA A TUS AMIGOS</button>`
-      : B.started ? '' : me && token ? '<button class="ebtn big" id="barcoGo">🚤 ¡INSCRIBIRME!</button>' : '<p class="small">🔎 Verifica tu @ (arriba, «SOY YO») para inscribirte.</p>'}
-    ${B.countries.length ? `<p class="small" style="margin-top:10px"><b>🌎 Países inscritos</b></p><div class="bcc">${B.countries.map(([cc, n]) => `<span>${flagOf(cc)} ${escH(ccName(cc))} <b>${n}</b></span>`).join('')}</div>` : ''}
-    ${B.last.length ? `<p class="small" style="margin-top:8px"><b>Los últimos en subir al barco:</b> ${B.last.map((u) => '@' + escH(u)).join(' · ')}</p>` : '<p class="small">Nadie se ha inscrito todavía. ¡Sé el primero!</p>'}`;
+    ${B.me_in ? `<p class="p6big">✅ ¡Ya estás inscrito${myCC ? ` por ${flagOf(myCC)} ${escH(ccName(myCC))}` : ''}!</p><button class="ebtn" id="barcoShare">📤 INVITA A TUS AMIGOS</button>
+      <details class="bcus" open><summary>🎨 DISEÑA TU BARCO</summary>
+        <div class="bprev" id="bPrev"></div>
+        <input id="bName" maxlength="20" placeholder="Ponle nombre a tu barco" autocomplete="off">
+        <p class="small"><b>Tipo de barco</b></p><div class="bopt" id="bT">${BOAT_T.map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
+        <p class="small"><b>Casco</b></p><div class="bsw" id="bH">${BOAT_C.map((c) => `<button data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
+        <p class="small"><b>Vela / cabina</b></p><div class="bsw" id="bS">${BOAT_C.map((c) => `<button data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
+        <p class="small"><b>Bandera</b></p><select id="bF">${myCC ? `<option value="${myCC}">${flagOf(myCC)} ${escH(ccName(myCC))} (tu país)</option>` : ''}${BOAT_SF.map(([k, e, l]) => `<option value="${k}">${e} ${l}</option>`).join('')}${COUNTRIES.filter((c) => c[0] !== myCC).map((c) => `<option value="${c[0]}">${c[1]} ${escH(c[2])}</option>`).join('')}</select>
+        <button class="ebtn big" id="bSave">💾 GUARDAR MI BARCO</button>
+      </details>`
+      : B.started ? '' : me && token ? '<button class="ebtn big" id="barcoGo">🚤 ¡INSCRIBIRME!</button><p class="small">Al inscribirte podrás diseñar tu barco: tipo, colores, bandera y nombre.</p>' : '<p class="small">🔎 Verifica tu @ (arriba, «SOY YO») para inscribirte.</p>'}
+    ${B.fleet && B.fleet.length ? `<p class="small" style="margin-top:10px"><b>⚓ La flota</b> (los últimos en subir)</p><div class="bfleet">${B.fleet.map((x) => { const bb = boatOf(x.b, x.c); return `<div>${boatSVG(bb, 84, x.c)}<b>${bb.n ? escH(bb.n) : '&nbsp;'}</b><small>@${escH(x.u)}</small></div>`; }).join('')}</div>`
+      : B.last.length ? `<p class="small" style="margin-top:8px"><b>Los últimos en subir al barco:</b> ${B.last.map((u) => '@' + escH(u)).join(' · ')}</p>` : '<p class="small">Nadie se ha inscrito todavía. ¡Sé el primero!</p>'}
+    ${B.countries.length ? `<p class="small" style="margin-top:10px"><b>🌎 Países inscritos</b></p><div class="bcc">${B.countries.map(([cc, n]) => `<span>${flagOf(cc)} ${escH(ccName(cc))} <b>${n}</b></span>`).join('')}</div>` : ''}`;
+  if (B.me_in) { const cur = boatOf(B.my_boat, myCC), pv = b.querySelector('#bPrev'), nm = b.querySelector('#bName'), fl = b.querySelector('#bF');
+    const draw = () => { pv.innerHTML = boatSVG(cur, 230, myCC) + `<b>${cur.n ? escH(cur.n) : 'Tu barco'}</b>`;
+      for (const [id, k] of [['#bT', 't'], ['#bH', 'h'], ['#bS', 's']]) b.querySelectorAll(id + ' button').forEach((x) => x.classList.toggle('on', x.dataset.v.toUpperCase() === String(cur[k]).toUpperCase())); };
+    nm.value = cur.n; if (cur.f) fl.value = cur.f; else if (myCC) fl.value = myCC;
+    for (const [id, k] of [['#bT', 't'], ['#bH', 'h'], ['#bS', 's']]) b.querySelectorAll(id + ' button').forEach((x) => { x.onclick = () => { cur[k] = x.dataset.v; draw(); }; });
+    nm.oninput = () => { cur.n = nm.value.slice(0, 20); draw(); }; fl.onchange = () => { cur.f = fl.value; draw(); }; draw();
+    const sv = b.querySelector('#bSave');
+    sv.onclick = async () => { sv.disabled = true; let j = null; try { j = await rpc('lgv_barco_style', { p_token: token, p_boat: { t: cur.t, h: cur.h, s: cur.s, f: cur.f || '', n: cur.n.trim() } }, true); } catch (e) { j = { error: e.message }; }
+      sv.disabled = false; if (j && j.error) { toast('🚤 ' + j.error, 4500); return; } BARCO = j; barcoLabel(); barcoPaint(); toast('⛵ ¡Barco guardado! Ya sale en la flota', 3500); openBarco(); }; }
   const go = b.querySelector('#barcoGo');
   if (go) go.onclick = async () => { go.disabled = true; let j = null; try { j = await rpc('lgv_barco_join', { p_token: token }, true); } catch (e) { j = { error: e.message }; }
     if (j && j.error) { toast('🚤 ' + j.error, 4500); go.disabled = false; return; } toast('🚤 ¡Ya estás en el barco! Avisa a tus amigos: arranca cuando seamos ' + fmt((j && j.goal) || 100), 5000); BARCO = j; barcoLabel(); openBarco(); };
