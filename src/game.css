@@ -1080,6 +1080,17 @@ body.ghfollow #ghCount, body.directo #ghCount { top:64px; bottom:auto; }
 
 /* 🗼 the button to the Faro */
 #faroBtn { position:fixed; left:12px; top:96px; z-index:26; padding:6px 12px; font:900 12px "Arial Black", sans-serif; color:#1A0A10; background:#FFE36B; border:3px solid #1A0A10; border-radius:999px; box-shadow:0 3px 0 #1A0A10; cursor:pointer; }
+#spotMenu { position:fixed; left:12px; top:128px; z-index:40; width:min(290px,calc(100vw - 24px)); display:grid; gap:6px; padding:10px; background:#FFF8E6; border:3px solid #1A0A10; border-radius:16px; box-shadow:0 5px 0 #1A0A10; }
+#spotMenu > b { font:900 13px "Arial Black", sans-serif; text-align:center; }
+#spotMenu button { display:flex; align-items:center; gap:8px; text-align:left; padding:6px 9px; background:#fff; border:2.5px solid #1A0A10; border-radius:12px; cursor:pointer; font:800 13px Arial, sans-serif; color:#1A0A10; }
+#spotMenu button:active { background:#FFE36B; }
+#spotMenu button i { font-style:normal; font-size:22px; }
+#spotMenu button small { display:block; font-weight:600; font-size:11px; opacity:.75; }
+.lbl.puenteL { pointer-events:auto; cursor:pointer; text-align:center; line-height:1.15; }
+.lbl.puenteL { font-size:14px; padding:4px 10px; }
+.lbl.puenteL b { padding:0 2px; }
+.lbl.puenteL small { display:block; font-size:.8em; }
+body:has(.pmodal[style*="grid"]) #spotMenu, body.m-run #spotMenu { display:none !important; }
 #faroBtn:active { transform:translateY(2px); box-shadow:0 1px 0 #1A0A10; }
 body.m-run #faroBtn { display:none; }
 
