@@ -285,7 +285,7 @@ async function worldTexture() {
       let prev = null, off = 0; const pts = ring.map(([lo, la]) => { if (prev !== null) { const d = lo - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; } prev = lo; return [lo + off, la]; });
       for (const s of [-360, 0, 360]) { pts.forEach(([lo, la], i) => { const [px, py] = P(lo + s, la); i ? path.lineTo(px, py) : path.moveTo(px, py); }); path.closePath(); }
     }
-    x.fillStyle = '#7CC86A'; x.fill(path); paintLand(x, P, W / 360, [-180, 180, -90, 90], path);
+    WORLD_PATH = path; x.fillStyle = '#7CC86A'; x.fill(path); paintLand(x, P, W / 360, [-180, 180, -90, 90], path);
     x.lineJoin = 'round'; x.strokeStyle = '#1D3B6E'; x.lineWidth = 3; x.stroke(path);  // thin navy ink coast
     const MW = W / 2, MH = H / 2, k = MW / W;
     const mc = document.createElement('canvas'); mc.width = MW; mc.height = MH; const mx = mc.getContext('2d');
@@ -312,7 +312,7 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.06, 64, 32), new THREE.M
 
 // ---------------------------------------------------------------- 3D road all around the world (the route, ~20°N)
 const ROAD_W = 0.32, ROAD_H = 1.0003;           // half width in degrees, top of the asphalt (x radius)
-let WORLD_CANVAS = null, WORLD_MASK = null, LIFT = null;           // LIFT: how much the road is a bridge, every 0.05° of longitude
+let WORLD_CANVAS = null, WORLD_MASK = null, LIFT = null, WORLD_PATH = null, FLAT_ART = null;           // LIFT: how much the road is a bridge, every 0.05° of longitude
 const BRIDGE = 0.0008, LSTEP = 0.05, LN = 7200;
 const liftAt = (lon) => (LIFT ? LIFT[Math.floor((((lon + 180) % 360 + 360) % 360) / LSTEP) % LN] : 0);
 const roadTop = (lon) => R * (ROAD_H + BRIDGE * liftAt(lon));
@@ -7776,19 +7776,81 @@ function flatZoom(k, sx, sy) { const W = innerWidth, H = innerHeight, p = FLAT.p
   FLAT.ppd = THREE.MathUtils.clamp(p * k, flatMinP(), 70); FLAT.cx = lon - (sx - W / 2) / FLAT.ppd; FLAT.cy = lat + (sy - H / 2) / FLAT.ppd; flatClamp(); FLAT.dirty = true; }
 function flatTick() { const now = performance.now(); if (!FLAT.dirty && now - FLAT.t < 90) return; FLAT.t = now; FLAT.dirty = false; flatDraw(now / 1000); }   // ~11 fps when nothing moves
 const FLAT_STARS = Array.from({ length: 90 }, (_, i) => [hash('fs' + i, 1), hash('fs' + i, 2), 0.6 + hash('fs' + i, 3) * 1.4]);
+
+// 🗺️ the adventure map (creator, 2026-12-11: «me gustaría un mapa así» + two illustrated game maps as reference): our own
+// cartoon overworld — islands with a cliff edge and a beach, light water by the coast, little trees and peaks, waves.
+// Built once (it is the slow part); the route, the flags, the landmarks, clouds, boats and gulls are drawn live on top.
+function flatArtBuild() { if (FLAT_ART || !WORLD_PATH || !WORLD_CANVAS) return FLAT_ART;
+  const W = WORLD_CANVAS.width, H = W / 2, sc = W / 4096, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const P = (lon, lat) => [(lon + 180) / 360 * W, (90 - lat) / 180 * H], path = WORLD_PATH;
+  const sea = x.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, '#1B5FB8'); sea.addColorStop(.5, '#2C8BE0'); sea.addColorStop(1, '#1B5FB8'); x.fillStyle = sea; x.fillRect(0, 0, W, H);
+  x.save(); x.lineJoin = 'round'; x.filter = `blur(${Math.round(10 * sc)}px)`; x.strokeStyle = '#58C8F2'; x.lineWidth = 70 * sc; x.stroke(path); x.strokeStyle = '#8FE3FF'; x.lineWidth = 30 * sc; x.stroke(path); x.restore();   // shallow water by every coast
+  x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 3.5 * sc; x.lineCap = 'round';
+  for (let i = 0; i < 900; i++) { const px = hash('aw' + i) * W, py = hash('ah' + i) * H, r = (9 + hash('ar' + i) * 8) * sc; x.beginPath(); x.arc(px, py, r, Math.PI * 1.15, Math.PI * 1.85); x.arc(px + r * 1.6, py, r, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); }   // little ~ waves
+  x.save(); x.translate(0, 9 * sc); x.fillStyle = '#5B4A3A'; x.fill(path); x.translate(0, -4 * sc); x.fillStyle = '#8A6A4A'; x.fill(path); x.restore();   // cliff under the land (2.5D)
+  x.lineJoin = 'round'; x.strokeStyle = '#F6DE97'; x.lineWidth = 9 * sc; x.stroke(path);                    // beach
+  x.fillStyle = '#7CC86A'; x.fill(path); paintLand(x, P, W / 360, [-180, 180, -90, 90], path);
+  x.save(); x.clip(path); const sh = x.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(255,255,255,.08)'); sh.addColorStop(.5, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.08)'); x.fillStyle = sh; x.fillRect(0, 0, W, H);
+  // 🌳 trees: little round crowns with an ink edge, only on green land (read back from the painted map)
+  const img = x.getImageData(0, 0, W, H).data, green = (px, py) => { const k = ((py | 0) * W + (px | 0)) * 4, r = img[k], g = img[k + 1], b = img[k + 2]; return g > 150 && r < 160 && b < 140; };
+  const tr = 7 * sc; let n = 0;
+  for (let i = 0; i < 26000 && n < 1100; i++) { const px = hash('tx' + i) * W, py = (0.12 + hash('ty' + i) * 0.76) * H; if (!green(px, py) || !green(px + tr * 2, py) || !green(px, py + tr * 2)) continue; n++;
+    const r = tr * (0.8 + hash('ts' + i) * 0.5), dark = hash('tc' + i) > 0.5;
+    x.fillStyle = 'rgba(30,60,20,.35)'; x.beginPath(); x.ellipse(px + r * .3, py + r * .9, r, r * .45, 0, 0, 7); x.fill();
+    x.fillStyle = '#6B4A2A'; x.fillRect(px - r * .15, py, r * .3, r * .8);
+    x.fillStyle = dark ? '#3E9B47' : '#55B556'; x.strokeStyle = '#1F4A22'; x.lineWidth = 1.6 * sc; x.beginPath(); x.arc(px, py - r * .2, r, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.arc(px - r * .35, py - r * .55, r * .35, 0, 7); x.fill(); }
+  x.restore();
+  x.strokeStyle = '#1A2E55'; x.lineWidth = 3 * sc; x.stroke(path);                                         // ink coast
+  FLAT_ART = c; FLAT.dirty = true; return c; }
+// moving things at sea: boats and a whale, on fixed sea spots near the route (checked against the land mask once)
+let FLAT_SEA = null;
+function flatSeaSpots() { if (FLAT_SEA || !WORLD_MASK) return FLAT_SEA || []; const mx = WORLD_MASK.getContext('2d'), MW = WORLD_MASK.width, MH = WORLD_MASK.height, d = mx.getImageData(0, 0, MW, MH).data;
+  const sea = (lon, lat) => { const px = Math.floor(((lon + 180) % 360 + 360) % 360 / 360 * MW), py = Math.floor((90 - lat) / 180 * MH), k = (py * MW + px) * 4; return d[k] > 128 && d[k + 1] < 40; };
+  const L = []; for (let i = 0; i < 400 && L.length < 46; i++) { const lon = -180 + hash('sx' + i) * 360, lat = LAT + (hash('sy' + i) - 0.5) * 70; if (Math.abs(lat - LAT) < 4) continue;
+    if (sea(lon, lat) && sea(lon + 3, lat) && sea(lon - 3, lat) && sea(lon, lat + 2) && sea(lon, lat - 2)) L.push([lon, lat, hash('sk' + i)]); }
+  return (FLAT_SEA = L); }
+const FLAT_CLOUDS = Array.from({ length: 16 }, (_, i) => [hash('cx' + i) * 360 - 180, (hash('cy' + i) > 0.5 ? 1 : -1) * (18 + hash('cz' + i) * 30), 0.7 + hash('cs' + i) * 0.9, 0.3 + hash('cv' + i) * 0.6]);
+function flatCloud(x, cx, cy, s) { x.fillStyle = 'rgba(255,255,255,.93)'; x.strokeStyle = 'rgba(120,150,190,.55)'; x.lineWidth = 2;
+  x.beginPath(); for (const [dx, dy, r] of [[-1.1, .2, .7], [-.4, -.25, .9], [.45, -.1, .85], [1.15, .25, .6], [0, .35, .8]]) { x.moveTo(cx + dx * s + r * s, cy + dy * s); x.arc(cx + dx * s, cy + dy * s, r * s, 0, 7); } x.fill(); x.stroke(); }
+function flatShield(x, px, py, s, done) {   // a flag badge on a stop: ✔ green when passed, ? grey ahead
+  x.save(); x.translate(px, py); x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(0, s * 1.15, s * .7, s * .22, 0, 0, 7); x.fill();
+  x.strokeStyle = '#1A0A10'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, s * 1.1); x.lineTo(0, -s * .1); x.stroke();
+  x.beginPath(); x.moveTo(-s * .62, -s * .95); x.lineTo(s * .62, -s * .95); x.lineTo(s * .62, -s * .2); x.quadraticCurveTo(s * .62, s * .35, 0, s * .6); x.quadraticCurveTo(-s * .62, s * .35, -s * .62, -s * .2); x.closePath();
+  x.fillStyle = done ? '#3DDC84' : '#A8B0BC'; x.fill(); x.lineWidth = 2.5; x.stroke();
+  x.fillStyle = done ? '#fff' : '#1A0A10'; x.font = `900 ${Math.round(s * .95)}px "Arial Black", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(done ? '✓' : '?', 0, -s * .22); x.restore(); }
 function flatDraw(t) {
   const x = flatCv.getContext('2d'), W = innerWidth, H = innerHeight, p = FLAT.ppd, dpr = FLAT.dpr || 1;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#140C3A'; x.fillRect(0, 0, W, H);
   x.fillStyle = 'rgba(255,255,255,.7)'; for (const [a, b, r] of FLAT_STARS) { x.beginPath(); x.arc(a * W, b * H, r, 0, 7); x.fill(); }
   const mw = 360 * p, Y = (lat) => H / 2 + (FLAT.cy - lat) * p, y0 = Y(90);
   const X = (lon) => { const px = W / 2 + (lon - FLAT.cx) * p; return ((px - W / 2 + mw / 2) % mw + mw) % mw + W / 2 - mw / 2; };   // the copy nearest the centre
-  if (WORLD_CANVAS) { let x0 = W / 2 + (-180 - FLAT.cx) * p; x0 = ((x0 % mw) + mw) % mw - mw; x.imageSmoothingQuality = 'high'; for (let ox = x0; ox < W; ox += mw) x.drawImage(WORLD_CANVAS, ox, y0, mw, 180 * p); }
+  if (!FLAT_ART && WORLD_PATH && !FLAT.artT) FLAT.artT = setTimeout(flatArtBuild, 60);
+  const ART = FLAT_ART || WORLD_CANVAS;
+  if (ART) { let x0 = W / 2 + (-180 - FLAT.cx) * p; x0 = ((x0 % mw) + mw) % mw - mw; x.imageSmoothingQuality = 'high'; for (let ox = x0; ox < W; ox += mw) x.drawImage(ART, ox, y0, mw, 180 * p); }
   else { x.fillStyle = '#2F78D0'; x.fillRect(0, y0, W, 180 * p); }
   x.lineWidth = 4; x.strokeStyle = '#1A0A10'; x.beginPath(); x.moveTo(0, y0); x.lineTo(W, y0); x.moveTo(0, y0 + 180 * p); x.lineTo(W, y0 + 180 * p); x.stroke();
-  const ry = Y(LAT), sp = THREE.MathUtils.clamp(p * 1.6, 9, 60);                                        // the route, crisp at any zoom, and how wide the runners spread around it
-  x.save(); x.globalAlpha = 0.3; x.fillStyle = '#F2654A'; x.fillRect(0, ry - sp - 4, W, (sp + 4) * 2); x.restore();
-  x.lineWidth = 7; x.strokeStyle = '#1A0A10'; x.setLineDash([18, 12]); x.lineDashOffset = -t * 30; x.beginPath(); x.moveTo(0, ry); x.lineTo(W, ry); x.stroke();
-  x.lineWidth = 4; x.strokeStyle = '#FF8A2A'; x.stroke(); x.setLineDash([]);
+  FLAT.hits = []; const ry = Y(LAT), sp = THREE.MathUtils.clamp(p * 1.6, 9, 60);                                        // the route, crisp at any zoom, and how wide the runners spread around it
+  // ⛵🐋 life at sea, under everything else
+  for (const [lon, lat, k] of flatSeaSpots()) { const dl = Math.sin(t * 0.15 + k * 9) * 1.2, px = X(lon + dl), py = Y(lat) + Math.sin(t * 1.6 + k * 7) * 1.5; if (px < -30 || px > W + 30) continue;
+    const s = THREE.MathUtils.clamp(p * 2.2, 17, 32); x.font = `${Math.round(s)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.ellipse(px - s * .7 * Math.sign(Math.cos(t * 0.15 + k * 9) || 1), py + s * .35, s * .5, s * .12, 0, 0, 7); x.fill();
+    x.fillText(k < 0.12 ? '🐋' : k < 0.2 ? '🐬' : k < 0.6 ? '⛵' : k < 0.8 ? '🚢' : '🛥️', px, py); }
+  x.strokeStyle = '#1A0A10'; x.lineWidth = 1.6; x.lineCap = 'round';   // gulls
+  for (let i = 0; i < 7; i++) { const lon = ((hash('gl' + i) * 360 + t * (2 + i % 3)) % 360) - 180, px = X(lon), py = Y(LAT + 12 + hash('gy' + i) * 20) + Math.sin(t * 2 + i) * 6, w = 6 + (i % 3) * 2, f = Math.sin(t * 8 + i) * 2;
+    if (px < -20 || px > W + 20) continue; x.beginPath(); x.moveTo(px - w, py - f); x.quadraticCurveTo(px - w / 2, py - w / 2 - f, px, py); x.quadraticCurveTo(px + w / 2, py - w / 2 - f, px + w, py - f); x.stroke(); }
+  // the route: a sandy trail where the runners go, with white dashes like an adventure map
+  x.save(); x.globalAlpha = 0.5; x.fillStyle = '#F6DE97'; x.fillRect(0, ry - sp - 4, W, (sp + 4) * 2); x.restore();
+  x.strokeStyle = 'rgba(26,10,16,.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, ry - sp - 4); x.lineTo(W, ry - sp - 4); x.moveTo(0, ry + sp + 4); x.lineTo(W, ry + sp + 4); x.stroke();
+  x.lineCap = 'round'; x.setLineDash([14, 14]); x.lineDashOffset = -t * 30; x.lineWidth = 8; x.strokeStyle = 'rgba(26,10,16,.45)'; x.beginPath(); x.moveTo(0, ry + 2); x.lineTo(W, ry + 2); x.stroke();
+  x.lineWidth = 6; x.strokeStyle = '#FFFFFF'; x.beginPath(); x.moveTo(0, ry); x.lineTo(W, ry); x.stroke(); x.setLineDash([]); x.lineCap = 'butt';
+  // 🏛️ the landmarks built by everyone (and the next one, under construction)
+  for (const H of hitos()) { const px = X(lonOf(H.km)); if (px < -60 || px > W + 60) continue; const s = THREE.MathUtils.clamp(p * 2.4, 24, 44), py = ry - sp - s - 12 + Math.sin(t * 1.5 + H.km) * 1.5;
+    x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(px, py + s * .75, s * .8, s * .25, 0, 0, 7); x.fill();
+    x.fillStyle = H.done ? '#FFE36B' : '#D8DDE5'; x.strokeStyle = '#1A0A10'; x.lineWidth = 3; x.beginPath(); x.arc(px, py, s * .78, 0, 7); x.fill(); x.stroke();
+    x.font = `${Math.round(s)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = H.done ? 1 : 0.55; x.fillText(H.id === 'faro' ? '🗼' : H.id === 'puente' ? '🌉' : '🏛️', px, py + 1); x.globalAlpha = 1;
+    if (!H.done) { x.font = `${Math.round(s * .55)}px sans-serif`; x.fillText('🚧', px + s * .55, py + s * .5); }
+    FLAT.hits.push([px, py, s, '__spot:' + H.id, 2]); }
   const boxes = [], free = (bx, by, bw, bh) => { for (const q of boxes) if (bx < q[0] + q[2] && bx + bw > q[0] && by < q[1] + q[3] && by + bh > q[1]) return false; boxes.push([bx, by, bw, bh]); return true; };
   const pill = (txt, px, py, bg, fg, size = 11, force = false) => { x.font = `900 ${size}px "Arial Black", sans-serif`; const w = x.measureText(txt).width + 12, h = size + 9, bx = px - w / 2; let by = py - h / 2;
     if (bx > W || bx + w < 0) return false;
@@ -7800,7 +7862,7 @@ function flatDraw(t) {
   { const sx = X(START_LON); x.fillStyle = '#fff'; x.fillRect(sx - 4, ry - sp - 6, 8, (sp + 6) * 2); x.fillStyle = '#1A0A10'; for (let yy = ry - sp - 6, i = 0; yy < ry + sp + 6; yy += 6, i++) x.fillRect(sx - 4 + (i % 2) * 4, yy, 4, 6); }
   // runners: dots on the road around the route; the first ten, you and the one you look at with a face and a name
   if (t - FLAT.runT > 2) { FLAT.runT = t; for (const g of runners) g.userData.flatRun = isRunning(g.userData.r); }
-  FLAT.hits = []; const sel = selected && selected.userData.r.user, star = [];
+  const sel = selected && selected.userData.r.user, star = [];
   const dotR = THREE.MathUtils.clamp(p * 0.55, 2.2, 7);
   for (const g of runners) { const u = g.userData, r = u.r; if (!r || !r.user) continue;
     const px = X(lonOf(kmNow(r) % LAP)); if (px < -20 || px > W + 20) continue;
@@ -7825,9 +7887,13 @@ function flatDraw(t) {
     pill(`${r.pos}° @${r.user}`, px, py - R - (r.pos === 1 ? R * 0.9 : 0) - 14, mine ? '#7CFF6A' : isSel ? '#FFE36B' : r.pos <= 3 ? '#FFD23F' : '#fff', '#1A0A10', p > 8 ? 12 : 11, mine || isSel || r.pos <= 3); }
   if (p > 14) for (const h of FLAT.hits) if (!h[4]) pill('@' + h[3], h[0], h[1] - 14, 'rgba(255,255,255,.92)', '#1A0A10', 10);
   // stops along the route
-  for (const [km, name] of PLACES) { const px = X(lonOf(km)); if (px < -60 || px > W + 60) continue;
+  const refR = (me && RUN.find((q) => q.user === me)) || flatLead(), refK = refR ? kmNow(refR) : 0, lapDone = refK >= LAP, refKm = refK % LAP, fs = THREE.MathUtils.clamp(p * 0.9, 9, 17);
+  for (const [km, name] of PLACES) { const px = X(lonOf(km)); if (px < -60 || px > W + 60) continue; const done = lapDone || km <= refKm;
     x.fillStyle = '#fff'; x.strokeStyle = '#1A0A10'; x.lineWidth = 2.5; x.beginPath(); x.arc(px, ry, 4.5, 0, 7); x.fill(); x.stroke();
-    pill('📍 ' + name, px, ry + sp + 18, '#1A0A10', '#fff', 10); }
+    flatShield(x, px, ry + sp + fs * 0.4, fs, done);
+    pill(name, px, ry + sp + fs * 2.3, done ? '#1A0A10' : 'rgba(26,10,16,.75)', '#fff', 10); }
+  // ☁️ clouds drift over the far north and south (never over the route)
+  for (const [lon, dlat, s, v] of FLAT_CLOUDS) { const px = X(lon + t * v), py = Y(LAT + dlat), cs = THREE.MathUtils.clamp(p * 2.2 * s, 14, 70); if (px < -cs * 2 || px > W + cs * 2) continue; flatCloud(x, px, py, cs); }
   // 🚤 the boat-race dock in the Gulf of Mexico, seen from space (tap = sign up)
   { const s = THREE.MathUtils.clamp(p * 0.9, 18, 30), px = X(-91.5), py = Math.min(Y(25), ry - sp - s - 38); if (px > -80 && px < W + 80) { const bob = Math.sin(t * 2) * 2, pul = t % 1.4 / 1.4;
     x.strokeStyle = `rgba(127,211,255,${1 - pul})`; x.lineWidth = 4; x.beginPath(); x.arc(px, py + bob, s + pul * 22, 0, 7); x.stroke();
@@ -7853,6 +7919,7 @@ const flatUp = (e) => { FLAT.ptrs.delete(e.pointerId); FLAT.pd = 0; const tp = F
   FLAT.lastTap = { t: now, x: e.clientX, y: e.clientY };
   const who = flatPick(e.clientX, e.clientY);
   if (who === '__barco') { openBarco(); return; }
+  if (String(who).startsWith('__spot:')) { const k = who.slice(7); if (MONU[k]) goSpot(k); else { const H = hitos().find((q) => q.id === k); if (H) toast(`${H.name}: se construye cuando sumemos ${fmt(H.goal)} km entre todos`, 5000); } return; }
   if (who) { try { select(who); } catch (er) {} FLAT.dirty = true; return; }
   if (dbl) flatZoom(2, e.clientX, e.clientY); };
 flatCv.addEventListener('pointerup', flatUp); flatCv.addEventListener('pointercancel', (e) => { FLAT.ptrs.delete(e.pointerId); FLAT.pd = 0; FLAT.tap = null; });
