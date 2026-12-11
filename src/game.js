@@ -7891,6 +7891,34 @@ function stopFly(km, name, ev) { const lon = lonOf(km), p = toVec(LAT, lon, R); 
   flight = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: p.clone(), t: 0, dur: 1.8, upFrom: camera.up.clone(), upTo: up };
   controls.autoRotate = false; focused = true; controls.enablePan = true; controls.minDistance = 0.02; controls.maxPolarAngle = Math.PI * 0.47;
   spotBar(`📍 ${name} · ${ev[0]} ${ev[1]}`, to); }
+
+// 👑 TERRITORIOS (creator, 2026-12-11: «ese mapa… usarlo como los eventos, cada uno dividido como imperios por evento»):
+// the map is split along the route into six realms, each one an event with its colour, a wavy border and a banner to tap.
+const TERR = [
+  { a: -118, b: -86, c: '#3DDC84', e: '🏁', n: 'TIERRA DE LA CARRERA DEL DÍA', z: 'México', go: () => openRace() },
+  { a: -86, b: -60, c: '#1FA2FF', e: '🚤', n: 'MAR DE LOS BARQUITOS', z: 'Caribe', go: () => openBarco() },
+  { a: -60, b: -18, c: '#FFD23F', e: '🏗️', n: 'REINO DE LAS OBRAS', z: 'Atlántico · Faro, Puente y Arco', go: () => openComm('hito') },
+  { a: -18, b: 60, c: '#FF7A3D', e: '🏆', n: 'IMPERIO DEL TORNEO', z: 'África y Arabia · Comunidad', go: () => openComm(typeof TORNEO !== 'undefined' && TORNEO && tPhase() !== 'fin' ? 'torneo' : 'crew') },
+  { a: 60, b: 125, c: '#B266FF', e: '🏎️', n: 'IMPERIO DE LOS CIRCUITOS', z: 'Asia', go: () => openGP() },
+  { a: 125, b: 242, c: '#FF5FA8', e: '💡', n: 'ISLAS DE LAS IDEAS', z: 'Pacífico', go: () => openComm('ideas') } ];   // (242 = -118 after the date line)
+function flatTerr(x, X, p, t, H, y0, labels, pill) { const W = innerWidth, mw = 360 * p, top = PHONE ? 150 : 185;
+  TERR.forEach((T, i) => { const wdt = (T.b - T.a) * p;
+    for (const k of [-1, 0, 1]) { const xa = X(T.a) + k * mw, xb = xa + wdt; if (xb < 0 || xa > W) continue;
+      if (!labels) { x.save(); x.globalAlpha = 0.22; x.fillStyle = T.c; x.fillRect(xa, y0, wdt, 180 * p); x.restore();
+        x.save(); x.setLineDash([16, 10]); x.lineCap = 'round';                                                         // wavy border
+        for (const [lw, col, dx] of [[7, 'rgba(26,10,16,.45)', 2], [4, '#FFFFFF', 0]]) { x.lineWidth = lw; x.strokeStyle = col; x.beginPath();
+          for (let yy = Math.max(y0, 0); yy <= Math.min(y0 + 180 * p, H); yy += 8) { const xx = xa + dx + Math.sin(yy * 0.035 + i) * 5; yy === Math.max(y0, 0) ? x.moveTo(xx, yy) : x.lineTo(xx, yy); } x.stroke(); }
+        x.restore(); continue; }
+      const vis0 = Math.max(xa, 0), vis1 = Math.min(xb, W); if (vis1 - vis0 < 70) continue;
+      const cx = THREE.MathUtils.clamp((xa + xb) / 2, vis0 + 60, vis1 - 60), cy = top + 8 + Math.sin(t * 1.4 + i) * 2;   // the banner stays in sight while any of the realm shows
+      x.font = '900 13px "Arial Black", sans-serif'; const tw = Math.min(x.measureText(T.n).width, vis1 - vis0 - 50), bw = tw + 52, bh = 38, bx = cx - bw / 2;
+      x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.roundRect(bx + 3, cy + 4, bw, bh, 10); x.fill();
+      x.fillStyle = T.c; x.strokeStyle = '#1A0A10'; x.lineWidth = 3; x.beginPath(); x.roundRect(bx, cy, bw, bh, 10); x.fill(); x.stroke();
+      x.beginPath(); x.moveTo(bx + 8, cy + bh); x.lineTo(bx + 4, cy + bh + 12); x.lineTo(bx + 18, cy + bh); x.moveTo(bx + bw - 8, cy + bh); x.lineTo(bx + bw - 4, cy + bh + 12); x.lineTo(bx + bw - 18, cy + bh); x.fill(); x.stroke();   // ribbon tails
+      x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '20px sans-serif'; x.fillText(T.e, bx + 8, cy + bh / 2 + 1);
+      x.fillStyle = '#1A0A10'; x.font = '900 13px "Arial Black", sans-serif'; x.fillText(T.n, bx + 36, cy + 14, tw);
+      x.font = '700 10px Arial, sans-serif'; x.fillText(T.z + ' · toca para entrar', bx + 36, cy + 28, tw);
+      FLAT.hits.push([cx, cy + bh / 2, bw / 2, '__ter:' + i, 3]); } }); }
 function flatDraw(t) {
   const x = flatCv.getContext('2d'), W = innerWidth, H = innerHeight, p = FLAT.ppd, dpr = FLAT.dpr || 1;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#140C3A'; x.fillRect(0, 0, W, H);
@@ -7901,8 +7929,9 @@ function flatDraw(t) {
   const ART = FLAT_ART || WORLD_CANVAS;
   if (ART) { let x0 = W / 2 + (-180 - FLAT.cx) * p; x0 = ((x0 % mw) + mw) % mw - mw; x.imageSmoothingQuality = 'high'; for (let ox = x0; ox < W; ox += mw) x.drawImage(ART, ox, y0, mw, 180 * p); }
   else { x.fillStyle = '#2F78D0'; x.fillRect(0, y0, W, 180 * p); }
+  FLAT.hits = []; flatTerr(x, X, p, t, H, y0, false);
   x.lineWidth = 4; x.strokeStyle = '#1A0A10'; x.beginPath(); x.moveTo(0, y0); x.lineTo(W, y0); x.moveTo(0, y0 + 180 * p); x.lineTo(W, y0 + 180 * p); x.stroke();
-  FLAT.hits = []; const ry = Y(LAT), sp = THREE.MathUtils.clamp(p * 1.6, 9, 60);                                        // the route, crisp at any zoom, and how wide the runners spread around it
+  const ry = Y(LAT), sp = THREE.MathUtils.clamp(p * 1.6, 9, 60);                                        // the route, crisp at any zoom, and how wide the runners spread around it
   // ⛵🐋 life at sea, under everything else
   for (const [lon, lat, k] of flatSeaSpots()) { const dl = Math.sin(t * 0.15 + k * 9) * 1.2, px = X(lon + dl), py = Y(lat) + Math.sin(t * 1.6 + k * 7) * 1.5; if (px < -30 || px > W + 30) continue;
     const s = THREE.MathUtils.clamp(p * 2.2, 17, 32); x.font = `${Math.round(s)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -7965,6 +7994,7 @@ function flatDraw(t) {
   // ☁️ clouds drift over the far north and south (never over the route)
   for (const [lon, dlat, s, v] of FLAT_CLOUDS) { const px = X(lon + t * v), py = Y(LAT + dlat), cs = THREE.MathUtils.clamp(p * 2.2 * s, 14, 70); if (px < -cs * 2 || px > W + cs * 2) continue; flatCloud(x, px, py, cs); }
   flatIslands(x, X, Y, p, t, ry, sp, true, pill);
+  flatTerr(x, X, p, t, H, y0, true);
   FLAT.hits.sort((a, b) => b[4] - a[4]);
 }
 function flatPick(sx, sy) { let best = null, bd = 1e9; for (const [px, py, rr, user, big] of FLAT.hits) { const d = Math.hypot(px - sx, py - sy) - (big === 3 ? 18 : big ? 6 : 0); if (d < rr + 8 && d < bd) { bd = d; best = user; } } return best; }
@@ -7982,6 +8012,7 @@ const flatUp = (e) => { FLAT.ptrs.delete(e.pointerId); FLAT.pd = 0; const tp = F
   FLAT.lastTap = { t: now, x: e.clientX, y: e.clientY };
   const who = flatPick(e.clientX, e.clientY);
   if (who === '__barco') { openBarco(); return; }
+  if (String(who).startsWith('__ter:')) { const T = TERR[+who.slice(6)]; if (T) T.go(); return; }
   if (String(who).startsWith('__stop:')) { stopCard(+who.slice(7)); return; }
   if (String(who).startsWith('__isl:')) { const E = ISL_EV[who.slice(6)]; if (E) E[4](); return; }
   if (String(who).startsWith('__spot:')) { const k = who.slice(7); if (MONU[k]) goSpot(k); else { const H = hitos().find((q) => q.id === k); if (H) toast(`${H.name}: se construye cuando sumemos ${fmt(H.goal)} km entre todos`, 5000); } return; }
