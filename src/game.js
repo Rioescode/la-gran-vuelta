@@ -6759,7 +6759,7 @@ async function openBarco() {
     for (const [id, k] of [['#bT', 't'], ['#bH', 'h'], ['#bS', 's']]) b.querySelectorAll(id + ' button').forEach((x) => { x.onclick = () => { cur[k] = x.dataset.v; draw(); }; });
     nm.oninput = () => { cur.n = nm.value.slice(0, 20); draw(); }; fl.onchange = () => { cur.f = fl.value; draw(); }; draw();
     const sv = b.querySelector('#bSave');
-    sv.onclick = async () => { sv.disabled = true; let j = null; try { j = await rpc('lgv_barco_style', { p_token: token, p_boat: { t: cur.t, h: cur.h, s: cur.s, f: cur.f || '', n: cur.n.trim() } }, true); } catch (e) { j = { error: e.message }; }
+    sv.onclick = async () => { if (BARCO_FAKE) { BARCO.my_boat = { ...cur }; BARCO.fleet[0].b = { ...cur }; toast('🧪 Prueba: en la versión real esto guarda tu barco', 3500); openBarco(); return; } sv.disabled = true; let j = null; try { j = await rpc('lgv_barco_style', { p_token: token, p_boat: { t: cur.t, h: cur.h, s: cur.s, f: cur.f || '', n: cur.n.trim() } }, true); } catch (e) { j = { error: e.message }; }
       sv.disabled = false; if (j && j.error) { toast('🚤 ' + j.error, 4500); return; } BARCO = j; barcoLabel(); barcoPaint(); toast('⛵ ¡Barco guardado! Ya sale en la flota', 3500); openBarco(); }; }
   const go = b.querySelector('#barcoGo');
   if (go) go.onclick = async () => { go.disabled = true; let j = null; try { j = await rpc('lgv_barco_join', { p_token: token }, true); } catch (e) { j = { error: e.message }; }
@@ -6772,6 +6772,9 @@ window.openBarco = openBarco;
 { const bb = document.createElement('button'); bb.id = 'barcoTop'; bb.textContent = '🚤 BARQUITOS'; bb.onclick = () => openBarco(); document.body.appendChild(bb); }
 { const prev = window.__hubGo; window.__hubGo = (id) => (id === 'barco' ? openBarco() : prev && prev(id)); }
 setTimeout(() => { try { barcoBuild(); barcoLoad(); } catch (e) { console.error('barco', e); } }, 3500); setInterval(() => { if (!document.hidden) barcoLoad(); }, 120000);
+if (location.hash === '#barcodemo') setTimeout(() => { const cc = (me && ccOf(me)) || 'MX'; BARCO_FAKE = true; BARCO = { n: 49, goal: 100, started: false, me_in: true, my_boat: { t: 'pirata', h: '#1A0A10', s: '#FFFFFF', f: 'PIRATA', n: 'La Chancla Negra' }, countries: [[cc, 12], ['CO', 5], ['AR', 3]], last: [],
+  fleet: [{ u: 'tu_usuario', c: cc, b: { t: 'pirata', h: '#1A0A10', s: '#FFFFFF', f: 'PIRATA', n: 'La Chancla Negra' } }, { u: 'ejemplo_1', c: 'MX', b: { t: 'yate', h: '#FFFFFF', s: '#1FA2FF', f: 'MX', n: 'Yate Veloz' } }, { u: 'ejemplo_2', c: 'CO', b: { t: 'velero', h: '#FFD23F', s: '#E8243C', f: 'CO', n: 'Cafetera' } }, { u: 'ejemplo_3', c: 'AR', b: { t: 'vikingo', h: '#8B5A2B', s: '#1FA2FF', f: 'AR', n: 'Drakkar' } }, { u: 'ejemplo_4', c: 'ES', b: { t: 'canoa', h: '#3DDC84', s: '#FF8A1F', f: 'ARCOIRIS', n: '' } }, { u: 'ejemplo_5', c: 'US', b: { t: 'lancha', h: '#7B4DFF', s: '#FFFFFF', f: 'META', n: 'Rayo' } }] };
+  barcoLabel(); barcoPaint(); openBarco(); toast('🧪 Vista de prueba: así ve el panel alguien inscrito (no se guarda nada)', 6000); }, 5000);
 if (location.hash === '#barcodemo') window.__barco = { set: (x) => { BARCO_FAKE = true; BARCO = x; barcoLabel(); }, open: openBarco, info: () => { const g = MONU.barco; if (!g) return 'no dock'; const p = g.getWorldPosition(new THREE.Vector3()); return { pos: p.toArray().map((v) => +v.toFixed(2)), lbl: g.userData.label.element.isConnected, txt: g.userData.label.element.textContent }; }, fly: () => { const g = MONU.barco; if (g) flyTo(g.getWorldPosition(new THREE.Vector3())); } };
 
 // 🎁 REGALOS (gifts.json, handed out by the bot): whoever got one sees it once, big; on their card everyone sees it for a week
