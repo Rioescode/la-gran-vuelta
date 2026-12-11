@@ -7819,6 +7819,78 @@ function flatShield(x, px, py, s, done) {   // a flag badge on a stop: ✔ green
   x.beginPath(); x.moveTo(-s * .62, -s * .95); x.lineTo(s * .62, -s * .95); x.lineTo(s * .62, -s * .2); x.quadraticCurveTo(s * .62, s * .35, 0, s * .6); x.quadraticCurveTo(-s * .62, s * .35, -s * .62, -s * .2); x.closePath();
   x.fillStyle = done ? '#3DDC84' : '#A8B0BC'; x.fill(); x.lineWidth = 2.5; x.stroke();
   x.fillStyle = done ? '#fff' : '#1A0A10'; x.font = `900 ${Math.round(s * .95)}px "Arial Black", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(done ? '✓' : '?', 0, -s * .22); x.restore(); }
+
+// 🏝️ ARCHIPIÉLAGO DE EVENTOS (creator, 2026-12-11: «que cada isla sea cada evento para que así sepan y sea más visible»):
+// every event is its own little island with a sign; the activity islands repeat in every ocean next to the route, so
+// wherever the race is there is one in sight. Tap an island = open that event.
+const ISL_EV = {
+  race: ['🏁', 'CARRERA DEL DÍA', '#7CFF6A', () => '¡juega hoy!', () => openRace()],
+  gp: ['🏎️', 'CIRCUITOS', '#7FD3FF', () => '10 circuitos', () => openGP()],
+  ideas: ['💡', 'IDEAS', '#B8FF6A', () => 'vota y propón', () => openComm('ideas')],
+  comm: ['🤝', 'COMUNIDAD', '#FFB36B', () => (typeof TORNEO !== 'undefined' && TORNEO && tPhase() !== 'fin' ? '🏆 torneo' : 'metas y equipos'), () => openComm(typeof TORNEO !== 'undefined' && TORNEO && tPhase() !== 'fin' ? 'torneo' : 'hito')],
+  barco: ['🚤', 'BARQUITOS', '#7FD3FF', () => { const B = typeof BARCO !== 'undefined' && BARCO; return B ? (B.started ? '¡ya arrancó!' : `${B.me_in ? '✅ ' : ''}${B.n}/${B.goal} inscritos`) : 'inscríbete'; }, () => openBarco()],
+  faro: ['🗼', 'EL FARO', '#FFE36B', () => 'construido entre todos', () => goSpot('faro')],
+  puente: ['🌉', 'EL PUENTE', '#FFE36B', () => { const pw = MONU.puente && puenteWinner(hitos().find((q) => q.id === 'puente')); return pw && pw.name ? 'de ' + pw.name : 'el gran puente'; }, () => (MONU.puente ? goSpot('puente') : toast('🌉 El Gran Puente se construye a los 2,500,000 km', 4000))],
+  arco: ['🏛️', 'EL ARCO', '#D8DDE5', () => '🚧 a los 5,000,000 km', () => toast('🏛️ El Arco de los Corredores se construye cuando sumemos 5,000,000 km entre todos', 5000)] };
+const ISL_SLOTS = []; const ISL_SLOTS_OLD = [[-60, 31], [-48, 7], [-36, 32], [-24, 6], [17, 34], [2, 1], [62, 12], [87, 11], [128, 29], [150, 9], [172, 31], [-170, 8], [-150, 30], [-132, 8], [-122, 30]];
+let ISL = null;
+function islList() { if (ISL || !WORLD_MASK) return ISL || [];
+  const mx = WORLD_MASK.getContext('2d'), MW = WORLD_MASK.width, MH = WORLD_MASK.height, d = mx.getImageData(0, 0, MW, MH).data;
+  const sea = (lon, lat) => { for (const [a, b] of [[0, 0], [2.5, 0], [-2.5, 0], [0, 2], [0, -2]]) { const lo = lon + a, la = lat + b, px = Math.floor(((lo + 180) % 360 + 360) % 360 / 360 * MW), py = Math.floor((90 - la) / 180 * MH), k = (py * MW + px) * 4; if (!(d[k] > 128 && d[k + 1] < 40)) return false; } return true; };
+  const L = [], roomy = (lo, la) => L.every(([, a, b]) => Math.abs(((lo - a + 540) % 360) - 180) > 15 || Math.sign(la - LAT) !== Math.sign(b - LAT));   // one island per side every 15°
+  const fit = (lon, lat) => { for (let r = 0; r < 16; r++) for (const [a, b] of [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -1]]) { const lo = lon + a * r, la = lat + b * r * 0.6; if (Math.abs(la - LAT) > 5 && sea(lo, la) && roomy(lo, la)) return [lo, la]; } return null; };
+  const kinds = ['race', 'gp', 'comm', 'ideas'];
+  L.push(['barco', -91.5, 25]);
+  for (const [id, km, dl] of [['faro', 5600, 8], ['puente', 7300, -8], ['arco', 8750, 9]]) { const q = fit(lonOf(km), LAT + dl); if (q) L.push([id, q[0], q[1]]); }
+  ISL_SLOTS.forEach(([lo, la], i) => { const q = fit(lo, la); if (q) L.push([kinds[i % kinds.length], q[0], q[1]]); });
+  return (ISL = L); }
+function flatIslands(x, X, Y, p, t, ry, sp, signs, pill) {
+  const s = THREE.MathUtils.clamp(p * 3, 40, 80);
+  for (const [id, lon, lat] of islList()) { const E = ISL_EV[id]; if (!E) continue; let px = X(lon), py = Y(lat); if (px < -s * 2 || px > W_() + s * 2) continue;
+    if (id === 'barco') py = Math.min(py, ry - sp - s - 30);
+    if (lat > LAT) py = Math.min(py, ry - sp - s * 1.05 - 26); else py = Math.max(py, ry + sp + s * 0.9 + 44);   // never on the route or its flags
+    const H = (id === 'faro' || id === 'puente' || id === 'arco') && hitos().find((q) => q.id === id), built = !H || H.done;
+    if (signs) { if (pill(E[1], px, py + s * 0.78 + 4, E[2], '#1A0A10', s > 44 ? 13 : 11, true)) pill(E[3](), px, py + s * 0.78 + (s > 44 ? 25 : 22), 'rgba(26,10,16,.82)', '#fff', s > 44 ? 11 : 9); continue; }
+    const seed = id + lon.toFixed(0), blob = (k, dy = 0) => { x.beginPath(); for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI * 2, r = s * k * (0.86 + 0.18 * hash(seed + (i % 14), 3)); const qx = px + Math.cos(a) * r * 1.25, qy = py + dy + Math.sin(a) * r * 0.78; i ? x.lineTo(qx, qy) : x.moveTo(qx, qy); } x.closePath(); };
+    const pul = (t * 0.8 + hash(seed, 9)) % 1;
+    x.strokeStyle = `rgba(255,255,255,${0.7 * (1 - pul)})`; x.lineWidth = 3; blob(1.15 + pul * 0.45, s * 0.08); x.stroke();     // ripple: «tap me»
+    x.fillStyle = 'rgba(143,227,255,.75)'; blob(1.22, s * 0.1); x.fill();                                                     // shallow water
+    x.fillStyle = '#6B513A'; blob(0.98, s * 0.2); x.fill(); x.strokeStyle = '#1A0A10'; x.lineWidth = 2.5; x.stroke();           // cliff
+    x.fillStyle = '#F6DE97'; blob(0.98); x.fill(); x.stroke();                                                                 // beach
+    x.fillStyle = built ? '#6CC25C' : '#A9B39E'; blob(0.8, -s * 0.04); x.fill();                                               // grass
+    for (let i = 0; i < 3; i++) { const a = hash(seed + 't' + i, 1) * Math.PI * 2, tx = px + Math.cos(a) * s * 0.75, ty = py - s * 0.05 + Math.sin(a) * s * 0.4, r = s * 0.14;   // palms / trees
+      x.fillStyle = '#6B4A2A'; x.fillRect(tx - r * 0.18, ty, r * 0.36, r * 1.1); x.fillStyle = i % 2 ? '#3E9B47' : '#55B556'; x.strokeStyle = '#1F4A22'; x.lineWidth = 1.5; x.beginPath(); x.arc(tx, ty, r, 0, 7); x.fill(); x.stroke(); }
+    x.font = `${Math.round(s * 0.95)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = built ? 1 : 0.6;
+    x.fillText(E[0], px, py - s * 0.32 + Math.sin(t * 2 + hash(seed, 5) * 6) * 2); x.globalAlpha = 1;
+    if (!built) { x.font = `${Math.round(s * 0.45)}px sans-serif`; x.fillText('🚧', px + s * 0.55, py); }
+    FLAT.hits.push([px, py, s * 1.1, '__isl:' + id, 2]); } }
+const W_ = () => innerWidth;
+
+// 🎮 each stop on the map is a level (creator, 2026-12-11: «que cada país sea un evento… que se pueda ir a él y ver el evento ahí»)
+function stopEv(km) { const z = biome(km % LAP), sea = liftAt(lonOf(km)) > 0.5;
+  if (sea || z === 'mar') return ['🌉', 'Cruce sobre el mar', 'Aquí la pista se vuelve un puente sobre el agua: barcos y olas debajo de los corredores.'];
+  return ({ mexico: ['🌵', 'Pista mexicana', 'Pista roja entre cactus, pueblos y montañas.'], caribe: ['🏖️', 'Playa del Caribe', 'Pista de madera junto a la arena, con palmeras y mar turquesa.'],
+    desierto: ['🌪️', 'Tormenta de arena', 'Cruzas el desierto: dunas, camellos y ¡la tormenta de arena!'], asia: ['🏯', 'Ciudades de Asia', 'Pista entre ciudades, templos y arrozales.'],
+    pacifico: ['🌴', 'Islas del Pacífico', 'Pista de madera de isla en isla, con playa a los lados.'] })[z] || ['📍', 'Parada', 'Una parada de la vuelta al mundo.']; }
+function stopCard(km) { const i = PLACES.findIndex((q) => q[0] === km); if (i < 0) return; const name = PLACES[i][1], nk = (PLACES[i + 1] || [LAP])[0], ev = stopEv(km);
+  const here = RUN.filter((r) => { const k = kmNow(r) % LAP; return !r.fant && k >= km && k < nk; }).sort((a, b) => kmNow(b) - kmNow(a));
+  const mine = me && RUN.find((r) => r.user === me), mk = mine ? kmNow(mine) : 0, passed = mine && (mk >= LAP || mk % LAP >= km);
+  const H = hitos().find((h) => Math.abs(h.km - km) < 900);
+  const b = commPanel('📍 ' + escH(name), `<div class="stopEv"><i>${ev[0]}</i><b>${escH(ev[1])}</b><p class="small">${escH(ev[2])}</p></div>
+    ${H ? `<p class="small">${H.done ? '✅' : '🚧'} Cerca está <b>${escH(H.name)}</b>${H.done ? '' : ` (se construye a los ${fmt(H.goal)} km entre todos)`}</p>` : ''}
+    <p class="p6big">${here.length ? `🏃 Ahora hay <b>${fmt(here.length)}</b> corriendo aquí` : '😴 Nadie corre aquí ahora mismo'}</p>
+    ${here.length ? `<p class="small">Va primero en este tramo: <b>@${escH(here[0].user)}</b> · ${fmt(Math.floor(kmNow(here[0])))} km</p>` : ''}
+    ${mine ? `<p class="small">${passed ? '✅ Tú ya pasaste por aquí' : `Te faltan <b>${fmt(Math.ceil(km - mk % LAP))} km</b> para llegar`}</p>` : ''}
+    <div class="brow">${here.length ? '<button class="ebtn big" id="stGo">🏃 VER EL EVENTO AHÍ</button>' : ''}<button class="ebtn" id="stUp">🌍 VER DESDE ARRIBA</button></div>`);
+  const go = b.querySelector('#stGo'); if (go) go.onclick = () => { document.getElementById('p6').style.display = 'none'; try { select(here[0].user); } catch (e) {} setTimeout(() => { try { setMode('run'); } catch (e) {} }, 150); };
+  b.querySelector('#stUp').onclick = () => { document.getElementById('p6').style.display = 'none'; stopFly(km, name, ev); }; }
+function stopFly(km, name, ev) { const lon = lonOf(km), p = toVec(LAT, lon, R); if (document.body.classList.contains('pista') && typeof PISTA !== 'undefined') { PISTA.off = true; setTimeout(() => stopFly(km, name, ev), 1300); return; }
+  try { stopTour(); } catch (e) {} try { stopLive(); } catch (e) {}
+  const up = p.clone().normalize(), north = Y.clone().addScaledVector(up, -up.y).normalize(), east = Y.clone().cross(up).normalize(), k = innerWidth < innerHeight ? 1.6 : 1;
+  const to = p.clone().addScaledVector(north, -1.1 * k).addScaledVector(east, -0.5 * k).addScaledVector(up, 0.55 * k);
+  flight = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo: p.clone(), t: 0, dur: 1.8, upFrom: camera.up.clone(), upTo: up };
+  controls.autoRotate = false; focused = true; controls.enablePan = true; controls.minDistance = 0.02; controls.maxPolarAngle = Math.PI * 0.47;
+  spotBar(`📍 ${name} · ${ev[0]} ${ev[1]}`, to); }
 function flatDraw(t) {
   const x = flatCv.getContext('2d'), W = innerWidth, H = innerHeight, p = FLAT.ppd, dpr = FLAT.dpr || 1;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#140C3A'; x.fillRect(0, 0, W, H);
@@ -7844,13 +7916,7 @@ function flatDraw(t) {
   x.strokeStyle = 'rgba(26,10,16,.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, ry - sp - 4); x.lineTo(W, ry - sp - 4); x.moveTo(0, ry + sp + 4); x.lineTo(W, ry + sp + 4); x.stroke();
   x.lineCap = 'round'; x.setLineDash([14, 14]); x.lineDashOffset = -t * 30; x.lineWidth = 8; x.strokeStyle = 'rgba(26,10,16,.45)'; x.beginPath(); x.moveTo(0, ry + 2); x.lineTo(W, ry + 2); x.stroke();
   x.lineWidth = 6; x.strokeStyle = '#FFFFFF'; x.beginPath(); x.moveTo(0, ry); x.lineTo(W, ry); x.stroke(); x.setLineDash([]); x.lineCap = 'butt';
-  // 🏛️ the landmarks built by everyone (and the next one, under construction)
-  for (const H of hitos()) { const px = X(lonOf(H.km)); if (px < -60 || px > W + 60) continue; const s = THREE.MathUtils.clamp(p * 2.4, 24, 44), py = ry - sp - s - 12 + Math.sin(t * 1.5 + H.km) * 1.5;
-    x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(px, py + s * .75, s * .8, s * .25, 0, 0, 7); x.fill();
-    x.fillStyle = H.done ? '#FFE36B' : '#D8DDE5'; x.strokeStyle = '#1A0A10'; x.lineWidth = 3; x.beginPath(); x.arc(px, py, s * .78, 0, 7); x.fill(); x.stroke();
-    x.font = `${Math.round(s)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = H.done ? 1 : 0.55; x.fillText(H.id === 'faro' ? '🗼' : H.id === 'puente' ? '🌉' : '🏛️', px, py + 1); x.globalAlpha = 1;
-    if (!H.done) { x.font = `${Math.round(s * .55)}px sans-serif`; x.fillText('🚧', px + s * .55, py + s * .5); }
-    FLAT.hits.push([px, py, s, '__spot:' + H.id, 2]); }
+  flatIslands(x, X, Y, p, t, ry, sp, false);
   const boxes = [], free = (bx, by, bw, bh) => { for (const q of boxes) if (bx < q[0] + q[2] && bx + bw > q[0] && by < q[1] + q[3] && by + bh > q[1]) return false; boxes.push([bx, by, bw, bh]); return true; };
   const pill = (txt, px, py, bg, fg, size = 11, force = false) => { x.font = `900 ${size}px "Arial Black", sans-serif`; const w = x.measureText(txt).width + 12, h = size + 9, bx = px - w / 2; let by = py - h / 2;
     if (bx > W || bx + w < 0) return false;
@@ -7889,22 +7955,19 @@ function flatDraw(t) {
   // stops along the route
   const refR = (me && RUN.find((q) => q.user === me)) || flatLead(), refK = refR ? kmNow(refR) : 0, lapDone = refK >= LAP, refKm = refK % LAP, fs = THREE.MathUtils.clamp(p * 0.9, 9, 17);
   for (const [km, name] of PLACES) { const px = X(lonOf(km)); if (px < -60 || px > W + 60) continue; const done = lapDone || km <= refKm;
-    x.fillStyle = '#fff'; x.strokeStyle = '#1A0A10'; x.lineWidth = 2.5; x.beginPath(); x.arc(px, ry, 4.5, 0, 7); x.fill(); x.stroke();
-    flatShield(x, px, ry + sp + fs * 0.4, fs, done);
-    pill(name, px, ry + sp + fs * 2.3, done ? '#1A0A10' : 'rgba(26,10,16,.75)', '#fff', 10); }
+    const ev = stopEv(km), nr = THREE.MathUtils.clamp(p * 2.2, 17, 30), bob = Math.sin(t * 2 + km) * 1.2;   // 🎮 a level node: the zone's event, tap = open it
+    x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(px, ry + nr * 0.55, nr * 1.05, nr * 0.35, 0, 0, 7); x.fill();
+    x.fillStyle = done ? '#FFE36B' : '#FFFFFF'; x.strokeStyle = '#1A0A10'; x.lineWidth = 3; x.beginPath(); x.arc(px, ry + bob, nr, 0, 7); x.fill(); x.stroke();
+    x.font = `${Math.round(nr * 1.15)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ev[0], px, ry + bob + 1);
+    flatShield(x, px + nr * 0.95, ry - nr * 0.7 + bob, fs * 0.75, done);
+    FLAT.hits.push([px, ry, nr + 6, '__stop:' + km, 3]);
+    pill(name, px, ry + nr + 14, done ? '#1A0A10' : 'rgba(26,10,16,.75)', '#fff', 10); }
   // ☁️ clouds drift over the far north and south (never over the route)
   for (const [lon, dlat, s, v] of FLAT_CLOUDS) { const px = X(lon + t * v), py = Y(LAT + dlat), cs = THREE.MathUtils.clamp(p * 2.2 * s, 14, 70); if (px < -cs * 2 || px > W + cs * 2) continue; flatCloud(x, px, py, cs); }
-  // 🚤 the boat-race dock in the Gulf of Mexico, seen from space (tap = sign up)
-  { const s = THREE.MathUtils.clamp(p * 0.9, 18, 30), px = X(-91.5), py = Math.min(Y(25), ry - sp - s - 38); if (px > -80 && px < W + 80) { const bob = Math.sin(t * 2) * 2, pul = t % 1.4 / 1.4;
-    x.strokeStyle = `rgba(127,211,255,${1 - pul})`; x.lineWidth = 4; x.beginPath(); x.arc(px, py + bob, s + pul * 22, 0, 7); x.stroke();
-    x.fillStyle = '#7FD3FF'; x.strokeStyle = '#1A0A10'; x.lineWidth = 3; x.beginPath(); x.arc(px, py + bob, s, 0, 7); x.fill(); x.stroke();
-    x.font = `${Math.round(s * 1.15)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🚤', px, py + bob + 1);
-    const B = typeof BARCO !== 'undefined' && BARCO;
-    pill(B ? (B.started ? '🚤 BARQUITOS · ¡ya arrancó!' : `🚤 BARQUITOS · ${B.me_in ? '✅ ' : 'inscríbete '}${B.n}/${B.goal}`) : '🚤 BARQUITOS · inscríbete', px, py + bob - s - 14, '#7FD3FF', '#1A0A10', 11, true);
-    FLAT.hits.push([px, py, s + 10, '__barco', 2]); } }
+  flatIslands(x, X, Y, p, t, ry, sp, true, pill);
   FLAT.hits.sort((a, b) => b[4] - a[4]);
 }
-function flatPick(sx, sy) { let best = null, bd = 1e9; for (const [px, py, rr, user, big] of FLAT.hits) { const d = Math.hypot(px - sx, py - sy) - (big ? 6 : 0); if (d < rr + 8 && d < bd) { bd = d; best = user; } } return best; }
+function flatPick(sx, sy) { let best = null, bd = 1e9; for (const [px, py, rr, user, big] of FLAT.hits) { const d = Math.hypot(px - sx, py - sy) - (big === 3 ? 18 : big ? 6 : 0); if (d < rr + 8 && d < bd) { bd = d; best = user; } } return best; }
 flatCv.addEventListener('pointerdown', (e) => { flatCv.setPointerCapture(e.pointerId); FLAT.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (FLAT.ptrs.size === 1) FLAT.tap = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; else FLAT.tap = null; FLAT.pd = 0; });
 flatCv.addEventListener('pointermove', (e) => { const q = FLAT.ptrs.get(e.pointerId); if (!q) return; const dx = e.clientX - q.x, dy = e.clientY - q.y;
@@ -7919,6 +7982,8 @@ const flatUp = (e) => { FLAT.ptrs.delete(e.pointerId); FLAT.pd = 0; const tp = F
   FLAT.lastTap = { t: now, x: e.clientX, y: e.clientY };
   const who = flatPick(e.clientX, e.clientY);
   if (who === '__barco') { openBarco(); return; }
+  if (String(who).startsWith('__stop:')) { stopCard(+who.slice(7)); return; }
+  if (String(who).startsWith('__isl:')) { const E = ISL_EV[who.slice(6)]; if (E) E[4](); return; }
   if (String(who).startsWith('__spot:')) { const k = who.slice(7); if (MONU[k]) goSpot(k); else { const H = hitos().find((q) => q.id === k); if (H) toast(`${H.name}: se construye cuando sumemos ${fmt(H.goal)} km entre todos`, 5000); } return; }
   if (who) { try { select(who); } catch (er) {} FLAT.dirty = true; return; }
   if (dbl) flatZoom(2, e.clientX, e.clientY); };
