@@ -39,12 +39,12 @@
   1797194842,
   1797481103
  ],
- "likes": 9642,
- "shares": 2421,
- "likes_new": 6618,
+ "likes": 9644,
+ "shares": 2420,
+ "likes_new": 6620,
  "likes_step": 500,
  "shares_step": 100,
- "shares_new": 1731,
+ "shares_new": 1730,
  "gifts": [],
  "goals": [
   {
@@ -83,6 +83,10 @@
   [
    1797476058,
    "MYANMAR"
+  ],
+  [
+   1797536461,
+   "LAOS"
   ]
  ],
  "save_hours": []
