@@ -39,9 +39,9 @@
   1797194842,
   1797481103
  ],
- "likes": 9830,
+ "likes": 9828,
  "shares": 2443,
- "likes_new": 6806,
+ "likes_new": 6804,
  "likes_step": 500,
  "shares_step": 100,
  "shares_new": 1753,
@@ -51,7 +51,7 @@
    "ref": "esp10",
    "likes": 1000,
    "hours": 50,
-   "now": 548,
+   "now": 547,
    "done": false
   }
  ],
